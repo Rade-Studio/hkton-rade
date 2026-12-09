@@ -4,6 +4,7 @@
 use crate::datos::{Datos, Error};
 use crate::limpieza::Calidad;
 use crate::modelo::{Pesos, Resultado};
+use crate::plan::Plan;
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -167,12 +168,13 @@ pub fn escribir_resultados_csv(ruta: &Path, resultados: &[Resultado]) -> Result<
     Ok(())
 }
 
-/// Escribe todas las salidas en `dir`.
+/// Escribe todas las salidas en `dir`. `plan.json` es el entregable 3 (plan por zona y meta).
 pub fn escribir_todo(
     dir: &Path,
     datos: &Datos,
     calidad: &Calidad,
     resultados: &[Resultado],
+    plan: &Plan,
     pesos: &Pesos,
 ) -> Result<Indicadores, Error> {
     std::fs::create_dir_all(dir)?;
@@ -182,6 +184,7 @@ pub fn escribir_todo(
     escribir_json(&dir.join("calidad.json"), calidad)?;
     escribir_json(&dir.join("indicadores.json"), &ind)?;
     escribir_json(&dir.join("pesos.json"), pesos)?;
+    escribir_json(&dir.join("plan.json"), plan)?;
     escribir_json(&dir.join("zonas.geojson"), &zonas_publicas(datos, &ind))?;
     Ok(ind)
 }
