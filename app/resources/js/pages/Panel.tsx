@@ -1,6 +1,8 @@
 import { Head } from '@inertiajs/react';
 
 import { SECCIONES_DATOS } from '../components/panel/datos';
+import Condicion from '../components/panel/secciones/Condicion';
+import Escenarios from '../components/panel/secciones/Escenarios';
 import Mapa from '../components/panel/secciones/Mapa';
 import Pendiente from '../components/panel/secciones/Pendiente';
 import Plan from '../components/panel/secciones/Plan';
@@ -27,6 +29,10 @@ export default function Panel({ seccion }: Props) {
                 <Mapa />
             ) : seccion === 'plan' ? (
                 <Plan />
+            ) : seccion === 'condicion' ? (
+                <Condicion />
+            ) : seccion === 'escenarios' ? (
+                <Escenarios />
             ) : Datos ? (
                 <Datos />
             ) : (
