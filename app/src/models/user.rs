@@ -1,7 +1,33 @@
-use laravel::auth::{Authenticatable, RememberToken};
+use laravel::auth::{Authenticatable, RememberToken, policy};
 use laravel::hash::PasswordHash;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::prelude::*;
 use laravel::time::Timestamp;
+use serde::{Deserialize, Serialize};
+
+/// Quién usa la app: Planeación ve todo, Campo hace las visitas y el público solo ve agregados.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum Rol {
+    Planeacion,
+    Campo,
+    Publico,
+}
+
+impl Rol {
+    /// Sin sesión, el visitante es público.
+    pub fn de(user: Option<&User>) -> Self {
+        user.map_or(Rol::Publico, |u| u.rol)
+    }
+
+    pub fn puede_ver(self, vista: Rol) -> bool {
+        match self {
+            Rol::Planeacion => true,
+            Rol::Campo => matches!(vista, Rol::Campo | Rol::Publico),
+            Rol::Publico => vista == Rol::Publico,
+        }
+    }
+}
 
 #[model]
 #[derive(Authenticatable)]
@@ -14,8 +40,20 @@ pub struct User {
     pub password: PasswordHash,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    #[default]
+    pub rol: Rol,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+}
+
+/// Qué vista del panel («Ver como») puede pedir cada quien.
+pub struct PanelPolicy;
+
+#[policy]
+impl PanelPolicy {
+    pub fn ver(user: Option<&User>, vista: &Rol) -> bool {
+        Rol::de(user).puede_ver(*vista)
+    }
 }
 
 #[factory(User)]
@@ -33,5 +71,9 @@ impl UserFactory {
 
     pub fn unverified(self) -> Self {
         self.state(|user, _| user.email_verified_at(None::<Timestamp>))
+    }
+
+    pub fn con_rol(self, rol: Rol) -> Self {
+        self.state(move |user, _| user.rol(rol))
     }
 }
