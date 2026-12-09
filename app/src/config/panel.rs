@@ -54,9 +54,20 @@ pub struct UsuariosDemo {
     pub publico: String,
 }
 
-/// Llave de la app: firma la clave de la visita de cada vivienda.
+/// Firma la clave de la visita de cada vivienda: `CLAVE_VISITA_SECRETO` o, sin ella, `APP_KEY`.
+/// Cambiar el secreto en uso invalida todas las claves ya entregadas a las familias.
 #[derive(Debug, Clone, Section)]
 pub struct LlaveApp {
     #[env("APP_KEY")]
     pub key: String,
+
+    #[env("CLAVE_VISITA_SECRETO")]
+    pub clave_visita: Option<String>,
+}
+
+/// Proxies (IPs o redes separadas por comas) cuyos `X-Forwarded-For` se creen, como el de Coolify.
+#[derive(Debug, Clone, Section)]
+pub struct Proxies {
+    #[env("TRUSTED_PROXIES")]
+    pub confiables: Option<String>,
 }

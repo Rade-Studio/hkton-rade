@@ -1,6 +1,6 @@
-//! Mi vivienda por dirección + clave de la visita (S5). Sin clave válida solo sale el agregado
-//! de la zona, lo mismo que ya ve el público; con la clave, el nivel y la medida de esa casa,
-//! nunca datos de las personas (S3).
+//! Mi vivienda por dirección + clave de la visita (S5). Sin clave válida la respuesta no depende
+//! de la dirección (no revela si está en el registro): la familia elige su zona y ve lo mismo que
+//! la vista pública. Con la clave, el nivel y la medida de esa casa, nunca datos de las personas (S3).
 
 use hmac::{Hmac, KeyInit, Mac};
 use serde_json::{Value, json};
@@ -11,16 +11,22 @@ const ALFABETO: &[u8; 32] = b"23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const LARGO_CLAVE: usize = 8;
 
 pub const CLAVE_ERRADA: &str = "La clave no coincide.";
-const AMBIGUA: &str =
-    "Esa dirección coincide con varias viviendas. Escríbela completa, por ejemplo «Calle 60 # 28-12».";
-const NO_ENCONTRADA: &str =
-    "No encontramos esa dirección. Escríbela como aparece en el recibo, por ejemplo «Calle 60 # 28-12».";
+const ELIGE_ZONA: &str = "No pudimos ubicar tu dirección sin la clave. Elige tu zona.";
+const CLAVE_ERRADA_ELIGE_ZONA: &str = "La clave no coincide. Elige tu zona.";
+const PROPOSITO: &[u8] = b"territorio-previene/clave-visita/v1";
 
-/// Clave de la visita: HMAC-SHA256 del id con la llave de la app, en 8 caracteres.
-pub fn clave(secreto: &[u8], id: &str) -> String {
-    let mut mac = Hmac::<Sha256>::new_from_slice(secreto).expect("HMAC acepta llaves de cualquier largo");
-    mac.update(id.as_bytes());
-    let bytes = mac.finalize().into_bytes();
+/// Llave que firma las claves de la visita. Sale de `CLAVE_VISITA_SECRETO` o, sin ella, de una
+/// subllave de `APP_KEY`. Cambiar cualquiera de las dos invalida todas las claves ya impresas...
+pub fn llave_claves(dedicado: Option<&str>, app_key: &str) -> Vec<u8> {
+    match dedicado.filter(|s| !s.is_empty()) {
+        Some(secreto) => secreto.as_bytes().to_vec(),
+        None => firmar(app_key.as_bytes(), &[PROPOSITO]).to_vec(),
+    }
+}
+
+/// Clave de la visita: HMAC-SHA256 del propósito y el id con `llave_claves`, en 8 caracteres.
+pub fn clave(llave: &[u8], id: &str) -> String {
+    let bytes = firmar(llave, &[PROPOSITO, b"\0", id.as_bytes()]);
 
     let bits = bytes[..5].iter().fold(0u64, |acc, &b| (acc << 8) | u64::from(b));
     (0..LARGO_CLAVE)
@@ -28,11 +34,19 @@ pub fn clave(secreto: &[u8], id: &str) -> String {
         .collect()
 }
 
+fn firmar(llave: &[u8], partes: &[&[u8]]) -> [u8; 32] {
+    let mut mac = Hmac::<Sha256>::new_from_slice(llave).expect("HMAC acepta llaves de cualquier largo");
+    for parte in partes {
+        mac.update(parte);
+    }
+    mac.finalize().into_bytes().into()
+}
+
 /// Agrega la clave (`cl`) a cada inmueble; solo la reciben las vistas de planeación y campo.
-pub fn agregar_claves(completo: &mut Value, secreto: &[u8]) {
+pub fn agregar_claves(completo: &mut Value, llave: &[u8]) {
     if let Some(inm) = completo["inm"].as_array_mut() {
         for i in inm {
-            let cl = i["id"].as_str().map(|id| clave(secreto, id));
+            let cl = i["id"].as_str().map(|id| clave(llave, id));
             i["cl"] = json!(cl);
         }
     }
@@ -46,71 +60,65 @@ pub fn normalizar_direccion(direccion: &str) -> String {
             'á' | 'à' | 'ä' => 'a',
             'é' | 'è' | 'ë' => 'e',
             'í' | 'ì' | 'ï' => 'i',
-            'ó' | 'ò' | 'ö' => 'o',
+            'ó' | 'ò' | 'ö' | 'º' | '°' => 'o',
             'ú' | 'ù' | 'ü' => 'u',
-            'º' | '°' => ' ',
+            '#' => '#',
             c if c.is_alphanumeric() => c,
             _ => ' ',
         })
         .collect();
+    let limpio = limpio.replace('#', " # ");
+    let tokens: Vec<&str> = limpio.split_whitespace().collect();
 
-    limpio
-        .split_whitespace()
-        .filter(|t| !matches!(*t, "no" | "n" | "nro" | "num" | "numero"))
-        .map(|t| match t {
-            "cl" | "cll" | "calle" => "calle",
-            "cra" | "kra" | "kr" | "cr" | "carrera" => "carrera",
-            "av" | "avda" | "avenida" => "avenida",
-            "dg" | "diag" | "diagonal" => "diagonal",
-            "tv" | "trans" | "transv" | "transversal" => "transversal",
-            otro => otro,
+    tokens
+        .iter()
+        .enumerate()
+        .filter_map(|(k, &t)| match t {
+            // «Calle 5 N # 3-2»: la N seguida de «#» o «No» es Norte, no «número»...
+            "n" if tokens.get(k + 1).is_some_and(|s| es_numero(s)) => Some("norte"),
+            t if es_numero(t) || t == "n" => None,
+            "cl" | "cll" | "calle" => Some("calle"),
+            "cra" | "kra" | "kr" | "cr" | "carrera" => Some("carrera"),
+            "av" | "avda" | "avenida" => Some("avenida"),
+            "dg" | "diag" | "diagonal" => Some("diagonal"),
+            "tv" | "trans" | "transv" | "transversal" => Some("transversal"),
+            otro => Some(otro),
         })
         .collect::<Vec<_>>()
         .join(" ")
 }
 
-/// Respuesta de `POST /api/vivienda` a partir de los datos completos del panel.
-pub fn buscar(completo: &Value, direccion: &str, clave: Option<&str>) -> Value {
+fn es_numero(t: &str) -> bool {
+    matches!(t, "#" | "no" | "nro" | "num" | "numero")
+}
+
+/// Respuesta de `POST /api/vivienda`: `completo` resuelve la clave; todo lo que se muestra sale
+/// de `publico`, la misma vista que recibe la Consulta pública.
+pub fn buscar(completo: &Value, publico: &Value, direccion: &str, clave: Option<&str>, zona: Option<&str>) -> Value {
     let buscada = normalizar_direccion(direccion);
-    let inm = completo["inm"].as_array().map(Vec::as_slice).unwrap_or_default();
-    let candidatas: Vec<&Value> = inm
-        .iter()
-        .filter(|i| i["dir"].as_str().is_some_and(|d| normalizar_direccion(d) == buscada))
-        .collect();
-
-    if candidatas.is_empty() {
-        let prefijo = format!("{buscada} ");
-        let parcial = !buscada.is_empty()
-            && inm.iter().any(|i| {
-                i["dir"]
-                    .as_str()
-                    .is_some_and(|d| normalizar_direccion(d).starts_with(&prefijo))
-            });
-        return if parcial {
-            json!({ "estado": "ambigua", "message": AMBIGUA })
-        } else {
-            json!({ "estado": "no_encontrada", "message": NO_ENCONTRADA })
-        };
-    }
-
     let clave = clave.map(|c| c.trim().to_uppercase()).filter(|c| !c.is_empty());
+
     if let Some(c) = &clave
-        && let Some(i) = candidatas.iter().find(|i| i["cl"].as_str() == Some(c.as_str()))
+        && let Some(i) = completo["inm"].as_array().into_iter().flatten().find(|i| {
+            i["cl"].as_str() == Some(c.as_str())
+                && i["dir"].as_str().is_some_and(|d| normalizar_direccion(d) == buscada)
+        })
     {
-        return vivienda(completo, i);
+        return vivienda(publico, i);
     }
 
-    let mut zonas: Vec<&str> = candidatas.iter().filter_map(|i| i["z"].as_str()).collect();
-    zonas.sort_unstable();
-    zonas.dedup();
-    let [zona] = zonas[..] else {
-        return json!({ "estado": "ambigua", "message": AMBIGUA });
+    let Some(zona) = zona.filter(|z| publico["zonas"].get(z).is_some()) else {
+        return json!({
+            "estado": "elige_zona",
+            "message": if clave.is_some() { CLAVE_ERRADA_ELIGE_ZONA } else { ELIGE_ZONA },
+            "zonas": zonas(publico),
+        });
     };
 
     let mut respuesta = json!({
         "estado": "zona",
-        "zona": resumen_zona(completo, zona),
-        "que_hacer": que_hacer(completo, zona),
+        "zona": resumen_zona(publico, zona),
+        "que_hacer": que_hacer(publico, zona),
     });
     if clave.is_some() {
         respuesta["message"] = json!(CLAVE_ERRADA);
@@ -118,12 +126,21 @@ pub fn buscar(completo: &Value, direccion: &str, clave: Option<&str>) -> Value {
     respuesta
 }
 
-fn vivienda(completo: &Value, i: &Value) -> Value {
+fn zonas(publico: &Value) -> Vec<Value> {
+    publico["zonas"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(id, z)| json!({ "id": id, "nom": z["nom"] }))
+        .collect()
+}
+
+fn vivienda(publico: &Value, i: &Value) -> Value {
     let zona = i["z"].as_str().unwrap_or_default();
     json!({
         "estado": "vivienda",
-        "zona": resumen_zona(completo, zona),
-        "que_hacer": que_hacer(completo, zona),
+        "zona": resumen_zona(publico, zona),
+        "que_hacer": que_hacer(publico, zona),
         "vivienda": {
             "id": i["id"], "b": i["b"], "t": i["t"], "n": i["n"], "p": i["p"],
             "me": i["me"], "mo": i["mo"], "medida": medida(i["me"].as_str().unwrap_or_default()),
@@ -132,14 +149,14 @@ fn vivienda(completo: &Value, i: &Value) -> Value {
 }
 
 /// Lo mismo que muestra la Consulta pública de la zona.
-fn resumen_zona(completo: &Value, id: &str) -> Value {
-    let z = &completo["zonas"][id];
+fn resumen_zona(publico: &Value, id: &str) -> Value {
+    let z = &publico["zonas"][id];
     json!({ "id": id, "nom": z["nom"], "tipo": z["tipo"], "loc": z["loc"], "pca": z["pca"], "umbral": z["umbral"] })
 }
 
-fn que_hacer(completo: &Value, zona: &str) -> Value {
-    let tipo = completo["zonas"][zona]["tipo"].as_str().unwrap_or_default();
-    completo["fichas"][tipo].clone()
+fn que_hacer(publico: &Value, zona: &str) -> Value {
+    let tipo = publico["zonas"][zona]["tipo"].as_str().unwrap_or_default();
+    publico["fichas"][tipo].clone()
 }
 
 fn medida(me: &str) -> &'static str {
