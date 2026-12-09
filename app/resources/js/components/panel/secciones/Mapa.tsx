@@ -1,3 +1,4 @@
+import { useState, type MouseEvent } from 'react';
 import { COMP, MARCA, NIVELES, NOM, SIN_FILTROS, TIPO, fmt, pasa, type Filtros as F } from '../../../lib/panel';
 import { useEstado } from '../estado';
 import { MapaSvg, ZoomCtl } from '../MapaSvg';
@@ -5,8 +6,28 @@ import { Origen, PM, PN } from '../Pastillas';
 
 /** Pestaña Mapa (layout `mapa` de L01): indicadores, filtros, priorización, mapa y detalle. */
 export default function Mapa() {
+    // Cajón abierto en tablet y celular (`data-panel` del lienzo); en escritorio el CSS lo ignora.
+    const [panel, setPanel] = useState<'' | 'lista' | 'detalle'>('');
+    const cajon = (p: 'lista' | 'detalle', t: string) => (
+        <button
+            type="button"
+            className="cajon-btn"
+            aria-pressed={panel === p}
+            onClick={() => setPanel(panel === p ? '' : p)}
+        >
+            {t}
+        </button>
+    );
+    const alElegir = (e: MouseEvent) => {
+        const t = e.target as Element;
+        if (matchMedia('(max-width:1199px)').matches && !t.closest('select,input')) setPanel('detalle');
+    };
     return (
-        <div className="a-mapa">
+        <div className="a-mapa" data-panel={panel}>
+            <div className="cajon-bar" role="toolbar" aria-label="Paneles">
+                {cajon('lista', '☰ Lista y filtros')}
+                {cajon('detalle', 'Detalle del inmueble')}
+            </div>
             <aside className="col">
                 <section className="kpis">
                     <Kpis />
@@ -19,7 +40,7 @@ export default function Mapa() {
                 </section>
                 <section className="card lista">
                     <h2 className="h">Priorización</h2>
-                    <div className="scroll">
+                    <div id="lista" className="scroll" onClick={alElegir}>
                         <Lista />
                     </div>
                 </section>
@@ -27,7 +48,7 @@ export default function Mapa() {
             <section className="card mapa">
                 <MapaRiesgo />
             </section>
-            <aside className="card scroll" aria-live="polite">
+            <aside className="card scroll" id="detalle" aria-live="polite">
                 <Detalle />
             </aside>
         </div>

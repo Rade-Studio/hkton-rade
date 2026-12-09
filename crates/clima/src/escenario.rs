@@ -6,8 +6,7 @@
 //! a cuántos inmuebles y personas afecta y cuántos hogares recibirían mensaje.
 
 use crate::condicion::{
-    Nivel, Parametros, condiciones_incendio, lluvia_del_mes, nivel_fuego, regla_inundacion,
-    regla_ladera,
+    Nivel, Parametros, lluvia_del_mes, nivel_fuego, regla_inundacion, regla_ladera,
 };
 use crate::lectura::{Error, Punto, SerieNasa, SerieOpenMeteo};
 use serde::{Deserialize, Serialize};
@@ -140,17 +139,39 @@ fn evaluar_zona(
                     "La entrada no trae temperatura, humedad ni viento.".into(),
                 );
             }
-            let cond = condiciones_incendio(c.tmax, c.hr_min, c.viento, c.dias_secos, p);
-            let pts =
-                cond.iter().filter(|x| x.0).count() as u32 + u32::from(c.mes_seco == Some(true));
-            let (nivel, etq) = nivel_fuego(pts);
+            // Texto corto del lienzo (S5): «temperatura 35 °C, …, mes más seco de lo normal».
+            let r = |v: Option<f64>| v.map_or(0.0, f64::round);
+            let cond = [
+                (
+                    c.tmax.is_some_and(|v| v >= p.incendio_tmax),
+                    format!("temperatura {} °C", r(c.tmax)),
+                ),
+                (
+                    c.hr_min.is_some_and(|v| v <= p.incendio_hr_min),
+                    format!("humedad del aire {} %", r(c.hr_min)),
+                ),
+                (
+                    c.viento.is_some_and(|v| v >= p.incendio_viento),
+                    format!("viento {} km/h", r(c.viento)),
+                ),
+                (
+                    c.dias_secos >= p.incendio_dias_secos,
+                    format!("{} días sin lluvia", c.dias_secos),
+                ),
+                (
+                    c.mes_seco == Some(true),
+                    "mes más seco de lo normal".to_string(),
+                ),
+            ];
             let cumplen: Vec<&str> = cond.iter().filter(|x| x.0).map(|x| x.1.as_str()).collect();
+            let pts = cumplen.len() as u32;
+            let (nivel, etq) = nivel_fuego(pts);
             let motivo = if cumplen.is_empty() {
                 format!("Se cumplen {pts} de 5 condiciones de incendio")
             } else {
                 format!(
                     "Se cumplen {pts} de 5 condiciones de incendio: {}",
-                    cumplen.join("; ")
+                    cumplen.join(", ")
                 )
             };
             (nivel, etq.into(), motivo)
