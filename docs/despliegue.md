@@ -28,6 +28,9 @@ Al arrancar, la imagen corre `migrate --force`, luego `db:seed --force` (idempot
 | `DEMO_CLAVE_PLANEACION` | Contraseña de `planeacion@previene.test` | Sí |
 | `DEMO_CLAVE_CAMPO` | Contraseña de `campo@previene.test` | Sí |
 | `DEMO_CLAVE_PUBLICO` | Contraseña de `publico@previene.test` | Sí |
+| `CLAVE_VISITA_SECRETO` | 64 caracteres aleatorios. Firma la clave de la visita que reciben las familias; **estable**: si cambia, las claves entregadas dejan de servir | Sí |
+| `TRUSTED_PROXIES` | Redes del proxy de Coolify separadas por coma, por ejemplo `10.0.0.0/8,172.16.0.0/12`, para que el límite de intentos use la IP real del visitante | No |
+| `PANEL_CARGAS` | Carpeta de las cargas de datos dentro del volumen, `/app/storage/app/cargas` (cuando se una la carga de datos) | No |
 
 Las tres `DEMO_CLAVE_*` son obligatorias: en producción el seeder rechaza la clave por defecto `password` y el contenedor no arranca. Cambiarlas y volver a desplegar actualiza las contraseñas.
 
