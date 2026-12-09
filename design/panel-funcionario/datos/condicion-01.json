@@ -1,5 +1,5 @@
 {
-  "generado_en": "2026-12-09T17:00:06Z",
+  "generado_en": "2026-12-09T17:45:00Z",
   "fuentes": [
     {
       "id": "sample",
@@ -20,7 +20,7 @@
       "id": "open_meteo",
       "nombre": "Open-Meteo · pronóstico del tiempo",
       "aporta": "Lluvia hora a hora, humedad del suelo, temperatura, humedad del aire y viento: lo que pasó en los últimos días y lo que se espera los próximos 7.",
-      "usado_en": "Ladera saturada y condición de incendio.",
+      "usado_en": "Inundación anticipada, ladera saturada y condición de incendio.",
       "frecuencia": "Se actualiza cada hora.",
       "detalle": "Un dato por sector de unos 10 km: describe el sector, no cada calle.",
       "licencia": "CC BY 4.0. Gratis para uso no comercial; una entidad pública puede instalarlo en su propio servidor (código abierto).",
@@ -35,7 +35,7 @@
       "id": "nasa_power",
       "nombre": "NASA POWER · clima medido por satélite",
       "aporta": "Lluvia y humedad del suelo medidas por satélite en los últimos días, y la lluvia normal de cada mes desde 1981.",
-      "usado_en": "Comparar el mes actual con lo normal (incendio) y confirmar la humedad del suelo (ladera).",
+      "usado_en": "Calendario de lluvias del plan, comparar el mes con lo normal (incendio) y confirmar la humedad del suelo (ladera).",
       "frecuencia": "Diaria, con 2 a 5 días de retraso.",
       "detalle": "Un solo dato para toda la ciudad (celda de unos 50 km).",
       "licencia": "Datos públicos de la NASA; se debe citar la fuente.",
@@ -43,7 +43,7 @@
       "documentacion": "https://power.larc.nasa.gov/docs/services/api/",
       "se_puede_apagar": true,
       "encendida": true,
-      "ultima_consulta": "2026-12-09T17:00:06Z",
+      "ultima_consulta": "2026-12-09T17:45:00Z",
       "estado": "ok"
     }
   ],
@@ -272,9 +272,167 @@
       "fuentes_usadas": [
         "nasa_power"
       ]
+    },
+    {
+      "id_zona": "ZI-01",
+      "nombre_zona": "Inundación San Isidro - La Esperanza",
+      "amenaza": "inundacion",
+      "nivel": "sin_datos",
+      "etiqueta": "Sin datos",
+      "resumen": "No hay datos del clima para esta zona.",
+      "motivos": [],
+      "dias": [],
+      "aviso": "La inundación necesita la lluvia por hora: Open-Meteo está apagada.",
+      "fuentes_usadas": []
+    },
+    {
+      "id_zona": "ZI-02",
+      "nombre_zona": "Inundación El Carmen - El Centro",
+      "amenaza": "inundacion",
+      "nivel": "sin_datos",
+      "etiqueta": "Sin datos",
+      "resumen": "No hay datos del clima para esta zona.",
+      "motivos": [],
+      "dias": [],
+      "aviso": "La inundación necesita la lluvia por hora: Open-Meteo está apagada.",
+      "fuentes_usadas": []
+    },
+    {
+      "id_zona": "ZI-03",
+      "nombre_zona": "Inundación Santa Inés - San Rafael",
+      "amenaza": "inundacion",
+      "nivel": "sin_datos",
+      "etiqueta": "Sin datos",
+      "resumen": "No hay datos del clima para esta zona.",
+      "motivos": [],
+      "dias": [],
+      "aviso": "La inundación necesita la lluvia por hora: Open-Meteo está apagada.",
+      "fuentes_usadas": []
+    },
+    {
+      "id_zona": "ZI-04",
+      "nombre_zona": "Inundación Los Almendros - Brisas del Sur",
+      "amenaza": "inundacion",
+      "nivel": "sin_datos",
+      "etiqueta": "Sin datos",
+      "resumen": "No hay datos del clima para esta zona.",
+      "motivos": [],
+      "dias": [],
+      "aviso": "La inundación necesita la lluvia por hora: Open-Meteo está apagada.",
+      "fuentes_usadas": []
+    },
+    {
+      "id_zona": "ZI-05",
+      "nombre_zona": "Inundación Villa Paraíso - El Porvenir",
+      "amenaza": "inundacion",
+      "nivel": "sin_datos",
+      "etiqueta": "Sin datos",
+      "resumen": "No hay datos del clima para esta zona.",
+      "motivos": [],
+      "dias": [],
+      "aviso": "La inundación necesita la lluvia por hora: Open-Meteo está apagada.",
+      "fuentes_usadas": []
+    },
+    {
+      "id_zona": "ZI-06",
+      "nombre_zona": "Inundación Puerto Nuevo",
+      "amenaza": "inundacion",
+      "nivel": "sin_datos",
+      "etiqueta": "Sin datos",
+      "resumen": "No hay datos del clima para esta zona.",
+      "motivos": [],
+      "dias": [],
+      "aviso": "La inundación necesita la lluvia por hora: Open-Meteo está apagada.",
+      "fuentes_usadas": []
+    },
+    {
+      "id_zona": "ZI-07",
+      "nombre_zona": "Inundación ribereña Las Garzas",
+      "amenaza": "inundacion",
+      "nivel": "sin_datos",
+      "etiqueta": "Sin datos",
+      "resumen": "No hay datos del clima para esta zona.",
+      "motivos": [],
+      "dias": [],
+      "aviso": "La inundación necesita la lluvia por hora: Open-Meteo está apagada.",
+      "fuentes_usadas": []
     }
   ],
   "entrada_api": {},
+  "temporada": [
+    {
+      "mes": 1,
+      "nombre": "ene",
+      "mm_dia": 0.05,
+      "tipo": "seca"
+    },
+    {
+      "mes": 2,
+      "nombre": "feb",
+      "mm_dia": 0.07,
+      "tipo": "seca"
+    },
+    {
+      "mes": 3,
+      "nombre": "mar",
+      "mm_dia": 0.2,
+      "tipo": "seca"
+    },
+    {
+      "mes": 4,
+      "nombre": "abr",
+      "mm_dia": 1.28,
+      "tipo": "transicion"
+    },
+    {
+      "mes": 5,
+      "nombre": "may",
+      "mm_dia": 4.88,
+      "tipo": "lluvias"
+    },
+    {
+      "mes": 6,
+      "nombre": "jun",
+      "mm_dia": 3.69,
+      "tipo": "lluvias"
+    },
+    {
+      "mes": 7,
+      "nombre": "jul",
+      "mm_dia": 3.86,
+      "tipo": "lluvias"
+    },
+    {
+      "mes": 8,
+      "nombre": "ago",
+      "mm_dia": 4.17,
+      "tipo": "lluvias"
+    },
+    {
+      "mes": 9,
+      "nombre": "sep",
+      "mm_dia": 5.59,
+      "tipo": "lluvias"
+    },
+    {
+      "mes": 10,
+      "nombre": "oct",
+      "mm_dia": 7.09,
+      "tipo": "lluvias"
+    },
+    {
+      "mes": 11,
+      "nombre": "nov",
+      "mm_dia": 4.76,
+      "tipo": "lluvias"
+    },
+    {
+      "mes": 12,
+      "nombre": "dic",
+      "mm_dia": 1.19,
+      "tipo": "transicion"
+    }
+  ],
   "parametros": {
     "ladera_lluvia_24h_alerta": 45.0,
     "ladera_lluvia_24h_atencion": 25.0,

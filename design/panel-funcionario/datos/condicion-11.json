@@ -1,5 +1,5 @@
 {
-  "generado_en": "2026-12-09T17:00:04Z",
+  "generado_en": "2026-12-09T17:44:58Z",
   "fuentes": [
     {
       "id": "sample",
@@ -20,7 +20,7 @@
       "id": "open_meteo",
       "nombre": "Open-Meteo · pronóstico del tiempo",
       "aporta": "Lluvia hora a hora, humedad del suelo, temperatura, humedad del aire y viento: lo que pasó en los últimos días y lo que se espera los próximos 7.",
-      "usado_en": "Ladera saturada y condición de incendio.",
+      "usado_en": "Inundación anticipada, ladera saturada y condición de incendio.",
       "frecuencia": "Se actualiza cada hora.",
       "detalle": "Un dato por sector de unos 10 km: describe el sector, no cada calle.",
       "licencia": "CC BY 4.0. Gratis para uso no comercial; una entidad pública puede instalarlo en su propio servidor (código abierto).",
@@ -28,14 +28,14 @@
       "documentacion": "https://open-meteo.com/en/docs",
       "se_puede_apagar": true,
       "encendida": true,
-      "ultima_consulta": "2026-12-09T17:00:02Z",
+      "ultima_consulta": "2026-12-09T17:44:56Z",
       "estado": "ok"
     },
     {
       "id": "nasa_power",
       "nombre": "NASA POWER · clima medido por satélite",
       "aporta": "Lluvia y humedad del suelo medidas por satélite en los últimos días, y la lluvia normal de cada mes desde 1981.",
-      "usado_en": "Comparar el mes actual con lo normal (incendio) y confirmar la humedad del suelo (ladera).",
+      "usado_en": "Calendario de lluvias del plan, comparar el mes con lo normal (incendio) y confirmar la humedad del suelo (ladera).",
       "frecuencia": "Diaria, con 2 a 5 días de retraso.",
       "detalle": "Un solo dato para toda la ciudad (celda de unos 50 km).",
       "licencia": "Datos públicos de la NASA; se debe citar la fuente.",
@@ -43,7 +43,7 @@
       "documentacion": "https://power.larc.nasa.gov/docs/services/api/",
       "se_puede_apagar": true,
       "encendida": true,
-      "ultima_consulta": "2026-12-09T17:00:04Z",
+      "ultima_consulta": "2026-12-09T17:44:58Z",
       "estado": "ok"
     }
   ],
@@ -591,6 +591,405 @@
         "open_meteo",
         "nasa_power"
       ]
+    },
+    {
+      "id_zona": "ZI-01",
+      "nombre_zona": "Inundación San Isidro - La Esperanza",
+      "amenaza": "inundacion",
+      "nivel": "normal",
+      "etiqueta": "Normal",
+      "resumen": "No se espera lluvia cercana al umbral de desborde.",
+      "motivos": [
+        {
+          "texto": "Se esperan hasta 1 mm en una hora en los próximos 3 días (el 11/12 14:00); esta zona se desborda desde 25 mm/h (atención desde 18)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        }
+      ],
+      "dias": [
+        {
+          "fecha": "2026-12-09",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-10",
+          "nivel": "normal",
+          "texto": "hasta 1 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-11",
+          "nivel": "normal",
+          "texto": "hasta 1 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-12",
+          "nivel": "normal",
+          "texto": "hasta 1 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-13",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-14",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-15",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        }
+      ],
+      "aviso": null,
+      "fuentes_usadas": [
+        "open_meteo"
+      ]
+    },
+    {
+      "id_zona": "ZI-02",
+      "nombre_zona": "Inundación El Carmen - El Centro",
+      "amenaza": "inundacion",
+      "nivel": "normal",
+      "etiqueta": "Normal",
+      "resumen": "No se espera lluvia cercana al umbral de desborde.",
+      "motivos": [
+        {
+          "texto": "Se esperan hasta 0 mm en una hora en los próximos 3 días (el 11/12 12:00); esta zona se desborda desde 30 mm/h (atención desde 21)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        }
+      ],
+      "dias": [
+        {
+          "fecha": "2026-12-09",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-10",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-11",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-12",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-13",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-14",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-15",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        }
+      ],
+      "aviso": null,
+      "fuentes_usadas": [
+        "open_meteo"
+      ]
+    },
+    {
+      "id_zona": "ZI-03",
+      "nombre_zona": "Inundación Santa Inés - San Rafael",
+      "amenaza": "inundacion",
+      "nivel": "normal",
+      "etiqueta": "Normal",
+      "resumen": "No se espera lluvia cercana al umbral de desborde.",
+      "motivos": [
+        {
+          "texto": "Se esperan hasta 0 mm en una hora en los próximos 3 días (el 11/12 12:00); esta zona se desborda desde 30 mm/h (atención desde 21)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        }
+      ],
+      "dias": [
+        {
+          "fecha": "2026-12-09",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-10",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-11",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-12",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-13",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-14",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-15",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        }
+      ],
+      "aviso": null,
+      "fuentes_usadas": [
+        "open_meteo"
+      ]
+    },
+    {
+      "id_zona": "ZI-04",
+      "nombre_zona": "Inundación Los Almendros - Brisas del Sur",
+      "amenaza": "inundacion",
+      "nivel": "normal",
+      "etiqueta": "Normal",
+      "resumen": "No se espera lluvia cercana al umbral de desborde.",
+      "motivos": [
+        {
+          "texto": "Se esperan hasta 1 mm en una hora en los próximos 3 días (el 11/12 14:00); esta zona se desborda desde 20 mm/h (atención desde 14)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        }
+      ],
+      "dias": [
+        {
+          "fecha": "2026-12-09",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-10",
+          "nivel": "normal",
+          "texto": "hasta 1 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-11",
+          "nivel": "normal",
+          "texto": "hasta 1 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-12",
+          "nivel": "normal",
+          "texto": "hasta 1 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-13",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-14",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-15",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        }
+      ],
+      "aviso": null,
+      "fuentes_usadas": [
+        "open_meteo"
+      ]
+    },
+    {
+      "id_zona": "ZI-05",
+      "nombre_zona": "Inundación Villa Paraíso - El Porvenir",
+      "amenaza": "inundacion",
+      "nivel": "normal",
+      "etiqueta": "Normal",
+      "resumen": "No se espera lluvia cercana al umbral de desborde.",
+      "motivos": [
+        {
+          "texto": "Se esperan hasta 2 mm en una hora en los próximos 3 días (el 11/12 12:00); esta zona se desborda desde 20 mm/h (atención desde 14)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        }
+      ],
+      "dias": [
+        {
+          "fecha": "2026-12-09",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-10",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-11",
+          "nivel": "normal",
+          "texto": "hasta 2 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-12",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-13",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-14",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-15",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        }
+      ],
+      "aviso": null,
+      "fuentes_usadas": [
+        "open_meteo"
+      ]
+    },
+    {
+      "id_zona": "ZI-06",
+      "nombre_zona": "Inundación Puerto Nuevo",
+      "amenaza": "inundacion",
+      "nivel": "normal",
+      "etiqueta": "Normal",
+      "resumen": "No se espera lluvia cercana al umbral de desborde.",
+      "motivos": [
+        {
+          "texto": "Se esperan hasta 0 mm en una hora en los próximos 3 días (el 11/12 13:00); esta zona se desborda desde 25 mm/h (atención desde 18)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        }
+      ],
+      "dias": [
+        {
+          "fecha": "2026-12-09",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-10",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-11",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-12",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-13",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-14",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-15",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        }
+      ],
+      "aviso": null,
+      "fuentes_usadas": [
+        "open_meteo"
+      ]
+    },
+    {
+      "id_zona": "ZI-07",
+      "nombre_zona": "Inundación ribereña Las Garzas",
+      "amenaza": "inundacion",
+      "nivel": "normal",
+      "etiqueta": "Normal",
+      "resumen": "No se espera lluvia cercana al umbral de desborde.",
+      "motivos": [
+        {
+          "texto": "Se esperan hasta 0 mm en una hora en los próximos 3 días (el 11/12 17:00); esta zona se desborda desde 40 mm/h (atención desde 28)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        }
+      ],
+      "dias": [
+        {
+          "fecha": "2026-12-09",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-10",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-11",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-12",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-13",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-14",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        },
+        {
+          "fecha": "2026-12-15",
+          "nivel": "normal",
+          "texto": "hasta 0 mm en una hora"
+        }
+      ],
+      "aviso": null,
+      "fuentes_usadas": [
+        "open_meteo"
+      ]
     }
   ],
   "entrada_api": {
@@ -749,6 +1148,80 @@
       "mes_seco": false
     }
   },
+  "temporada": [
+    {
+      "mes": 1,
+      "nombre": "ene",
+      "mm_dia": 0.05,
+      "tipo": "seca"
+    },
+    {
+      "mes": 2,
+      "nombre": "feb",
+      "mm_dia": 0.07,
+      "tipo": "seca"
+    },
+    {
+      "mes": 3,
+      "nombre": "mar",
+      "mm_dia": 0.2,
+      "tipo": "seca"
+    },
+    {
+      "mes": 4,
+      "nombre": "abr",
+      "mm_dia": 1.28,
+      "tipo": "transicion"
+    },
+    {
+      "mes": 5,
+      "nombre": "may",
+      "mm_dia": 4.88,
+      "tipo": "lluvias"
+    },
+    {
+      "mes": 6,
+      "nombre": "jun",
+      "mm_dia": 3.69,
+      "tipo": "lluvias"
+    },
+    {
+      "mes": 7,
+      "nombre": "jul",
+      "mm_dia": 3.86,
+      "tipo": "lluvias"
+    },
+    {
+      "mes": 8,
+      "nombre": "ago",
+      "mm_dia": 4.17,
+      "tipo": "lluvias"
+    },
+    {
+      "mes": 9,
+      "nombre": "sep",
+      "mm_dia": 5.59,
+      "tipo": "lluvias"
+    },
+    {
+      "mes": 10,
+      "nombre": "oct",
+      "mm_dia": 7.09,
+      "tipo": "lluvias"
+    },
+    {
+      "mes": 11,
+      "nombre": "nov",
+      "mm_dia": 4.76,
+      "tipo": "lluvias"
+    },
+    {
+      "mes": 12,
+      "nombre": "dic",
+      "mm_dia": 1.19,
+      "tipo": "transicion"
+    }
+  ],
   "parametros": {
     "ladera_lluvia_24h_alerta": 45.0,
     "ladera_lluvia_24h_atencion": 25.0,
