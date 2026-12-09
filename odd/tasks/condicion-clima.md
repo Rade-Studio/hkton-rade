@@ -1,0 +1,41 @@
+# Condición de hoy con Open-Meteo y NASA POWER
+
+Capa «condición de hoy» por zona con datos externos (actuales y pronóstico), fuentes que se encienden y apagan, y origen visible de cada dato.
+Rama `feat/condicion-clima` (motor y guía); el diseño va en `docs/diseno` (PR #1).
+
+## Specs
+
+- **S1** «Necesito incluirle mucho mas datos para actuales y estimaciones a futuro, en Openmeteo y NASApower»
+- **S2** «poder implementar las integraciones de esas api para tener mucho mas capacidad»
+- **S3** «que pueda encender y apagar esas implementaciones»
+- **S4** «tambien pueda entender de donde vienen los datos»
+- **S5** «que la interfaz sea sencilla de entender, ya que las personas son especializadas, pero no en sistemas los software se complican»
+- **S6** Decisiones del líder (2026-12-09):
+  - Usos: «Ladera saturada (deslizamiento)», «Condición de incendio».
+  - Modelo: «Capa aparte: «condición de hoy»»: el puntaje y el plan no cambian.
+  - Encender y apagar: «Pantalla «Fuentes de datos»».
+  - Orden: «Diseño y motor en paralelo».
+
+## Tasks
+
+| ID | Specs | Ruta | Commit |
+|---|---|---|---|
+| T1 | S1, S2, S6 | `crates/clima`: catálogo de fuentes, lectura de Open-Meteo y NASA POWER, indicadores de ladera e incendio, pruebas con respuestas reales guardadas | (ver T2) |
+| T2 | S1, S2, S4 | CLI `clima`: consulta las APIs, guarda las respuestas crudas con URL y hora, escribe `salidas/condicion.json` | |
+| T3 | S3, S4, S5 | Diseño: pestañas «Condición de hoy» y «Fuentes de datos» con interruptores y la etiqueta «¿De dónde sale?» en las 3 propuestas | |
+| T4 | S2, S3, S4 | Guía para conectarlo en la app (tarea programada, tabla de fuentes, endpoints) y citas de las fuentes | |
+
+## Log
+
+- **L1** (2026-12-09) Pedido original: «Necesito incluirle mucho mas datos para actuales y estimaciones a futuro, en Openmeteo y NASApower, poder implementar las integraciones de esas api para tener mucho mas capacidad, que pueda encender y apagar esas implementaciones y tambien pueda entender de donde vienen los datos, me comentan varias cosas que la interfaz sea sencilla de entender, ya que las personas son especializadas, pero no en sistemas los software se complican»
+- **L2** Evidencia (consulta en vivo, 10.97, -74.80):
+  - Open-Meteo pronóstico: 16 días horarios, celda de unos 10 km, máximo 1,1 mm/h (temporada seca).
+  - Open-Meteo caudal (GloFAS): 0,02 m³/s, no resuelve arroyos urbanos; se descarta.
+  - Open-Meteo archivo ERA5: responde.
+  - NASA POWER diario y climatología: responden; la lluvia pico es octubre (7,09 mm/día) y la temporada seca va de diciembre a marzo.
+- **L3** Decisiones del líder: ver S6.
+- **L4** Pregunta del líder: «me diste en todas las propuestas con mapas de punto, como podemos hacer con mapas de calor es viable o porque tomaste esa decision?»
+- **L5** Corrección con datos reales (2026-12-09): con suelo al 46 % y 2 mm de lluvia en 3 días, 4 laderas salían en «Atención». En suelos arcillosos un suelo húmedo sin lluvia es normal: la humedad del suelo ahora solo cuenta junto con lluvia (≥ 10 mm). Prueba `ladera_con_suelo_humedo_pero_sin_lluvia_es_normal`.
+- **L6** Verificado: 16 pruebas de `clima` y 6 de `riesgo` pasan; clippy sin avisos; consulta real con todo encendido, sin Open-Meteo, sin NASA y sin ambas (avisos correctos en cada caso). Open-Meteo devuelve 3 celdas distintas para las 7 zonas.
+- **L7** Pedido del líder antes de continuar con T3: «antes de continuar me mencionan que deberia de haber una caja negra (simulador de escenarios) de los datos que saquemos de api contra los datos reales que se carguen por archivos»
+- **L8** Pregunta del líder: «La app en base al modelo diga que escenario puedes suceder en un futuro en base a una inversion de una persona, que puede pasar segun la inversion»

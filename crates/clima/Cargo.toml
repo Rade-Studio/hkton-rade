@@ -1,0 +1,26 @@
+[package]
+name = "clima"
+version = "0.1.0"
+edition = "2024"
+description = "Condición de hoy por zona con Open-Meteo y NASA POWER: ladera saturada y condición de incendio"
+license = "MIT"
+
+[lib]
+name = "clima"
+path = "src/lib.rs"
+
+[[bin]]
+name = "clima"
+path = "src/main.rs"
+required-features = ["red"]
+
+[features]
+default = ["red"]
+# La biblioteca no usa red: la app le pasa las respuestas. Solo el CLI consulta las APIs.
+red = ["dep:ureq"]
+
+[dependencies]
+riesgo = { path = "../riesgo" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "2", optional = true, features = ["json"] }
