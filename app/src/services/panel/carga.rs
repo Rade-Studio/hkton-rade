@@ -49,9 +49,31 @@ pub struct EnUso {
 }
 
 /// Guarda la carga `n` (los opcionales que faltan, de la versión en uso; con `muestra`, todo
-/// de los datos del reto) y la revisa con el motor sin ponerla en uso.
+/// de los datos del reto) y la revisa con el motor sin ponerla en uso. Solo queda en disco
+/// la última carga sin publicar, y solo si se puede publicar: hogares.csv es dato personal.
 pub async fn guardar(panel: &Panel, archivos: &[UploadedFile], muestra: bool) -> laravel::Result<Revision> {
-    let (n, dir) = nueva_carpeta(&panel.config().ruta_cargas()).await?;
+    let (n, dir) = {
+        let _cambio = panel.cambio.lock().await;
+        let base = panel.config().ruta_cargas();
+        let (n, dir) = nueva_carpeta(&base).await?;
+        borrar_no_publicadas(&base, &dir).await?;
+        (n, dir)
+    };
+
+    let revision = revisar(panel, archivos, muestra, n, &dir).await;
+    if !revision.as_ref().is_ok_and(|r| r.errores.is_empty()) {
+        tokio::fs::remove_dir_all(&dir).await?;
+    }
+    revision
+}
+
+async fn revisar(
+    panel: &Panel,
+    archivos: &[UploadedFile],
+    muestra: bool,
+    n: u64,
+    dir: &Path,
+) -> laravel::Result<Revision> {
     for archivo in archivos {
         tokio::fs::copy(archivo.path(), dir.join(archivo.client_name())).await?;
     }
@@ -87,8 +109,12 @@ pub async fn guardar(panel: &Panel, archivos: &[UploadedFile], muestra: bool) ->
         nueva: None,
     };
     if revision.errores.is_empty() {
-        match panel.calcular(0, &dir) {
+        match panel.calcular(0, dir).await {
             Ok(nueva) => {
+                if let Err(e) = &nueva.escenarios {
+                    tracing::warn!("carga {n}: {e}");
+                    revision.errores.push(e.clone());
+                }
                 revision.cal = Some(nueva.vista(Rol::Planeacion)["cal"].clone());
                 revision.nueva = Some(nueva.resumen);
             }
@@ -104,15 +130,23 @@ pub fn carpeta(panel: &Panel, n: u64) -> Option<PathBuf> {
     Some(panel.config().ruta_cargas().join(n.to_string())).filter(|d| d.is_dir())
 }
 
-/// Publica la carga como la siguiente versión y la pone en uso. `Ok(Err(_))`: el motor no la acepta.
-pub async fn publicar(panel: &Panel, carpeta: &Path) -> laravel::Result<Result<VersionDatos, String>> {
+/// Publica la carga como la siguiente versión y la pone en uso; si ya estaba publicada, devuelve
+/// esa versión (`creada` es `false`). `Ok(Err(_))`: el motor no la acepta.
+pub async fn publicar(panel: &Panel, carpeta: &Path) -> laravel::Result<Result<(VersionDatos, bool), String>> {
     let _cambio = panel.cambio.lock().await;
+    let ruta = carpeta.to_string_lossy().into_owned();
+    if let Some(fila) = VersionDatos::first_where(VersionDatos::carpeta.eq(ruta)).await? {
+        return Ok(Ok((fila, false)));
+    }
     let maxima: Option<i64> = db::table("versiones_datos").max("v").await?;
     let v = maxima.unwrap_or(1) + 1;
-    let version = match panel.calcular(v, carpeta) {
+    let version = match panel.calcular(v, carpeta).await {
         Ok(version) => version,
         Err(e) => return Ok(Err(e)),
     };
+    if let Err(e) = &version.escenarios {
+        return Ok(Err(e.clone()));
+    }
     let origen = tokio::fs::read_to_string(carpeta.join(ORIGEN))
         .await
         .unwrap_or_else(|_| ORIGEN_SUBIDOS.to_owned());
@@ -128,7 +162,7 @@ pub async fn publicar(panel: &Panel, carpeta: &Path) -> laravel::Result<Result<V
     .await?;
 
     panel.poner(version);
-    Ok(Ok(fila))
+    Ok(Ok((fila, true)))
 }
 
 /// Vuelve a calcular la versión `v` desde su carpeta y la pone en uso.
@@ -138,7 +172,7 @@ pub async fn activar(panel: &Panel, v: i64) -> laravel::Result<Result<VersionDat
         .filter(VersionDatos::v.eq(v))
         .first_or_fail()
         .await?;
-    let version = match panel.calcular(fila.v, Path::new(&fila.carpeta)) {
+    let version = match panel.calcular(fila.v, Path::new(&fila.carpeta)).await {
         Ok(version) => version,
         Err(e) => return Ok(Err(e)),
     };
@@ -178,6 +212,28 @@ async fn registrar(version: &Version, origen: &str, carpeta: &Path, activa: bool
     })
     .await?;
     Ok(fila)
+}
+
+/// Borra las cargas anteriores que no llegaron a publicarse; las carpetas de las versiones se quedan.
+/// Va después de `nueva_carpeta` para que un número de carga nunca se repita.
+async fn borrar_no_publicadas(base: &Path, nueva: &Path) -> laravel::Result<()> {
+    let Ok(mut entradas) = tokio::fs::read_dir(base).await else {
+        return Ok(());
+    };
+    let publicadas: Vec<String> = VersionDatos::query()
+        .get()
+        .await?
+        .into_iter()
+        .map(|f| f.carpeta)
+        .collect();
+    while let Some(e) = entradas.next_entry().await? {
+        let es_carga = e.file_name().to_str().is_some_and(|s| s.parse::<u64>().is_ok());
+        let ruta = base.join(e.file_name());
+        if es_carga && ruta != nueva && !publicadas.contains(&ruta.to_string_lossy().into_owned()) {
+            tokio::fs::remove_dir_all(&ruta).await?;
+        }
+    }
+    Ok(())
 }
 
 /// Siguiente número libre en `base`; `create_dir` falla si otra carga lo tomó primero.

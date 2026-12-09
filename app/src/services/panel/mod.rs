@@ -73,13 +73,20 @@ const MINIMO_PUBLICO: u64 = 5;
 impl Panel {
     /// Arranca con la versión activa de `versiones_datos` o, si no hay, con los datos del reto.
     /// `secreto` firma la clave de la visita de cada vivienda (la llave de la app).
+    /// Si la versión activa no se puede leer, arranca con los datos del reto en vez de no arrancar.
     pub async fn cargar(config: &PanelConfig, secreto: &[u8]) -> laravel::Result<Self> {
-        let activa = VersionDatos::first_where(VersionDatos::activa.eq(true)).await?;
-        let (v, carpeta) = match activa {
-            Some(a) => (a.v, PathBuf::from(a.carpeta)),
-            None => (1, config.ruta_datos()),
-        };
-        Self::de_carpeta(config, secreto, v, &carpeta)
+        match VersionDatos::first_where(VersionDatos::activa.eq(true)).await {
+            Ok(Some(a)) => match Self::de_carpeta(config, secreto, a.v, Path::new(&a.carpeta)) {
+                Ok(panel) => return Ok(panel),
+                Err(e) => tracing::warn!(
+                    "no se pudo cargar la versión activa {}, se usan los datos del reto: {e}",
+                    a.v
+                ),
+            },
+            Ok(None) => {}
+            Err(e) => tracing::warn!("no se pudo leer versiones_datos, se usan los datos del reto: {e}"),
+        }
+        Self::de_carpeta(config, secreto, 1, &config.ruta_datos())
     }
 
     /// Arma el panel desde una carpeta de datos, sin consultar la base de datos.
@@ -136,9 +143,12 @@ impl Panel {
         &self.config
     }
 
-    /// Corre el motor sobre `carpeta` sin ponerla en uso.
-    pub fn calcular(&self, v: i64, carpeta: &Path) -> Result<Version, String> {
-        calcular(&self.config, &self.secreto, v, carpeta)
+    /// Corre el motor sobre `carpeta` sin ponerla en uso, fuera de los hilos que atienden peticiones.
+    pub async fn calcular(&self, v: i64, carpeta: &Path) -> Result<Version, String> {
+        let (config, secreto, carpeta) = (self.config.clone(), self.secreto.clone(), carpeta.to_path_buf());
+        laravel::task::spawn_blocking(move || calcular(&config, &secreto, v, &carpeta))
+            .await
+            .map_err(|e| format!("el motor se detuvo: {e}"))?
     }
 
     /// Pone la versión en uso: las siguientes peticiones ya la ven.

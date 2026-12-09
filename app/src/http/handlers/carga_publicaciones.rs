@@ -16,7 +16,8 @@ pub async fn store(auth: Auth<User>, Params(n): Params<u64>) -> laravel::Result<
     };
 
     Ok(match carga::publicar(&panel, &dir).await? {
-        Ok(version) => (StatusCode::CREATED, Json(version)).into_response(),
+        Ok((version, true)) => (StatusCode::CREATED, Json(version)).into_response(),
+        Ok((version, false)) => Json(version).into_response(),
         Err(e) => (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "message": e }))).into_response(),
     })
 }
