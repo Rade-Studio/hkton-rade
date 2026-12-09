@@ -1020,7 +1020,8 @@ button {
 .fam-b label {
     grid-column: 1/-1;
 }
-.fam-b input {
+.fam-b input,
+.fam-b select {
     padding: 10px 12px;
     border: 1px solid var(--borde);
     border-radius: 8px;
@@ -1693,6 +1694,17 @@ button {
     }
     .hoja-acc {
         display: none;
+    }
+    /* Mi vivienda: la ficha va en la página, no en #ficha */
+    body:has(#ficha[hidden]) > :has(.fam) {
+        display: block !important;
+    }
+    body:has(#ficha[hidden]) > :has(.fam) :is(.top, .subnav, .fam > :not(.hoja)) {
+        display: none;
+    }
+    body:has(#ficha[hidden]) #vista {
+        height: auto;
+        overflow: visible;
     }
 }
 @media (prefers-reduced-motion: reduce) {

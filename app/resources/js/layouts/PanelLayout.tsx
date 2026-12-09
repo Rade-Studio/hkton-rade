@@ -206,7 +206,7 @@ function Proveedor({ d, children }: { d: PanelDatos; children: ReactNode }) {
     const [vb, setVb] = useState(vb0);
     const [abierto, setAbierto] = useState<Abierto>(null);
     const arrastro = useRef(false);
-    const fon = useMemo(() => ({ open_meteo: true, nasa_power: true }), []);
+    const [fon, setFon] = useState({ open_meteo: true, nasa_power: true });
     const financ = useMemo(() => financiar(plan, pres), [plan, pres]);
     const cerrar = useCallback(() => setAbierto(null), []);
 
@@ -226,6 +226,7 @@ function Proveedor({ d, children }: { d: PanelDatos; children: ReactNode }) {
         setPres,
         financ,
         fon,
+        setFon,
         vb,
         vb0,
         setVb,
