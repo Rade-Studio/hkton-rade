@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="es" data-tema="light"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zonas primero — Territorio Previene</title>
+<style>
+:root{
+  --color-riesgo-critico:#991B1B;--color-riesgo-alto:#EA580C;--color-riesgo-medio:#F59E0B;--color-riesgo-bajo:#0D9488;
+  --color-amenaza-alta:#DC2626;--color-amenaza-media:#FB923C;--color-cauce:#0284C7;
+  --color-medida-reubicar:#7C3AED;--color-medida-mitigar:#2563EB;--color-medida-vigilar:#64748B;--color-medida-comunicar:#059669;
+  --color-fondo:#F8FAFC;--color-superficie:#FFFFFF;--color-borde:#E2E8F0;--color-texto-suave:#64748B;--color-texto:#0F172A;
+  --color-fondo-oscuro:#020617;--color-superficie-oscura:#0F172A;--color-foco:#2563EB;
+  --espacio-1:4px;--espacio-2:8px;--espacio-3:12px;--espacio-4:16px;--espacio-6:24px;
+  --radio:8px;--radio-pastilla:999px;
+  --sombra-sm:0 1px 2px 0 rgb(0 0 0 / 0.05);--sombra-panel:0 4px 16px -4px rgb(15 23 42 / 0.12);
+  --duracion-rapida:150ms;--duracion-media:250ms;--curva:cubic-bezier(0.2,0,0,1);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--font-sans);color:var(--color-texto);background:var(--color-fondo);font-size:14px;line-height:1.45}
+.num{font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--color-foco);outline-offset:2px}
+.suave{color:var(--color-texto-suave)}
+.tarjeta{background:var(--color-superficie);border:1px solid var(--color-borde);border-radius:var(--radio);box-shadow:var(--sombra-sm)}
+.pastilla{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:var(--radio-pastilla);font-size:12px;font-weight:600;white-space:nowrap}
+.pastilla::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.niv-critico{background:#991B1B1F;color:#7F1D1D}.niv-critico::before{background:var(--color-riesgo-critico)}
+.niv-alto{background:#EA580C1F;color:#9A3412}.niv-alto::before{background:var(--color-riesgo-alto)}
+.niv-medio{background:#F59E0B26;color:#92400E}.niv-medio::before{background:var(--color-riesgo-medio)}
+.niv-bajo{background:#0D94881F;color:#115E59}.niv-bajo::before{background:var(--color-riesgo-bajo)}
+svg .zona{stroke-width:1}
+svg .zona-alta{fill:#DC26262E;stroke:#DC262699}
+svg .zona-media{fill:#FB923C24;stroke:#FB923C99}
+svg .cauce{fill:none;stroke:var(--color-cauce);stroke-width:2.5;stroke-linecap:round}
+svg .p{stroke:#fff;stroke-width:1;cursor:pointer;transition:opacity var(--duracion-rapida) var(--curva)}
+svg .n-critico{fill:var(--color-riesgo-critico)}svg .n-alto{fill:var(--color-riesgo-alto)}
+svg .n-medio{fill:var(--color-riesgo-medio)}svg .n-bajo{fill:var(--color-riesgo-bajo)}
+svg .p.oculto{opacity:.08;pointer-events:none}
+svg .p.sel{stroke:#0F172A;stroke-width:2.5}
+.barra{height:8px;border-radius:4px;background:#E2E8F0;overflow:hidden}
+.barra>span{display:block;height:100%;border-radius:4px}
+.c-amenaza{background:#B91C1C}.c-vulnerabilidad_fisica{background:#EA580C}.c-vulnerabilidad_social{background:#7C3AED}.c-exposicion{background:#475569}
+.chip{border:1px solid var(--color-borde);background:var(--color-superficie);border-radius:var(--radio-pastilla);padding:4px 12px;cursor:pointer;font-size:13px}
+.chip[aria-pressed="true"]{background:var(--color-texto);border-color:var(--color-texto);color:#fff}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.barra-sup{height:56px;display:flex;align-items:center;gap:32px;padding:0 24px;background:var(--color-superficie);border-bottom:1px solid var(--color-borde)}
+.marca{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+.barra-sup nav{display:flex;gap:4px;flex:1}
+.barra-sup nav a{color:var(--color-texto-suave);text-decoration:none;padding:17px 12px;border-bottom:2px solid transparent;font-weight:500}
+.barra-sup nav a[aria-current]{color:var(--color-texto);border-color:var(--color-texto)}
+.rol{font-size:13px;padding:6px 12px;border:1px solid var(--color-borde);border-radius:var(--radio-pastilla)}
+.barra-sup.oscura{background:var(--color-superficie-oscura);border-color:#1E293B;color:#E2E8F0}
+.barra-sup.oscura .marca svg path:first-child{fill:#E2E8F0}.barra-sup.oscura .marca svg path:last-child{stroke:#0F172A}
+.barra-sup.oscura nav a{color:#94A3B8}.barra-sup.oscura nav a[aria-current]{color:#fff;border-color:#fff}
+.barra-sup.oscura .rol{border-color:#334155}
+
+.z{display:grid;grid-template-columns:1fr 520px;grid-template-rows:auto 1fr;gap:16px;padding:16px 24px;height:calc(100vh - 56px)}
+.cab-z{grid-column:1/-1;display:grid;grid-template-columns:1fr 640px;gap:24px;align-items:end}
+.cab-z h1{font-size:24px;margin:0 0 4px}.cab-z p{margin:0;max-width:60ch}
+.kpis{display:grid;grid-template-columns:1fr 1fr 2fr;gap:12px}
+.kpi{padding:10px 14px}.kpi p{margin:0}.grande{font-size:26px;font-weight:700;line-height:1.1;margin:2px 0!important}
+.vuln{margin-top:6px!important;font-size:13px}.vuln b{font-size:18px;color:var(--color-riesgo-critico)}
+.tabla{overflow:auto}
+table{width:100%;border-collapse:collapse}
+th{position:sticky;top:0;background:var(--color-superficie);text-align:left;font-size:12px;font-weight:600;color:var(--color-texto-suave);padding:10px 12px;border-bottom:1px solid var(--color-borde)}
+td{padding:10px 12px;border-bottom:1px solid var(--color-borde);vertical-align:middle}
+tbody tr{cursor:pointer}tbody tr:hover,tbody tr[aria-selected=true]{background:#F1F5F9}
+.crit{font-weight:700;color:var(--color-riesgo-critico);font-size:16px}
+.dist{display:flex;height:10px;width:160px;border-radius:5px;overflow:hidden;gap:1px}
+.seg.n-critico{background:var(--color-riesgo-critico)}.seg.n-alto{background:var(--color-riesgo-alto)}.seg.n-medio{background:var(--color-riesgo-medio)}.seg.n-bajo{background:var(--color-riesgo-bajo)}
+.mapa-z{position:relative;overflow:hidden;background:#EEF2F6;display:flex;flex-direction:column}
+.mapa-z svg{flex:1;min-height:0;width:100%}
+.zona-coro{stroke:#7F1D1D66;stroke-width:1;cursor:pointer;transition:fill var(--duracion-rapida)}
+.zona-coro.sel{stroke:#0F172A;stroke-width:3}
+.etq{font-size:30px;font-weight:700;fill:#0F172A;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:6px;pointer-events:none}
+.escala{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:8px 16px;background:var(--color-superficie);border-top:1px solid var(--color-borde);font-size:12px}
+.escala span:first-child{margin-right:8px}.grad{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,rgba(153,27,27,.10),rgba(153,27,27,.55))}
+.ficha{border-top:1px solid var(--color-borde);padding:14px 16px;background:var(--color-superficie)}
+.ficha h2{margin:0;font-size:16px}.ficha dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0;font-size:13px}.ficha dt{color:var(--color-texto-suave)}.ficha dd{margin:0}
+</style></head>
+<body><header class="barra-sup">
+  <div class="marca"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="#0F172A"/><path d="M8 12.5l2.6 2.6L16 9.8" stroke="#fff" stroke-width="2" fill="none"/></svg>
+  <span>Territorio Previene</span></div>
+  <nav aria-label="Secciones"><a href="#" >Mapa</a><a href="#" aria-current=page>Plan por zona</a><a href="#" >Alertas</a><a href="#" >Calidad de datos</a></nav>
+  <span class="rol">Funcionario · Gestión del Riesgo</span>
+</header>
+<main class="z">
+  <section class="cab-z">
+    <div><h1>¿Qué zonas atiendo primero?</h1><p class="suave">14 zonas ordenadas por inmuebles en riesgo crítico; en empate, por personas en riesgo crítico. Las medidas y la meta de reducción se agregan cuando se aprueben las reglas del plan.</p></div>
+    
+  <div class="kpis">
+    <div class="tarjeta kpi"><p class="suave">Inmuebles críticos</p><p class="grande num">88</p><p class="suave num">de 910 · 711 personas</p></div>
+    <div class="tarjeta kpi"><p class="suave">Inmuebles altos</p><p class="grande num">244</p><p class="suave num">1.433 personas</p></div>
+    <div class="tarjeta kpi ancho"><p class="suave">Población vulnerable en riesgo crítico</p>
+      <p class="vuln num"><b>138</b> menores de 5 <b>85</b> adultos mayores <b>17</b> con discapacidad</p></div>
+  </div>
+  </section>
+  <section class="tarjeta tabla" aria-label="Zonas priorizadas">
+    <table><thead><tr><th>#</th><th>Zona</th><th>Amenaza</th><th>Críticos</th><th>Personas en crítico</th><th>&lt;5 · mayores · discap.</th><th>Distribución por nivel</th><th>Puntaje medio</th></tr></thead>
+    <tbody id="filas"><tr data-zona="ZI-01" tabindex="0">
+  <td class="num suave">1</td>
+  <td><b>ZI-01</b> <span class="suave">Inundación San Isidro - La Esperanza</span></td>
+  <td>Inundación</td>
+  <td class="num crit">13</td>
+  <td class="num">117</td>
+  <td class="num">25 · 10 · 2</td>
+  <td><div class="dist" aria-label="Inmuebles por nivel"><span class="seg n-critico" style="flex:13" title="Crítico: 13"></span><span class="seg n-alto" style="flex:30" title="Alto: 30"></span><span class="seg n-medio" style="flex:28" title="Medio: 28"></span><span class="seg n-bajo" style="flex:24" title="Bajo: 24"></span></div></td>
+  <td class="num">28.8</td></tr><tr data-zona="ZI-05" tabindex="0">
+  <td class="num suave">2</td>
+  <td><b>ZI-05</b> <span class="suave">Inundación Villa Paraíso - El Porvenir</span></td>
+  <td>Inundación</td>
+  <td class="num crit">13</td>
+  <td class="num">106</td>
+  <td class="num">24 · 12 · 2</td>
+  <td><div class="dist" aria-label="Inmuebles por nivel"><span class="seg n-critico" style="flex:13" title="Crítico: 13"></span><span class="seg n-alto" style="flex:32" title="Alto: 32"></span><span class="seg n-medio" style="flex:22" title="Medio: 22"></span><span class="seg n-bajo" style="flex:18" title="Bajo: 18"></span></div></td>
+  <td class="num">31.1</td></tr><tr data-zona="ZD-01" tabindex="0">
+  <td class="num suave">3</td>
+  <td><b>ZD-01</b> <span class="suave">Ladera Alto Bonito</span></td>
+  <td>Deslizamiento</td>
+  <td class="num crit">12</td>
+  <td class="num">104</td>
+  <td class="num">22 · 12 · 3</td>
+  <td><div class="dist" aria-label="Inmuebles por nivel"><span class="seg n-critico" style="flex:12" title="Crítico: 12"></span><span class="seg n-alto" style="flex:14" title="Alto: 14"></span><span class="seg n-medio" style="flex:28" title="Medio: 28"></span><span class="seg n-bajo" style="flex:16" title="Bajo: 16"></span></div></td>
+  <td class="num">29.4</td></tr><tr data-zona="ZI-07" tabindex="0">
+  <td class="num suave">4</td>
+  <td><b>ZI-07</b> <span class="suave">Inundación ribereña Las Garzas</span></td>
+  <td>Inundación</td>
+  <td class="num crit">9</td>
+  <td class="num">80</td>
+  <td class="num">14 · 14 · 1</td>
+  <td><div class="dist" aria-label="Inmuebles por nivel"><span class="seg n-critico" style="flex:9" title="Crítico: 9"></span><span class="seg n-alto" style="flex:20" title="Alto: 20"></span><span class="seg n-medio" style="flex:20" title="Medio: 20"></span><span class="seg n-bajo" style="flex:11" title="Bajo: 11"></span></div></td>
+  <td class="num">30.2</td></tr><tr data-zona="ZI-04" tabindex="0">
+  <td class="num suave">5</td>
+  <td><b>ZI-04</b> <span class="suave">Inundación Los Almendros - Brisas del Sur</span></td>
+  <td>Inundación</td>
+  <td class="num crit">9</td>
+  <td class="num">79</td>
+  <td class="num">10 · 11 · 4</td>
+  <td><div class="dist" aria-label="Inmuebles por nivel"><span class="seg n-critico" style="flex:9" title="Crítico: 9"></span><span class="seg n-alto" style="flex:26" title="Alto: 26"></span><span class="seg n-medio" style="flex:31" title="Medio: 31"></span><span class="seg n-bajo" style="flex:24" title="Bajo: 24"></span></div></td>
+  <td class="num">26.9</td></tr><tr data-zona="ZD-03" tabindex="0">
+  <td class="num suave">6</td>
+  <td><b>ZD-03</b> <span class="suave">Ladera Los Pinos - La Colina</span></td>
+  <td>Deslizamiento</td>
+  <td class="num crit">6</td>
+  <td class="num">35</td>
+  <td class="num">9 · 6 · 1</td>
+  <td><div class="dist" aria-label="Inmuebles por nivel"><span class="seg n-critico" style="flex:6" title="Crítico: 6"></span><span class="seg n-alto" style="flex:18" title="Alto: 18"></span><span class="seg n-medio" style="flex:31" title="Medio: 31"></span><span class="seg n-bajo" style="flex:25" title="Bajo: 25"></span></div></td>
+  <td class="num">24.9</td></tr><tr data-zona="ZI-03" tabindex="0">
+  <td class="num suave">7</td>
+  <td><b>ZI-03</b> <span class="suave">Inundación Santa Inés - San Rafael</span></td>
+  <td>Inundación</td>
+  <td class="num crit">5</td>
+  <td class="num">39</td>
+  <td class="num">6 · 5 · 0</td>
+  <td><div class="dist" aria-label="Inmuebles por nivel"><span class="seg n-critico" style="flex:5" title="Crítico: 5"></span><span class="seg n-alto" style="flex:17" title="Alto: 17"></span><span class="seg n-medio" style="flex:12" title="Medio: 12"></span><span class="seg n-bajo" style="flex:16" title="Bajo: 16"></span></div></td>
+  <td class="num">25.7</td></tr><tr data-zona="ZI-02" tabindex="0">
+  <td class="num suave">8</td>
+  <td><b>ZI-02</b> <span class="suave">Inundación El Carmen - El Centro</span></td>
+  <td>Inundación</td>
+  <td class="num crit">5</td>
+  <td class="num">30</td>
+  <td class="num">9 · 1 · 2</td>
+  <td><div class="dist" aria-label="Inmuebles por nivel"><span class="seg n-critico" style="flex:5" title="Crítico: 5"></span><span class="seg n-alto" style="flex:12" title="Alto: 12"></span><span class="seg n-medio" style="flex:21" title="Medio: 21"></span><span class="seg n-bajo" style="flex:17" title="Bajo: 17"></span></div></td>
+  <td class="num">25.6</td></tr><tr data-zona="ZD-04" tabindex="0">
+  <td class="num suave">9</td>
+  <td><b>ZD-04</b> <span class="suave">Ladera Nueva Vida - El Mirador</span></td>
+  <td>Deslizamiento</td>
+  <td class="num crit">4</td>
+  <td class="num">31</td>
+  <td class="num">5 · 4 · 0</td>
+  <td><div class="dist" aria-label="Inmuebles por nivel"><span class="seg n-critico" style="flex:4" title="Crítico: 4"></span><span class="seg n-alto" style="flex:19" title="Alto: 19"></span><span class="seg n-medio" style="flex:28" title="Medio: 28"></span><span class="seg n-bajo" style="flex:19" title="Bajo: 19"></span></div></td>
+  <td class="num">25.2</td></tr><tr data-zona="ZD-02" tabindex="0">
+  <td class="num suave">10</td>
+  <td><b>ZD-02</b> <span class="suave">Ladera Loma Verde</span></td>
+  <td>Deslizamiento</td>
+  <td class="num crit">4</td>
+  <td class="num">23</td>
+  <td class="num">3 · 3 · 0</td>
+  <td><div class="dist" aria-label="Inmuebles por nivel"><span class="seg n-critico" style="flex:4" title="Crítico: 4"></span><span class="seg n-alto" style="flex:12" title="Alto: 12"></span><span class="seg n-medio" style="flex:32" title="Medio: 32"></span><span class="seg n-bajo" style="flex:27" title="Bajo: 27"></span></div></td>
+  <td class="num">22.6</td></tr><tr data-zona="ZI-06" tabindex="0">
+  <td class="num suave">11</td>
+  <td><b>ZI-06</b> <span class="suave">Inundación Puerto Nuevo</span></td>
+  <td>Inundación</td>
+  <td class="num crit">3</td>
+  <td class="num">29</td>
+  <td class="num">4 · 2 · 1</td>
+  <td><div class="dist" aria-label="Inmuebles por nivel"><span class="seg n-critico" style="flex:3" title="Crítico: 3"></span><span class="seg n-alto" style="flex:20" title="Alto: 20"></span><span class="seg n-medio" style="flex:10" title="Medio: 10"></span><span class="seg n-bajo" style="flex:12" title="Bajo: 12"></span></div></td>
+  <td class="num">28.3</td></tr><tr data-zona="ZF-01" tabindex="0">
+  <td class="num suave">12</td>
+  <td><b>ZF-01</b> <span class="suave">Cobertura vegetal Villa Linda</span></td>
+  <td>Incendio forestal</td>
+  <td class="num crit">3</td>
+  <td class="num">23</td>
+  <td class="num">6 · 2 · 0</td>
+  <td><div class="dist" aria-label="Inmuebles por nivel"><span class="seg n-critico" style="flex:3" title="Crítico: 3"></span><span class="seg n-alto" style="flex:7" title="Alto: 7"></span><span class="seg n-medio" style="flex:17" title="Medio: 17"></span><span class="seg n-bajo" style="flex:23" title="Bajo: 23"></span></div></td>
+  <td class="num">21.2</td></tr><tr data-zona="ZD-05" tabindex="0">
+  <td class="num suave">13</td>
+  <td><b>ZD-05</b> <span class="suave">Ladera Las Palmas</span></td>
+  <td>Deslizamiento</td>
+  <td class="num crit">1</td>
+  <td class="num">10</td>
+  <td class="num">0 · 2 · 0</td>
+  <td><div class="dist" aria-label="Inmuebles por nivel"><span class="seg n-critico" style="flex:1" title="Crítico: 1"></span><span class="seg n-alto" style="flex:9" title="Alto: 9"></span><span class="seg n-medio" style="flex:16" title="Medio: 16"></span><span class="seg n-bajo" style="flex:19" title="Bajo: 19"></span></div></td>
+  <td class="num">22.4</td></tr><tr data-zona="ZF-02" tabindex="0">
+  <td class="num suave">14</td>
+  <td><b>ZF-02</b> <span class="suave">Cobertura vegetal Humedal Norte</span></td>
+  <td>Incendio forestal</td>
+  <td class="num crit">1</td>
+  <td class="num">5</td>
+  <td class="num">1 · 1 · 1</td>
+  <td><div class="dist" aria-label="Inmuebles por nivel"><span class="seg n-critico" style="flex:1" title="Crítico: 1"></span><span class="seg n-alto" style="flex:8" title="Alto: 8"></span><span class="seg n-medio" style="flex:16" title="Medio: 16"></span><span class="seg n-bajo" style="flex:15" title="Bajo: 15"></span></div></td>
+  <td class="num">22.3</td></tr></tbody></table>
+  </section>
+  <section class="tarjeta mapa-z" aria-label="Mapa por zona">
+    <svg viewBox="0 0 1060 1416" role="img" aria-label="Zonas coloreadas por puntaje medio"><polygon class="zona-coro" data-zona="ZI-01" style="fill:rgba(153,27,27,0.45)" points="893.8,862.7 951.5,911.0 999.1,970.0 1030.0,1012.0 996.8,1036.5 966.4,995.3 922.1,939.9 867.4,894.4 893.8,862.7"/><polyline class="cauce" points="880.6,878.6 936.8,925.4 982.7,982.6 1013.4,1024.3"/><text class="etq" x="946.8" y="942.7">ZI-01</text><polygon class="zona-coro" data-zona="ZI-02" style="fill:rgba(153,27,27,0.30)" points="780.8,622.9 842.1,669.7 903.3,716.5 944.2,747.7 919.2,780.5 878.3,749.3 817.0,702.5 755.7,655.7 780.8,622.9"/><polyline class="cauce" points="768.2,639.3 829.5,686.1 890.8,732.9 931.7,764.1"/><text class="etq" x="846.8" y="696.4">ZI-02</text><polygon class="zona-coro" data-zona="ZI-03" style="fill:rgba(153,27,27,0.30)" points="747.0,787.4 803.2,816.8 856.1,811.6 893.7,796.9 908.4,835.4 864.3,852.0 794.6,857.1 728.2,824.1 747.0,787.4"/><polyline class="cauce" points="737.6,805.8 798.9,837.0 860.2,831.8 901.0,816.2"/><text class="etq" x="815.8" y="818.7">ZI-03</text><polygon class="zona-coro" data-zona="ZI-04" style="fill:rgba(153,27,27,0.36)" points="667.1,1093.6 610.2,1130.4 543.0,1167.3 491.6,1193.5 472.9,1156.8 523.6,1130.9 589.2,1095.0 644.7,1059.0 667.1,1093.6"/><polyline class="cauce" points="655.9,1076.3 599.7,1112.7 533.3,1149.1 482.2,1175.1"/><text class="etq" x="578.8" y="1124.5">ZI-04</text><polygon class="zona-coro" data-zona="ZI-05" style="fill:rgba(153,27,27,0.55)" points="492.3,1224.4 435.4,1255.9 368.4,1287.5 312.2,1313.5 294.8,1276.1 351.0,1250.1 416.7,1219.2 472.2,1188.3 492.3,1224.4"/><polyline class="cauce" points="482.2,1206.3 426.1,1237.6 359.7,1268.8 303.5,1294.8"/><text class="etq" x="403.9" y="1248.8">ZI-05</text><polygon class="zona-coro" data-zona="ZI-06" style="fill:rgba(153,27,27,0.42)" points="30.0,259.1 80.7,217.8 126.2,176.6 172.2,135.0 199.9,165.5 153.9,207.1 107.5,249.1 56.1,291.1 30.0,259.1"/><polyline class="cauce" points="43.0,275.1 94.1,233.5 140.1,191.9 186.0,150.2"/><text class="etq" x="106.3" y="217.8">ZI-06</text><polygon class="zona-coro" data-zona="ZI-07" style="fill:rgba(153,27,27,0.51)" points="499.1,262.5 478.7,215.7 458.0,168.4 442.5,126.2 481.2,111.9 496.3,152.9 516.5,199.2 536.9,246.0 499.1,262.5"/><polyline class="cauce" points="518.0,254.3 497.6,207.5 477.1,160.6 461.8,119.0"/><text class="etq" x="489.8" y="193.9">ZI-07</text><polygon class="zona-coro" data-zona="ZD-01" style="fill:rgba(153,27,27,0.47)" points="434.8,816.2 434.2,810.0 432.2,804.0 428.9,798.3 424.4,793.3 418.9,788.9 412.6,785.3 405.5,782.7 398.1,781.1 390.3,780.5 382.6,781.1 375.1,782.7 368.1,785.3 361.7,788.9 356.2,793.3 351.8,798.3 348.5,804.0 346.5,810.0 345.8,816.2 346.5,822.3 348.5,828.3 351.8,834.0 356.2,839.1 361.7,843.4 368.1,847.0 375.1,849.6 382.6,851.2 390.3,851.8 398.1,851.2 405.5,849.6 412.6,847.0 418.9,843.4 424.4,839.1 428.9,834.0 432.2,828.3 434.2,822.3 434.8,816.2"/><text class="etq" x="391.5" y="816.2">ZD-01</text><polygon class="zona-coro" data-zona="ZD-02" style="fill:rgba(153,27,27,0.16)" points="541.7,1013.9 540.9,1007.0 538.7,1000.4 535.1,994.2 530.2,988.5 524.1,983.7 517.1,979.8 509.3,976.9 501.0,975.1 492.5,974.5 483.9,975.1 475.6,976.9 467.9,979.8 460.8,983.7 454.8,988.5 449.8,994.2 446.2,1000.4 444.0,1007.0 443.2,1013.9 444.0,1020.7 446.2,1027.3 449.8,1033.5 454.8,1039.2 460.8,1044.0 467.9,1048.0 475.6,1050.9 483.9,1052.6 492.5,1053.2 501.0,1052.6 509.3,1050.9 517.1,1048.0 524.1,1044.0 530.2,1039.2 535.1,1033.5 538.7,1027.3 540.9,1020.7 541.7,1013.9"/><text class="etq" x="493.8" y="1013.9">ZD-02</text><polygon class="zona-coro" data-zona="ZD-03" style="fill:rgba(153,27,27,0.27)" points="310.2,1159.5 309.5,1152.2 307.1,1145.1 303.2,1138.4 297.9,1132.4 291.4,1127.2 283.9,1123.0 275.6,1119.9 266.7,1118.0 257.5,1117.3 248.4,1118.0 239.5,1119.9 231.2,1123.0 223.6,1127.2 217.1,1132.4 211.9,1138.4 208.0,1145.1 205.6,1152.2 204.8,1159.5 205.6,1166.8 208.0,1174.0 211.9,1180.6 217.1,1186.6 223.6,1191.8 231.2,1196.1 239.5,1199.2 248.4,1201.1 257.5,1201.7 266.7,1201.1 275.6,1199.2 283.9,1196.1 291.4,1191.8 297.9,1186.6 303.2,1180.6 307.1,1174.0 309.5,1166.8 310.2,1159.5"/><text class="etq" x="259.0" y="1159.5">ZD-03</text><polygon class="zona-coro" data-zona="ZD-04" style="fill:rgba(153,27,27,0.28)" points="554.6,1227.2 553.9,1220.6 551.8,1214.3 548.4,1208.4 543.7,1203.1 537.9,1198.4 531.2,1194.7 523.8,1191.9 515.9,1190.2 507.8,1189.7 499.6,1190.2 491.8,1191.9 484.4,1194.7 477.7,1198.4 471.9,1203.1 467.2,1208.4 463.8,1214.3 461.6,1220.6 460.9,1227.2 461.6,1233.7 463.8,1240.0 467.2,1245.9 471.9,1251.3 477.7,1255.9 484.4,1259.6 491.8,1262.4 499.6,1264.1 507.8,1264.7 515.9,1264.1 523.8,1262.4 531.2,1259.6 537.9,1255.9 543.7,1251.3 548.4,1245.9 551.8,1240.0 553.9,1233.7 554.6,1227.2"/><text class="etq" x="509.1" y="1227.2">ZD-04</text><polygon class="zona-coro" data-zona="ZD-05" style="fill:rgba(153,27,27,0.15)" points="400.7,1055.5 400.1,1049.8 398.2,1044.3 395.2,1039.1 391.1,1034.4 386.0,1030.3 380.2,1027.1 373.7,1024.6 366.8,1023.2 359.7,1022.7 352.6,1023.2 345.7,1024.6 339.2,1027.1 333.3,1030.3 328.3,1034.4 324.2,1039.1 321.1,1044.3 319.3,1049.8 318.7,1055.5 319.3,1061.2 321.1,1066.7 324.2,1071.9 328.3,1076.6 333.3,1080.6 339.2,1083.9 345.7,1086.3 352.6,1087.8 359.7,1088.3 366.8,1087.8 373.7,1086.3 380.2,1083.9 386.0,1080.6 391.1,1076.6 395.2,1071.9 398.2,1066.7 400.1,1061.2 400.7,1055.5"/><text class="etq" x="360.8" y="1055.5">ZD-05</text><polygon class="zona-coro" data-zona="ZF-01" style="fill:rgba(153,27,27,0.10)" points="265.9,1346.8 265.1,1340.0 262.9,1333.4 259.3,1327.1 254.4,1321.5 248.3,1316.7 241.3,1312.7 233.5,1309.8 225.2,1308.0 216.7,1307.4 208.1,1308.0 199.8,1309.8 192.1,1312.7 185.1,1316.7 179.0,1321.5 174.1,1327.1 170.4,1333.4 168.2,1340.0 167.5,1346.8 168.2,1353.7 170.4,1360.3 174.1,1366.5 179.0,1372.1 185.1,1377.0 192.1,1380.9 199.8,1383.8 208.1,1385.6 216.7,1386.2 225.2,1385.6 233.5,1383.8 241.3,1380.9 248.3,1377.0 254.4,1372.1 259.3,1366.5 262.9,1360.3 265.1,1353.7 265.9,1346.8"/><text class="etq" x="218.0" y="1346.8">ZF-01</text><polygon class="zona-coro" data-zona="ZF-02" style="fill:rgba(153,27,27,0.15)" points="364.9,77.4 364.0,69.6 361.5,62.0 357.3,54.9 351.7,48.5 344.8,42.9 336.7,38.4 327.8,35.1 318.4,33.1 308.6,32.4 298.8,33.1 289.4,35.1 280.5,38.4 272.4,42.9 265.5,48.5 259.9,54.9 255.7,62.0 253.2,69.6 252.4,77.4 253.2,85.2 255.7,92.8 259.9,99.9 265.5,106.3 272.4,111.9 280.5,116.4 289.4,119.7 298.8,121.7 308.6,122.4 318.4,121.7 327.8,119.7 336.7,116.4 344.8,111.9 351.7,106.3 357.3,99.9 361.5,92.8 364.0,85.2 364.9,77.4"/><text class="etq" x="310.1" y="77.4">ZF-02</text></svg>
+    <div class="escala"><span>Puntaje medio de la zona</span><span class="num">21</span><div class="grad"></div><span class="num">31</span></div>
+    <div id="ficha" class="ficha" aria-live="polite"></div>
+  </section>
+</main><script>const Z={"ZI-01": {"nombre": "Inundación San Isidro - La Esperanza", "tipo": "Inundación", "localidad": "Localidad Suroriente", "barrios": "San Isidro, La Esperanza, Villa del Sol", "umbral": 25, "eventos": 11, "inmuebles": 95, "personas": 497, "hogares": 131, "aceptan": 106, "niveles": {"critico": 13, "alto": 30, "medio": 28, "bajo": 24}}, "ZI-02": {"nombre": "Inundación El Carmen - El Centro", "tipo": "Inundación", "localidad": "Localidad Centro", "barrios": "El Carmen, El Centro", "umbral": 30, "eventos": 9, "inmuebles": 55, "personas": 254, "hogares": 68, "aceptan": 54, "niveles": {"critico": 5, "alto": 12, "medio": 21, "bajo": 17}}, "ZI-03": {"nombre": "Inundación Santa Inés - San Rafael", "tipo": "Inundación", "localidad": "Localidad Centro", "barrios": "Santa Inés, San Rafael", "umbral": 30, "eventos": 5, "inmuebles": 50, "personas": 265, "hogares": 68, "aceptan": 52, "niveles": {"critico": 5, "alto": 17, "medio": 12, "bajo": 16}}, "ZI-04": {"nombre": "Inundación Los Almendros - Brisas del Sur", "tipo": "Inundación", "localidad": "Localidad Suroccidente", "barrios": "Los Almendros, Brisas del Sur", "umbral": 20, "eventos": 11, "inmuebles": 90, "personas": 462, "hogares": 122, "aceptan": 96, "niveles": {"critico": 9, "alto": 26, "medio": 31, "bajo": 24}}, "ZI-05": {"nombre": "Inundación Villa Paraíso - El Porvenir", "tipo": "Inundación", "localidad": "Localidad Suroccidente", "barrios": "Villa Paraíso, El Porvenir", "umbral": 20, "eventos": 15, "inmuebles": 85, "personas": 493, "hogares": 125, "aceptan": 101, "niveles": {"critico": 13, "alto": 32, "medio": 22, "bajo": 18}}, "ZI-06": {"nombre": "Inundación Puerto Nuevo", "tipo": "Inundación", "localidad": "Localidad Norte", "barrios": "Puerto Nuevo", "umbral": 25, "eventos": 7, "inmuebles": 45, "personas": 243, "hogares": 59, "aceptan": 52, "niveles": {"critico": 3, "alto": 20, "medio": 10, "bajo": 12}}, "ZI-07": {"nombre": "Inundación ribereña Las Garzas", "tipo": "Inundación", "localidad": "Localidad Norte", "barrios": "Las Garzas", "umbral": 40, "eventos": 9, "inmuebles": 60, "personas": 284, "hogares": 76, "aceptan": 66, "niveles": {"critico": 9, "alto": 20, "medio": 20, "bajo": 11}}, "ZD-01": {"nombre": "Ladera Alto Bonito", "tipo": "Deslizamiento", "localidad": "Localidad Occidente", "barrios": "Alto Bonito", "umbral": 35, "eventos": 10, "inmuebles": 70, "personas": 360, "hogares": 94, "aceptan": 74, "niveles": {"critico": 12, "alto": 14, "medio": 28, "bajo": 16}}, "ZD-02": {"nombre": "Ladera Loma Verde", "tipo": "Deslizamiento", "localidad": "Localidad Suroccidente", "barrios": "Loma Verde", "umbral": 35, "eventos": 11, "inmuebles": 75, "personas": 342, "hogares": 99, "aceptan": 79, "niveles": {"critico": 4, "alto": 12, "medio": 32, "bajo": 27}}, "ZD-03": {"nombre": "Ladera Los Pinos - La Colina", "tipo": "Deslizamiento", "localidad": "Localidad Suroccidente", "barrios": "Los Pinos, La Colina", "umbral": 30, "eventos": 11, "inmuebles": 80, "personas": 369, "hogares": 108, "aceptan": 88, "niveles": {"critico": 6, "alto": 18, "medio": 31, "bajo": 25}}, "ZD-04": {"nombre": "Ladera Nueva Vida - El Mirador", "tipo": "Deslizamiento", "localidad": "Localidad Suroccidente", "barrios": "Nueva Vida, El Mirador", "umbral": 30, "eventos": 12, "inmuebles": 70, "personas": 370, "hogares": 96, "aceptan": 80, "niveles": {"critico": 4, "alto": 19, "medio": 28, "bajo": 19}}, "ZD-05": {"nombre": "Ladera Las Palmas", "tipo": "Deslizamiento", "localidad": "Localidad Suroccidente", "barrios": "Las Palmas", "umbral": 35, "eventos": 10, "inmuebles": 45, "personas": 191, "hogares": 56, "aceptan": 41, "niveles": {"critico": 1, "alto": 9, "medio": 16, "bajo": 19}}, "ZF-01": {"nombre": "Cobertura vegetal Villa Linda", "tipo": "Incendio forestal", "localidad": "Localidad Suroccidente", "barrios": "Villa Linda", "umbral": null, "eventos": 14, "inmuebles": 50, "personas": 231, "hogares": 67, "aceptan": 55, "niveles": {"critico": 3, "alto": 7, "medio": 17, "bajo": 23}}, "ZF-02": {"nombre": "Cobertura vegetal Humedal Norte", "tipo": "Incendio forestal", "localidad": "Localidad Norte", "barrios": "Puerto Nuevo, Las Garzas", "umbral": null, "eventos": 5, "inmuebles": 40, "personas": 199, "hogares": 51, "aceptan": 48, "niveles": {"critico": 1, "alto": 8, "medio": 16, "bajo": 15}}};
+const NOM={critico:'Crítico',alto:'Alto',medio:'Medio',bajo:'Bajo'};
+function zona(id){const z=Z[id];document.querySelectorAll('#filas tr').forEach(r=>r.setAttribute('aria-selected',r.dataset.zona===id));
+document.querySelectorAll('.zona-coro').forEach(p=>p.classList.toggle('sel',p.dataset.zona===id));
+document.getElementById('ficha').innerHTML=`<h2>${id} · ${z.nombre}</h2><dl>
+<dt>Amenaza</dt><dd>${z.tipo} · ${z.localidad}</dd><dt>Barrios</dt><dd>${z.barrios}</dd>
+<dt>Inmuebles</dt><dd class="num">${z.inmuebles} (${Object.entries(z.niveles).map(([k,v])=>NOM[k]+' '+v).join(' · ')})</dd>
+<dt>Personas</dt><dd class="num">${z.personas} en ${z.hogares} hogares · ${z.aceptan} aceptan notificaciones</dd>
+<dt>Umbral de lluvia</dt><dd class="num">${z.umbral?z.umbral+' mm/h':'No aplica (incendio)'}</dd>
+<dt>Emergencias 2015–2026</dt><dd class="num">${z.eventos}</dd></dl>`}
+document.getElementById('filas').addEventListener('click',e=>{const r=e.target.closest('tr');if(r)zona(r.dataset.zona)});
+document.getElementById('filas').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest('tr');if(r)zona(r.dataset.zona)}});
+document.querySelector('svg').addEventListener('click',e=>{const z=e.target.dataset&&e.target.dataset.zona;if(z)zona(z)});
+zona(document.querySelector('#filas tr').dataset.zona);
+</script></body></html>

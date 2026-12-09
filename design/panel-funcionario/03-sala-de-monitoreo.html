@@ -1,0 +1,1037 @@
+<!doctype html>
+<html lang="es" data-tema="dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sala de monitoreo — Territorio Previene</title>
+<style>
+:root{
+  --color-riesgo-critico:#991B1B;--color-riesgo-alto:#EA580C;--color-riesgo-medio:#F59E0B;--color-riesgo-bajo:#0D9488;
+  --color-amenaza-alta:#DC2626;--color-amenaza-media:#FB923C;--color-cauce:#0284C7;
+  --color-medida-reubicar:#7C3AED;--color-medida-mitigar:#2563EB;--color-medida-vigilar:#64748B;--color-medida-comunicar:#059669;
+  --color-fondo:#F8FAFC;--color-superficie:#FFFFFF;--color-borde:#E2E8F0;--color-texto-suave:#64748B;--color-texto:#0F172A;
+  --color-fondo-oscuro:#020617;--color-superficie-oscura:#0F172A;--color-foco:#2563EB;
+  --espacio-1:4px;--espacio-2:8px;--espacio-3:12px;--espacio-4:16px;--espacio-6:24px;
+  --radio:8px;--radio-pastilla:999px;
+  --sombra-sm:0 1px 2px 0 rgb(0 0 0 / 0.05);--sombra-panel:0 4px 16px -4px rgb(15 23 42 / 0.12);
+  --duracion-rapida:150ms;--duracion-media:250ms;--curva:cubic-bezier(0.2,0,0,1);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--font-sans);color:var(--color-texto);background:var(--color-fondo);font-size:14px;line-height:1.45}
+.num{font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--color-foco);outline-offset:2px}
+.suave{color:var(--color-texto-suave)}
+.tarjeta{background:var(--color-superficie);border:1px solid var(--color-borde);border-radius:var(--radio);box-shadow:var(--sombra-sm)}
+.pastilla{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:var(--radio-pastilla);font-size:12px;font-weight:600;white-space:nowrap}
+.pastilla::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.niv-critico{background:#991B1B1F;color:#7F1D1D}.niv-critico::before{background:var(--color-riesgo-critico)}
+.niv-alto{background:#EA580C1F;color:#9A3412}.niv-alto::before{background:var(--color-riesgo-alto)}
+.niv-medio{background:#F59E0B26;color:#92400E}.niv-medio::before{background:var(--color-riesgo-medio)}
+.niv-bajo{background:#0D94881F;color:#115E59}.niv-bajo::before{background:var(--color-riesgo-bajo)}
+svg .zona{stroke-width:1}
+svg .zona-alta{fill:#DC26262E;stroke:#DC262699}
+svg .zona-media{fill:#FB923C24;stroke:#FB923C99}
+svg .cauce{fill:none;stroke:var(--color-cauce);stroke-width:2.5;stroke-linecap:round}
+svg .p{stroke:#fff;stroke-width:1;cursor:pointer;transition:opacity var(--duracion-rapida) var(--curva)}
+svg .n-critico{fill:var(--color-riesgo-critico)}svg .n-alto{fill:var(--color-riesgo-alto)}
+svg .n-medio{fill:var(--color-riesgo-medio)}svg .n-bajo{fill:var(--color-riesgo-bajo)}
+svg .p.oculto{opacity:.08;pointer-events:none}
+svg .p.sel{stroke:#0F172A;stroke-width:2.5}
+.barra{height:8px;border-radius:4px;background:#E2E8F0;overflow:hidden}
+.barra>span{display:block;height:100%;border-radius:4px}
+.c-amenaza{background:#B91C1C}.c-vulnerabilidad_fisica{background:#EA580C}.c-vulnerabilidad_social{background:#7C3AED}.c-exposicion{background:#475569}
+.chip{border:1px solid var(--color-borde);background:var(--color-superficie);border-radius:var(--radio-pastilla);padding:4px 12px;cursor:pointer;font-size:13px}
+.chip[aria-pressed="true"]{background:var(--color-texto);border-color:var(--color-texto);color:#fff}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.barra-sup{height:56px;display:flex;align-items:center;gap:32px;padding:0 24px;background:var(--color-superficie);border-bottom:1px solid var(--color-borde)}
+.marca{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+.barra-sup nav{display:flex;gap:4px;flex:1}
+.barra-sup nav a{color:var(--color-texto-suave);text-decoration:none;padding:17px 12px;border-bottom:2px solid transparent;font-weight:500}
+.barra-sup nav a[aria-current]{color:var(--color-texto);border-color:var(--color-texto)}
+.rol{font-size:13px;padding:6px 12px;border:1px solid var(--color-borde);border-radius:var(--radio-pastilla)}
+.barra-sup.oscura{background:var(--color-superficie-oscura);border-color:#1E293B;color:#E2E8F0}
+.barra-sup.oscura .marca svg path:first-child{fill:#E2E8F0}.barra-sup.oscura .marca svg path:last-child{stroke:#0F172A}
+.barra-sup.oscura nav a{color:#94A3B8}.barra-sup.oscura nav a[aria-current]{color:#fff;border-color:#fff}
+.barra-sup.oscura .rol{border-color:#334155}
+
+body{background:var(--color-fondo-oscuro);color:#E2E8F0}
+.sala{position:relative;height:calc(100vh - 56px);overflow:hidden}
+.fondo{position:absolute;inset:0 0 110px 0;width:100%;height:calc(100% - 110px)}
+.zo{fill:#1E293B;stroke:#334155;stroke-width:1;transition:fill var(--duracion-media)}
+.zo.alerta{fill:#DC262640;stroke:#F87171;stroke-width:2;animation:pulso 1.6s var(--curva) infinite}
+@keyframes pulso{50%{fill:#DC262670}}
+.cauce{stroke:#38BDF8}.p{stroke:none;opacity:.75}
+.est circle{fill:#0EA5E9;stroke:#E0F2FE;stroke-width:2}.est text{fill:#BAE6FD;font-size:13px;text-anchor:middle;font-weight:600}
+.flot{position:absolute;background:#0F172AE6;border:1px solid #1E293B;border-radius:var(--radio);box-shadow:var(--sombra-panel);padding:16px}
+.flot.izq{left:20px;top:20px;width:280px}.flot.der{right:20px;top:20px;bottom:130px;width:380px;overflow:auto}
+.flot p{margin:0}.et{font-size:12px;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em}
+.hora{font-size:22px;font-weight:700;margin-top:4px!important}.cifra{font-size:34px;font-weight:700;margin:2px 0 10px!important}
+.nota{font-size:12px;color:#94A3B8}
+.flot h2{font-size:14px;margin:0 0 10px}#feed{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#feed li{border:1px solid #1E293B;border-radius:var(--radio);padding:10px 12px;background:#020617}
+#feed .z{font-weight:700;color:#FCA5A5}#feed .m{font-size:13px;color:#CBD5E1;margin-top:4px}
+.canal{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;background:#1E3A8A;color:#BFDBFE;margin-right:4px}
+.linea{position:absolute;left:0;right:0;bottom:0;height:110px;display:flex;gap:16px;align-items:center;padding:12px 20px;background:var(--color-superficie-oscura);border-top:1px solid #1E293B}
+.play{width:44px;height:44px;border-radius:50%;border:0;background:#2563EB;color:#fff;font-size:16px;cursor:pointer}
+.graf{flex:1;position:relative;height:86px}.graf svg{width:100%;height:80px;display:block}
+.graf input{position:absolute;left:0;right:0;bottom:-6px;width:100%}
+#spark polyline{fill:none;stroke-width:1.2}#spark line{stroke:#F87171;stroke-dasharray:4 3;stroke-width:1}
+#spark .cursor{stroke:#fff;stroke-width:1.5;stroke-dasharray:none}
+</style></head>
+<body><header class="barra-sup oscura">
+  <div class="marca"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="#0F172A"/><path d="M8 12.5l2.6 2.6L16 9.8" stroke="#fff" stroke-width="2" fill="none"/></svg>
+  <span>Territorio Previene</span></div>
+  <nav aria-label="Secciones"><a href="#" >Mapa</a><a href="#" >Plan por zona</a><a href="#" aria-current=page>Alertas</a><a href="#" >Calidad de datos</a></nav>
+  <span class="rol">Funcionario · Gestión del Riesgo</span>
+</header>
+<main class="sala">
+  <svg class="fondo" viewBox="0 0 1060 1416" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Zonas en alerta por lluvia"><polygon class="zo" data-zona="ZI-01" points="893.8,862.7 951.5,911.0 999.1,970.0 1030.0,1012.0 996.8,1036.5 966.4,995.3 922.1,939.9 867.4,894.4 893.8,862.7"/><polyline class="cauce" points="880.6,878.6 936.8,925.4 982.7,982.6 1013.4,1024.3"/><polygon class="zo" data-zona="ZI-02" points="780.8,622.9 842.1,669.7 903.3,716.5 944.2,747.7 919.2,780.5 878.3,749.3 817.0,702.5 755.7,655.7 780.8,622.9"/><polyline class="cauce" points="768.2,639.3 829.5,686.1 890.8,732.9 931.7,764.1"/><polygon class="zo" data-zona="ZI-03" points="747.0,787.4 803.2,816.8 856.1,811.6 893.7,796.9 908.4,835.4 864.3,852.0 794.6,857.1 728.2,824.1 747.0,787.4"/><polyline class="cauce" points="737.6,805.8 798.9,837.0 860.2,831.8 901.0,816.2"/><polygon class="zo" data-zona="ZI-04" points="667.1,1093.6 610.2,1130.4 543.0,1167.3 491.6,1193.5 472.9,1156.8 523.6,1130.9 589.2,1095.0 644.7,1059.0 667.1,1093.6"/><polyline class="cauce" points="655.9,1076.3 599.7,1112.7 533.3,1149.1 482.2,1175.1"/><polygon class="zo" data-zona="ZI-05" points="492.3,1224.4 435.4,1255.9 368.4,1287.5 312.2,1313.5 294.8,1276.1 351.0,1250.1 416.7,1219.2 472.2,1188.3 492.3,1224.4"/><polyline class="cauce" points="482.2,1206.3 426.1,1237.6 359.7,1268.8 303.5,1294.8"/><polygon class="zo" data-zona="ZI-06" points="30.0,259.1 80.7,217.8 126.2,176.6 172.2,135.0 199.9,165.5 153.9,207.1 107.5,249.1 56.1,291.1 30.0,259.1"/><polyline class="cauce" points="43.0,275.1 94.1,233.5 140.1,191.9 186.0,150.2"/><polygon class="zo" data-zona="ZI-07" points="499.1,262.5 478.7,215.7 458.0,168.4 442.5,126.2 481.2,111.9 496.3,152.9 516.5,199.2 536.9,246.0 499.1,262.5"/><polyline class="cauce" points="518.0,254.3 497.6,207.5 477.1,160.6 461.8,119.0"/><polygon class="zo" data-zona="ZD-01" points="434.8,816.2 434.2,810.0 432.2,804.0 428.9,798.3 424.4,793.3 418.9,788.9 412.6,785.3 405.5,782.7 398.1,781.1 390.3,780.5 382.6,781.1 375.1,782.7 368.1,785.3 361.7,788.9 356.2,793.3 351.8,798.3 348.5,804.0 346.5,810.0 345.8,816.2 346.5,822.3 348.5,828.3 351.8,834.0 356.2,839.1 361.7,843.4 368.1,847.0 375.1,849.6 382.6,851.2 390.3,851.8 398.1,851.2 405.5,849.6 412.6,847.0 418.9,843.4 424.4,839.1 428.9,834.0 432.2,828.3 434.2,822.3 434.8,816.2"/><polygon class="zo" data-zona="ZD-02" points="541.7,1013.9 540.9,1007.0 538.7,1000.4 535.1,994.2 530.2,988.5 524.1,983.7 517.1,979.8 509.3,976.9 501.0,975.1 492.5,974.5 483.9,975.1 475.6,976.9 467.9,979.8 460.8,983.7 454.8,988.5 449.8,994.2 446.2,1000.4 444.0,1007.0 443.2,1013.9 444.0,1020.7 446.2,1027.3 449.8,1033.5 454.8,1039.2 460.8,1044.0 467.9,1048.0 475.6,1050.9 483.9,1052.6 492.5,1053.2 501.0,1052.6 509.3,1050.9 517.1,1048.0 524.1,1044.0 530.2,1039.2 535.1,1033.5 538.7,1027.3 540.9,1020.7 541.7,1013.9"/><polygon class="zo" data-zona="ZD-03" points="310.2,1159.5 309.5,1152.2 307.1,1145.1 303.2,1138.4 297.9,1132.4 291.4,1127.2 283.9,1123.0 275.6,1119.9 266.7,1118.0 257.5,1117.3 248.4,1118.0 239.5,1119.9 231.2,1123.0 223.6,1127.2 217.1,1132.4 211.9,1138.4 208.0,1145.1 205.6,1152.2 204.8,1159.5 205.6,1166.8 208.0,1174.0 211.9,1180.6 217.1,1186.6 223.6,1191.8 231.2,1196.1 239.5,1199.2 248.4,1201.1 257.5,1201.7 266.7,1201.1 275.6,1199.2 283.9,1196.1 291.4,1191.8 297.9,1186.6 303.2,1180.6 307.1,1174.0 309.5,1166.8 310.2,1159.5"/><polygon class="zo" data-zona="ZD-04" points="554.6,1227.2 553.9,1220.6 551.8,1214.3 548.4,1208.4 543.7,1203.1 537.9,1198.4 531.2,1194.7 523.8,1191.9 515.9,1190.2 507.8,1189.7 499.6,1190.2 491.8,1191.9 484.4,1194.7 477.7,1198.4 471.9,1203.1 467.2,1208.4 463.8,1214.3 461.6,1220.6 460.9,1227.2 461.6,1233.7 463.8,1240.0 467.2,1245.9 471.9,1251.3 477.7,1255.9 484.4,1259.6 491.8,1262.4 499.6,1264.1 507.8,1264.7 515.9,1264.1 523.8,1262.4 531.2,1259.6 537.9,1255.9 543.7,1251.3 548.4,1245.9 551.8,1240.0 553.9,1233.7 554.6,1227.2"/><polygon class="zo" data-zona="ZD-05" points="400.7,1055.5 400.1,1049.8 398.2,1044.3 395.2,1039.1 391.1,1034.4 386.0,1030.3 380.2,1027.1 373.7,1024.6 366.8,1023.2 359.7,1022.7 352.6,1023.2 345.7,1024.6 339.2,1027.1 333.3,1030.3 328.3,1034.4 324.2,1039.1 321.1,1044.3 319.3,1049.8 318.7,1055.5 319.3,1061.2 321.1,1066.7 324.2,1071.9 328.3,1076.6 333.3,1080.6 339.2,1083.9 345.7,1086.3 352.6,1087.8 359.7,1088.3 366.8,1087.8 373.7,1086.3 380.2,1083.9 386.0,1080.6 391.1,1076.6 395.2,1071.9 398.2,1066.7 400.1,1061.2 400.7,1055.5"/><polygon class="zo" data-zona="ZF-01" points="265.9,1346.8 265.1,1340.0 262.9,1333.4 259.3,1327.1 254.4,1321.5 248.3,1316.7 241.3,1312.7 233.5,1309.8 225.2,1308.0 216.7,1307.4 208.1,1308.0 199.8,1309.8 192.1,1312.7 185.1,1316.7 179.0,1321.5 174.1,1327.1 170.4,1333.4 168.2,1340.0 167.5,1346.8 168.2,1353.7 170.4,1360.3 174.1,1366.5 179.0,1372.1 185.1,1377.0 192.1,1380.9 199.8,1383.8 208.1,1385.6 216.7,1386.2 225.2,1385.6 233.5,1383.8 241.3,1380.9 248.3,1377.0 254.4,1372.1 259.3,1366.5 262.9,1360.3 265.1,1353.7 265.9,1346.8"/><polygon class="zo" data-zona="ZF-02" points="364.9,77.4 364.0,69.6 361.5,62.0 357.3,54.9 351.7,48.5 344.8,42.9 336.7,38.4 327.8,35.1 318.4,33.1 308.6,32.4 298.8,33.1 289.4,35.1 280.5,38.4 272.4,42.9 265.5,48.5 259.9,54.9 255.7,62.0 253.2,69.6 252.4,77.4 253.2,85.2 255.7,92.8 259.9,99.9 265.5,106.3 272.4,111.9 280.5,116.4 289.4,119.7 298.8,121.7 308.6,122.4 318.4,121.7 327.8,119.7 336.7,116.4 344.8,111.9 351.7,106.3 357.3,99.9 361.5,92.8 364.0,85.2 364.9,77.4"/><circle class="p n-bajo t-incendio_forestal" data-i="644" cx="360.6" cy="98.2" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="645" cx="274.4" cy="68.6" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="646" cx="321.7" cy="1033.4" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="647" cx="811.5" cy="672.2" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="648" cx="200.0" cy="1168.5" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="649" cx="174.5" cy="1343.4" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="650" cx="372.4" cy="1023.9" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="651" cx="497.3" cy="175.3" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="652" cx="436.6" cy="805.8" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="653" cx="879.1" cy="718.4" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="654" cx="623.7" cy="1065.8" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="655" cx="87.8" cy="224.4" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="656" cx="502.3" cy="239.7" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="657" cx="972.4" cy="957.2" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="658" cx="379.7" cy="1295.5" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="659" cx="219.8" cy="1327.3" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="660" cx="410.6" cy="1257.9" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="661" cx="498.7" cy="1176.5" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="662" cx="413.3" cy="780.7" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="663" cx="498.6" cy="973.1" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="664" cx="200.4" cy="1380.0" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="665" cx="222.2" cy="1329.0" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="666" cx="482.7" cy="173.0" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="667" cx="921.5" cy="770.4" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="668" cx="533.7" cy="1037.8" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="669" cx="437.6" cy="1256.2" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="670" cx="967.8" cy="955.8" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="671" cx="182.3" cy="1316.1" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="672" cx="347.4" cy="1286.3" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="673" cx="325.5" cy="1031.3" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="674" cx="165.0" cy="1347.1" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="675" cx="264.1" cy="1189.8" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="676" cx="228.2" cy="1177.9" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="677" cx="555.8" cy="1119.4" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="678" cx="457.5" cy="1216.7" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="679" cx="284.3" cy="1148.3" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="680" cx="435.4" cy="817.0" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="681" cx="528.8" cy="1200.8" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="682" cx="365.4" cy="1024.6" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="683" cx="332.7" cy="1048.6" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="684" cx="492.2" cy="1020.3" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="685" cx="443.2" cy="993.6" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="686" cx="385.0" cy="803.1" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="687" cx="295.0" cy="1161.7" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="688" cx="292.4" cy="1138.9" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="689" cx="316.9" cy="1154.5" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="690" cx="928.7" cy="904.4" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="691" cx="873.0" cy="841.7" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="692" cx="251.0" cy="1112.7" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="693" cx="552.4" cy="1212.2" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="694" cx="252.2" cy="56.0" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="695" cx="958.4" cy="958.6" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="696" cx="142.2" cy="200.0" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="697" cx="816.8" cy="657.9" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="698" cx="618.7" cy="1099.0" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="699" cx="145.1" cy="169.1" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="700" cx="379.3" cy="818.8" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="701" cx="801.3" cy="641.6" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="702" cx="928.3" cy="919.6" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="703" cx="352.7" cy="1274.5" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="704" cx="346.3" cy="1038.9" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="705" cx="471.0" cy="1232.0" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="706" cx="139.4" cy="210.1" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="707" cx="398.4" cy="792.0" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="708" cx="160.8" cy="1341.0" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="709" cx="885.7" cy="839.0" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="710" cx="919.3" cy="774.8" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="711" cx="839.4" cy="825.0" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="712" cx="461.5" cy="1235.6" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="713" cx="341.2" cy="1046.9" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="714" cx="351.1" cy="803.6" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="715" cx="201.9" cy="1352.1" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="716" cx="398.9" cy="1260.5" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="717" cx="419.4" cy="1245.8" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="718" cx="197.9" cy="169.8" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="719" cx="600.0" cy="1120.0" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="720" cx="497.4" cy="1020.0" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="721" cx="438.7" cy="819.8" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="722" cx="562.0" cy="1155.7" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="723" cx="491.0" cy="1054.1" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="724" cx="308.6" cy="1176.2" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="725" cx="300.7" cy="1167.1" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="726" cx="889.5" cy="822.9" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="727" cx="566.8" cy="1142.6" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="728" cx="999.1" cy="1025.0" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="729" cx="163.7" cy="183.3" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="730" cx="484.4" cy="1058.6" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="731" cx="508.3" cy="994.6" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="732" cx="476.4" cy="1198.0" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="733" cx="583.9" cy="1107.4" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="734" cx="270.7" cy="95.9" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="735" cx="818.7" cy="691.4" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="736" cx="490.1" cy="1178.4" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="737" cx="480.2" cy="1160.7" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="738" cx="620.9" cy="1102.3" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="739" cx="513.2" cy="1265.5" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="740" cx="882.1" cy="805.5" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="741" cx="342.4" cy="1072.7" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="742" cx="276.5" cy="1124.1" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="743" cx="835.8" cy="654.6" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="744" cx="470.4" cy="1031.7" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="745" cx="871.3" cy="832.5" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="746" cx="477.1" cy="184.2" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="747" cx="354.2" cy="92.6" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="748" cx="593.5" cy="1099.8" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="749" cx="869.5" cy="826.3" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="750" cx="523.3" cy="976.5" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="751" cx="466.9" cy="993.0" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="752" cx="520.8" cy="1190.0" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="753" cx="995.2" cy="1020.5" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="754" cx="258.4" cy="1131.1" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="755" cx="508.7" cy="141.1" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="756" cx="289.5" cy="1119.8" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="757" cx="234.4" cy="1127.3" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="758" cx="361.0" cy="103.3" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="759" cx="952.8" cy="945.1" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="760" cx="221.3" cy="1321.9" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="761" cx="571.4" cy="1101.0" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="762" cx="454.0" cy="1017.3" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="763" cx="253.2" cy="1145.2" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="764" cx="319.4" cy="1062.8" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="765" cx="814.0" cy="712.4" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="766" cx="803.7" cy="680.2" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="767" cx="250.9" cy="1195.8" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="768" cx="888.6" cy="905.4" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="769" cx="125.2" cy="175.1" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="770" cx="911.5" cy="897.4" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="771" cx="649.6" cy="1092.0" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="772" cx="182.7" cy="1373.2" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="773" cx="906.0" cy="883.4" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="774" cx="327.5" cy="1037.9" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="775" cx="266.9" cy="1356.8" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="776" cx="275.0" cy="93.4" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="777" cx="408.0" cy="854.1" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="778" cx="447.9" cy="1007.0" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="779" cx="377.4" cy="800.1" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="780" cx="343.0" cy="1259.9" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="781" cx="533.8" cy="987.4" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="782" cx="989.0" cy="950.5" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="783" cx="807.8" cy="659.3" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="784" cx="1020.0" cy="1011.8" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="785" cx="283.4" cy="95.2" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="786" cx="517.1" cy="1161.6" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="787" cx="373.8" cy="1022.2" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="788" cx="481.8" cy="990.4" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="789" cx="490.3" cy="1016.9" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="790" cx="350.5" cy="1300.9" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="791" cx="473.3" cy="1196.8" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="792" cx="464.6" cy="134.3" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="793" cx="246.7" cy="1321.2" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="794" cx="354.0" cy="830.8" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="795" cx="963.9" cy="920.1" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="796" cx="354.7" cy="71.6" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="797" cx="504.4" cy="1145.5" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="798" cx="341.4" cy="1086.5" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="799" cx="524.1" cy="993.7" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="800" cx="879.0" cy="834.4" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="801" cx="335.3" cy="1264.3" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="802" cx="482.2" cy="1157.5" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="803" cx="503.6" cy="1213.8" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="804" cx="399.6" cy="1039.3" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="805" cx="548.0" cy="1248.9" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="806" cx="177.0" cy="1332.4" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="807" cx="602.4" cy="1134.9" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="808" cx="1028.0" cy="997.4" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="809" cx="811.7" cy="857.8" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="810" cx="526.0" cy="1123.0" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="811" cx="328.7" cy="1067.4" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="812" cx="407.8" cy="778.3" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="813" cx="881.6" cy="712.2" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="814" cx="521.2" cy="1176.1" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="815" cx="905.9" cy="737.4" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="816" cx="287.2" cy="52.3" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="817" cx="452.4" cy="150.9" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="818" cx="130.9" cy="214.0" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="819" cx="255.2" cy="1161.6" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="820" cx="153.3" cy="184.1" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="821" cx="487.8" cy="996.1" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="822" cx="882.5" cy="910.7" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="823" cx="509.5" cy="1148.4" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="824" cx="442.0" cy="999.3" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="825" cx="188.9" cy="1379.1" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="826" cx="261.4" cy="47.2" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="827" cx="542.1" cy="992.6" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="828" cx="884.7" cy="714.2" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="829" cx="523.3" cy="1195.0" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="830" cx="236.0" cy="1319.0" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="831" cx="1001.6" cy="964.0" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="832" cx="177.1" cy="1372.7" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="833" cx="96.8" cy="240.6" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="834" cx="966.9" cy="996.2" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="835" cx="538.6" cy="993.4" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="836" cx="487.5" cy="121.0" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="837" cx="439.8" cy="1245.0" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="838" cx="899.1" cy="896.8" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="839" cx="430.1" cy="796.4" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="840" cx="319.0" cy="1261.3" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="841" cx="857.9" cy="845.7" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="842" cx="499.7" cy="239.2" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="843" cx="229.9" cy="1369.3" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="844" cx="352.2" cy="1295.3" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="845" cx="391.9" cy="1040.1" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="846" cx="806.1" cy="845.8" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="847" cx="473.1" cy="176.8" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="848" cx="242.6" cy="1114.0" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="849" cx="882.9" cy="753.3" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="850" cx="909.7" cy="768.4" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="851" cx="332.3" cy="111.8" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="852" cx="914.6" cy="766.8" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="853" cx="205.6" cy="1154.2" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="854" cx="132.3" cy="227.9" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="855" cx="250.7" cy="55.1" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="856" cx="309.7" cy="1145.8" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="857" cx="452.3" cy="1253.6" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="858" cx="544.9" cy="1025.1" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="859" cx="499.7" cy="974.4" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="860" cx="549.6" cy="1244.6" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="861" cx="347.8" cy="1051.6" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="862" cx="228.6" cy="1201.3" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="863" cx="819.9" cy="819.7" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="864" cx="489.5" cy="1180.0" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="865" cx="619.6" cy="1113.5" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="866" cx="367.1" cy="69.7" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="867" cx="250.2" cy="1160.0" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="868" cx="373.3" cy="1032.1" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="869" cx="513.8" cy="974.2" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="870" cx="257.4" cy="1180.4" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="871" cx="344.5" cy="1023.6" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="872" cx="763.2" cy="800.0" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="873" cx="252.8" cy="66.1" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="874" cx="744.5" cy="798.1" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="875" cx="432.6" cy="795.3" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="876" cx="918.9" cy="918.6" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="877" cx="896.9" cy="918.6" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="878" cx="166.8" cy="1328.0" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="879" cx="345.5" cy="1023.6" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="880" cx="860.1" cy="805.5" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="881" cx="494.0" cy="1263.0" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="882" cx="188.2" cy="1356.8" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="883" cx="351.4" cy="795.0" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="884" cx="461.5" cy="977.8" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="885" cx="895.6" cy="838.7" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="886" cx="922.9" cy="879.1" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="887" cx="624.3" cy="1079.2" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="888" cx="457.8" cy="1230.4" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="889" cx="444.1" cy="993.3" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="890" cx="544.3" cy="1258.5" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="891" cx="450.1" cy="986.5" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="892" cx="439.3" cy="136.9" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="893" cx="238.2" cy="1346.8" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="894" cx="506.3" cy="1268.5" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="895" cx="229.7" cy="1354.8" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="896" cx="274.2" cy="1206.1" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="897" cx="187.0" cy="179.7" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="898" cx="556.5" cy="1240.0" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="899" cx="303.5" cy="1128.3" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="900" cx="495.3" cy="1246.6" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="901" cx="164.4" cy="1336.6" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="902" cx="372.3" cy="1275.6" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="903" cx="383.7" cy="794.6" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="904" cx="958.0" cy="931.2" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="905" cx="913.9" cy="880.2" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="906" cx="407.3" cy="1237.9" r="2.6"/>
+<circle class="p n-bajo t-deslizamiento" data-i="907" cx="523.7" cy="1226.8" r="2.6"/>
+<circle class="p n-bajo t-inundacion" data-i="908" cx="434.0" cy="1207.2" r="2.6"/>
+<circle class="p n-bajo t-incendio_forestal" data-i="909" cx="176.5" cy="1362.0" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="332" cx="209.3" cy="1357.9" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="333" cx="365.7" cy="93.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="334" cx="950.2" cy="927.9" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="335" cx="516.0" cy="1030.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="336" cx="311.0" cy="1180.7" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="337" cx="524.1" cy="985.8" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="338" cx="377.5" cy="1065.8" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="339" cx="329.0" cy="1296.6" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="340" cx="507.8" cy="1201.7" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="341" cx="609.6" cy="1096.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="342" cx="250.6" cy="1187.3" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="343" cx="972.4" cy="970.5" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="344" cx="230.4" cy="1342.9" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="345" cx="117.2" cy="244.8" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="346" cx="388.7" cy="829.2" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="347" cx="553.1" cy="1153.7" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="348" cx="289.7" cy="100.0" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="349" cx="501.0" cy="213.7" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="350" cx="486.8" cy="1170.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="351" cx="487.9" cy="1056.9" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="352" cx="265.6" cy="1324.9" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="353" cx="969.4" cy="977.0" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="354" cx="319.4" cy="1306.2" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="355" cx="339.9" cy="1051.3" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="356" cx="225.5" cy="1310.8" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="357" cx="902.6" cy="896.0" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="358" cx="307.2" cy="102.0" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="359" cx="294.7" cy="58.4" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="360" cx="905.3" cy="744.6" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="361" cx="484.9" cy="1022.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="362" cx="618.1" cy="1104.7" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="363" cx="443.7" cy="1235.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="364" cx="532.7" cy="1026.5" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="365" cx="832.4" cy="824.3" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="366" cx="520.1" cy="1227.3" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="367" cx="1022.3" cy="1008.9" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="368" cx="241.8" cy="1378.0" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="369" cx="221.0" cy="1324.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="370" cx="600.7" cy="1121.4" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="371" cx="612.0" cy="1098.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="372" cx="337.2" cy="1270.4" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="373" cx="492.3" cy="1203.9" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="374" cx="510.8" cy="974.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="375" cx="301.9" cy="1153.3" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="376" cx="215.1" cy="1135.2" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="377" cx="401.7" cy="827.7" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="378" cx="939.4" cy="952.9" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="379" cx="409.2" cy="791.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="380" cx="247.0" cy="1165.9" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="381" cx="818.7" cy="840.0" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="382" cx="517.9" cy="1147.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="383" cx="329.5" cy="1050.3" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="384" cx="964.3" cy="992.5" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="385" cx="295.4" cy="1139.6" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="386" cx="879.2" cy="823.4" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="387" cx="237.5" cy="1321.7" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="388" cx="472.9" cy="1207.1" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="389" cx="252.9" cy="1171.9" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="390" cx="524.5" cy="1248.8" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="391" cx="1003.4" cy="995.2" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="392" cx="498.2" cy="1045.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="393" cx="449.0" cy="1017.0" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="394" cx="553.6" cy="1144.4" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="395" cx="479.5" cy="1216.8" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="396" cx="355.4" cy="1039.2" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="397" cx="994.8" cy="1010.5" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="398" cx="504.4" cy="979.0" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="399" cx="415.3" cy="1238.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="400" cx="322.1" cy="1305.7" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="401" cx="456.6" cy="987.7" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="402" cx="517.7" cy="1199.2" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="403" cx="192.6" cy="1349.9" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="404" cx="342.5" cy="1075.7" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="405" cx="892.7" cy="888.9" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="406" cx="871.1" cy="721.5" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="407" cx="570.4" cy="1114.4" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="408" cx="93.1" cy="225.0" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="409" cx="160.7" cy="150.4" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="410" cx="826.4" cy="835.8" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="411" cx="428.3" cy="832.4" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="412" cx="513.9" cy="226.2" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="413" cx="503.7" cy="227.3" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="414" cx="400.1" cy="1045.9" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="415" cx="827.1" cy="707.9" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="416" cx="357.2" cy="797.3" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="417" cx="349.4" cy="92.8" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="418" cx="878.4" cy="729.2" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="419" cx="401.3" cy="790.8" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="420" cx="378.6" cy="1066.3" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="421" cx="503.3" cy="1219.5" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="422" cx="352.2" cy="59.9" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="423" cx="511.3" cy="1022.6" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="424" cx="480.2" cy="1261.1" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="425" cx="201.4" cy="1172.5" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="426" cx="464.6" cy="1002.0" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="427" cx="767.7" cy="645.5" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="428" cx="791.0" cy="670.1" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="429" cx="548.8" cy="1231.8" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="430" cx="482.6" cy="169.5" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="431" cx="468.7" cy="1231.2" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="432" cx="809.9" cy="664.8" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="433" cx="536.8" cy="1226.7" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="434" cx="311.4" cy="1307.3" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="435" cx="372.2" cy="1062.1" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="436" cx="358.6" cy="99.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="437" cx="537.9" cy="1251.4" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="438" cx="931.5" cy="938.4" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="439" cx="523.4" cy="1041.9" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="440" cx="272.0" cy="1140.8" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="441" cx="541.3" cy="998.3" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="442" cx="414.0" cy="1257.9" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="443" cx="413.5" cy="794.5" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="444" cx="378.7" cy="1068.4" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="445" cx="440.8" cy="1240.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="446" cx="898.6" cy="889.6" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="447" cx="416.3" cy="816.3" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="448" cx="470.7" cy="118.5" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="449" cx="260.1" cy="1137.3" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="450" cx="278.6" cy="55.3" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="451" cx="468.1" cy="153.2" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="452" cx="549.2" cy="1244.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="453" cx="796.2" cy="649.6" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="454" cx="226.0" cy="1172.2" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="455" cx="610.5" cy="1129.4" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="456" cx="555.7" cy="1217.1" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="457" cx="217.3" cy="1349.6" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="458" cx="497.5" cy="1166.4" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="459" cx="187.9" cy="155.5" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="460" cx="265.7" cy="69.6" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="461" cx="345.0" cy="1056.8" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="462" cx="579.8" cy="1135.0" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="463" cx="240.6" cy="1349.4" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="464" cx="358.6" cy="843.7" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="465" cx="811.4" cy="843.5" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="466" cx="92.2" cy="245.2" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="467" cx="611.0" cy="1095.7" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="468" cx="504.6" cy="978.8" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="469" cx="543.4" cy="999.7" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="470" cx="747.0" cy="818.5" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="471" cx="889.8" cy="879.8" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="472" cx="494.8" cy="163.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="473" cx="467.4" cy="1233.3" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="474" cx="476.5" cy="188.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="475" cx="641.5" cy="1095.8" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="476" cx="466.9" cy="1225.7" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="477" cx="971.9" cy="1002.1" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="478" cx="502.0" cy="993.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="479" cx="573.3" cy="1136.4" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="480" cx="968.6" cy="975.9" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="481" cx="502.0" cy="987.4" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="482" cx="429.2" cy="810.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="483" cx="391.2" cy="791.4" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="484" cx="264.3" cy="95.8" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="485" cx="323.8" cy="1280.2" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="486" cx="295.5" cy="66.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="487" cx="518.7" cy="1148.1" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="488" cx="325.8" cy="30.0" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="489" cx="516.4" cy="225.6" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="490" cx="532.3" cy="1205.2" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="491" cx="297.5" cy="1156.0" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="492" cx="486.7" cy="173.5" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="493" cx="231.8" cy="1134.2" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="494" cx="870.9" cy="716.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="495" cx="476.7" cy="974.9" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="496" cx="471.7" cy="1154.0" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="497" cx="867.2" cy="816.7" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="498" cx="565.1" cy="1140.7" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="499" cx="247.6" cy="1175.4" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="500" cx="541.2" cy="991.8" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="501" cx="474.9" cy="1254.1" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="502" cx="366.5" cy="834.5" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="503" cx="1004.9" cy="990.6" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="504" cx="314.8" cy="1151.9" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="505" cx="966.7" cy="955.8" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="506" cx="947.9" cy="917.4" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="507" cx="868.1" cy="702.1" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="508" cx="510.7" cy="1237.4" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="509" cx="481.5" cy="183.2" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="510" cx="495.0" cy="1221.4" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="511" cx="308.5" cy="1161.3" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="512" cx="470.6" cy="1252.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="513" cx="439.5" cy="1004.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="514" cx="518.8" cy="1146.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="515" cx="891.7" cy="721.6" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="516" cx="451.6" cy="1221.4" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="517" cx="507.4" cy="186.9" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="518" cx="296.2" cy="1144.9" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="519" cx="357.7" cy="821.5" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="520" cx="372.9" cy="783.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="521" cx="344.2" cy="1056.9" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="522" cx="932.7" cy="906.8" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="523" cx="909.4" cy="730.0" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="524" cx="532.7" cy="1162.6" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="525" cx="628.3" cy="1088.7" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="526" cx="966.3" cy="944.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="527" cx="425.8" cy="1241.7" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="528" cx="504.5" cy="1190.3" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="529" cx="224.3" cy="1153.6" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="530" cx="293.8" cy="1165.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="531" cx="344.6" cy="834.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="532" cx="368.5" cy="819.1" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="533" cx="499.8" cy="986.3" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="534" cx="848.2" cy="850.8" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="535" cx="457.8" cy="1211.3" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="536" cx="389.4" cy="806.0" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="537" cx="351.2" cy="49.3" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="538" cx="491.4" cy="982.0" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="539" cx="743.2" cy="818.6" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="540" cx="415.4" cy="811.8" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="541" cx="234.1" cy="1173.4" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="542" cx="474.2" cy="123.2" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="543" cx="527.6" cy="994.1" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="544" cx="454.4" cy="1018.2" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="545" cx="974.6" cy="982.3" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="546" cx="815.8" cy="652.4" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="547" cx="310.4" cy="1164.9" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="548" cx="98.5" cy="247.5" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="549" cx="510.2" cy="1210.8" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="550" cx="983.6" cy="1008.8" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="551" cx="483.0" cy="1162.8" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="552" cx="367.0" cy="847.5" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="553" cx="646.1" cy="1099.5" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="554" cx="499.9" cy="1191.5" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="555" cx="433.3" cy="798.6" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="556" cx="335.5" cy="1270.0" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="557" cx="478.6" cy="203.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="558" cx="259.3" cy="1143.9" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="559" cx="197.0" cy="1320.3" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="560" cx="849.0" cy="702.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="561" cx="387.2" cy="1066.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="562" cx="477.4" cy="974.2" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="563" cx="235.4" cy="1364.5" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="564" cx="481.7" cy="184.4" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="565" cx="340.4" cy="1027.2" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="566" cx="264.1" cy="1204.9" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="567" cx="463.0" cy="989.8" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="568" cx="510.2" cy="1144.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="569" cx="518.0" cy="1159.4" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="570" cx="643.0" cy="1075.4" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="571" cx="261.3" cy="1334.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="572" cx="560.8" cy="1142.0" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="573" cx="121.4" cy="192.6" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="574" cx="898.0" cy="873.7" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="575" cx="992.6" cy="1006.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="576" cx="789.8" cy="659.7" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="577" cx="288.6" cy="1129.1" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="578" cx="297.2" cy="1176.0" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="579" cx="184.6" cy="1366.9" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="580" cx="348.5" cy="1246.6" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="581" cx="409.2" cy="834.5" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="582" cx="303.9" cy="1160.5" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="583" cx="323.6" cy="125.0" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="584" cx="477.8" cy="160.0" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="585" cx="187.4" cy="1361.2" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="586" cx="486.0" cy="1218.6" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="587" cx="527.9" cy="1219.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="588" cx="426.5" cy="789.5" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="589" cx="536.4" cy="993.7" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="590" cx="518.8" cy="249.7" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="591" cx="384.1" cy="1061.2" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="592" cx="977.1" cy="959.2" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="593" cx="485.5" cy="148.9" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="594" cx="490.8" cy="1206.0" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="595" cx="905.4" cy="887.2" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="596" cx="398.7" cy="853.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="597" cx="844.2" cy="718.9" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="598" cx="523.8" cy="1173.9" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="599" cx="395.8" cy="1050.1" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="600" cx="247.4" cy="1335.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="601" cx="936.0" cy="748.8" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="602" cx="202.7" cy="1147.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="603" cx="438.1" cy="1232.4" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="604" cx="435.1" cy="809.7" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="605" cx="351.8" cy="1262.9" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="606" cx="143.9" cy="186.9" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="607" cx="353.7" cy="1259.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="608" cx="341.1" cy="1278.9" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="609" cx="486.8" cy="1150.3" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="610" cx="623.7" cy="1110.4" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="611" cx="253.3" cy="1115.4" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="612" cx="152.3" cy="199.3" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="613" cx="493.6" cy="254.5" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="614" cx="919.2" cy="750.7" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="615" cx="884.2" cy="723.6" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="616" cx="377.9" cy="1270.6" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="617" cx="424.2" cy="836.8" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="618" cx="777.8" cy="832.2" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="619" cx="366.3" cy="813.0" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="620" cx="527.7" cy="1008.4" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="621" cx="71.6" cy="268.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="622" cx="468.6" cy="165.8" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="623" cx="522.6" cy="1048.5" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="624" cx="994.6" cy="988.4" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="625" cx="850.4" cy="813.9" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="626" cx="958.4" cy="917.4" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="627" cx="910.9" cy="734.7" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="628" cx="809.6" cy="816.5" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="629" cx="630.0" cy="1101.1" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="630" cx="477.3" cy="1211.1" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="631" cx="304.4" cy="1139.2" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="632" cx="431.2" cy="792.1" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="633" cx="395.2" cy="795.8" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="634" cx="215.4" cy="1326.6" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="635" cx="306.1" cy="128.7" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="636" cx="465.3" cy="1016.5" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="637" cx="544.6" cy="1016.7" r="2.6"/>
+<circle class="p n-medio t-incendio_forestal" data-i="638" cx="348.6" cy="65.1" r="2.6"/>
+<circle class="p n-medio t-inundacion" data-i="639" cx="883.9" cy="771.9" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="640" cx="203.2" cy="1146.6" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="641" cx="492.9" cy="1224.8" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="642" cx="354.8" cy="1074.2" r="2.6"/>
+<circle class="p n-medio t-deslizamiento" data-i="643" cx="281.8" cy="1174.5" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="88" cx="575.1" cy="1127.9" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="89" cx="518.8" cy="246.0" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="90" cx="268.1" cy="1187.9" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="91" cx="505.8" cy="223.0" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="92" cx="776.1" cy="654.4" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="93" cx="378.6" cy="1260.6" r="2.6"/>
+<circle class="p n-alto t-incendio_forestal" data-i="94" cx="276.4" cy="107.5" r="2.6"/>
+<circle class="p n-alto t-incendio_forestal" data-i="95" cx="341.3" cy="68.8" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="96" cx="905.2" cy="909.6" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="97" cx="540.4" cy="1245.4" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="98" cx="262.0" cy="1129.2" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="99" cx="392.6" cy="814.0" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="100" cx="371.2" cy="1264.3" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="101" cx="412.9" cy="833.4" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="102" cx="256.5" cy="1155.3" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="103" cx="523.8" cy="1150.7" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="104" cx="524.1" cy="1214.6" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="105" cx="500.4" cy="208.2" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="106" cx="395.7" cy="834.8" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="107" cx="587.2" cy="1125.3" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="108" cx="84.1" cy="247.0" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="109" cx="967.1" cy="950.3" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="110" cx="524.6" cy="1223.4" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="111" cx="944.4" cy="926.2" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="112" cx="395.4" cy="1254.1" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="113" cx="257.3" cy="1169.0" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="114" cx="605.4" cy="1114.4" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="115" cx="764.3" cy="813.5" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="116" cx="52.6" cy="274.2" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="117" cx="479.9" cy="1219.4" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="118" cx="774.7" cy="644.2" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="119" cx="737.4" cy="813.4" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="120" cx="921.2" cy="904.7" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="121" cx="399.3" cy="1243.2" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="122" cx="186.5" cy="160.1" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="123" cx="511.3" cy="1163.4" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="124" cx="306.5" cy="1291.1" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="125" cx="147.1" cy="192.8" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="126" cx="276.0" cy="1186.5" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="127" cx="268.8" cy="1122.6" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="128" cx="523.8" cy="1236.1" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="129" cx="387.3" cy="1250.2" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="130" cx="583.3" cy="1110.1" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="131" cx="308.0" cy="1299.2" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="132" cx="363.4" cy="1066.1" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="133" cx="529.4" cy="1223.3" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="134" cx="370.2" cy="1054.1" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="135" cx="392.7" cy="1251.4" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="136" cx="532.0" cy="1211.3" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="137" cx="471.5" cy="154.3" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="138" cx="351.1" cy="1042.8" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="139" cx="179.8" cy="168.7" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="140" cx="483.7" cy="189.5" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="141" cx="60.2" cy="252.1" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="142" cx="1008.5" cy="1027.5" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="143" cx="949.3" cy="940.2" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="144" cx="837.5" cy="828.6" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="145" cx="895.3" cy="808.3" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="146" cx="176.1" cy="155.3" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="147" cx="491.7" cy="1197.9" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="148" cx="330.6" cy="1042.3" r="2.6"/>
+<circle class="p n-alto t-incendio_forestal" data-i="149" cx="198.6" cy="1377.2" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="150" cx="326.4" cy="1280.6" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="151" cx="818.3" cy="673.2" r="2.6"/>
+<circle class="p n-alto t-incendio_forestal" data-i="152" cx="195.5" cy="1345.0" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="153" cx="982.7" cy="979.6" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="154" cx="333.2" cy="1261.0" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="155" cx="341.7" cy="1270.1" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="156" cx="475.2" cy="156.3" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="157" cx="982.1" cy="970.0" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="158" cx="99.6" cy="236.7" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="159" cx="578.9" cy="1120.1" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="160" cx="387.2" cy="800.6" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="161" cx="492.3" cy="976.1" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="162" cx="471.8" cy="122.9" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="163" cx="283.6" cy="1153.1" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="164" cx="523.6" cy="1154.6" r="2.6"/>
+<circle class="p n-alto t-incendio_forestal" data-i="165" cx="245.4" cy="1322.5" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="166" cx="496.9" cy="198.9" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="167" cx="922.0" cy="915.4" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="168" cx="472.1" cy="1023.3" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="169" cx="861.1" cy="697.1" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="170" cx="348.8" cy="816.3" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="171" cx="787.3" cy="830.1" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="172" cx="122.4" cy="205.6" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="173" cx="925.0" cy="919.4" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="174" cx="106.4" cy="210.8" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="175" cx="435.7" cy="1236.0" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="176" cx="521.1" cy="1219.7" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="177" cx="947.0" cy="937.5" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="178" cx="893.6" cy="710.0" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="179" cx="633.3" cy="1083.0" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="180" cx="508.7" cy="247.8" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="181" cx="114.0" cy="209.2" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="182" cx="270.9" cy="1145.2" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="183" cx="444.8" cy="1007.5" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="184" cx="448.0" cy="1212.3" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="185" cx="964.7" cy="941.5" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="186" cx="487.0" cy="1172.5" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="187" cx="984.3" cy="992.4" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="188" cx="543.2" cy="1162.6" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="189" cx="76.8" cy="257.5" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="190" cx="469.4" cy="1027.2" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="191" cx="93.2" cy="247.7" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="192" cx="334.9" cy="1292.2" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="193" cx="491.8" cy="1199.9" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="194" cx="841.5" cy="844.0" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="195" cx="816.4" cy="682.0" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="196" cx="428.0" cy="1234.3" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="197" cx="596.2" cy="1109.1" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="198" cx="378.2" cy="814.8" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="199" cx="240.2" cy="1137.4" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="200" cx="493.7" cy="1213.8" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="201" cx="363.8" cy="1050.8" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="202" cx="486.2" cy="170.3" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="203" cx="1004.2" cy="1007.4" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="204" cx="293.7" cy="1145.6" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="205" cx="892.3" cy="899.3" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="206" cx="442.0" cy="1238.7" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="207" cx="466.4" cy="160.5" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="208" cx="501.1" cy="1042.1" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="209" cx="995.8" cy="1008.6" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="210" cx="493.5" cy="1179.5" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="211" cx="472.5" cy="175.0" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="212" cx="541.9" cy="1250.4" r="2.6"/>
+<circle class="p n-alto t-incendio_forestal" data-i="213" cx="178.6" cy="1353.8" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="214" cx="136.3" cy="203.9" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="215" cx="984.3" cy="1000.5" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="216" cx="941.4" cy="943.2" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="217" cx="514.6" cy="253.0" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="218" cx="522.7" cy="1211.5" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="219" cx="346.4" cy="1254.9" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="220" cx="268.1" cy="1122.7" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="221" cx="154.6" cy="189.9" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="222" cx="902.2" cy="722.3" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="223" cx="453.4" cy="1204.9" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="224" cx="540.1" cy="1138.0" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="225" cx="341.3" cy="1263.8" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="226" cx="280.3" cy="1132.3" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="227" cx="779.6" cy="638.1" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="228" cx="587.0" cy="1121.5" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="229" cx="443.1" cy="1229.1" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="230" cx="472.6" cy="143.2" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="231" cx="426.2" cy="800.2" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="232" cx="162.9" cy="166.5" r="2.6"/>
+<circle class="p n-alto t-incendio_forestal" data-i="233" cx="290.7" cy="95.0" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="234" cx="563.5" cy="1137.6" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="235" cx="980.3" cy="982.8" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="236" cx="333.1" cy="1054.1" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="237" cx="795.1" cy="827.8" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="238" cx="456.8" cy="1219.1" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="239" cx="553.2" cy="1220.0" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="240" cx="831.5" cy="833.1" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="241" cx="345.0" cy="1265.0" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="242" cx="261.0" cy="1156.3" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="243" cx="993.4" cy="992.7" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="244" cx="863.9" cy="830.1" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="245" cx="44.3" cy="266.3" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="246" cx="518.3" cy="1018.4" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="247" cx="336.6" cy="1050.2" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="248" cx="361.8" cy="1040.3" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="249" cx="476.6" cy="157.6" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="250" cx="358.5" cy="827.8" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="251" cx="381.1" cy="1273.3" r="2.6"/>
+<circle class="p n-alto t-incendio_forestal" data-i="252" cx="218.2" cy="1317.7" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="253" cx="432.1" cy="1238.6" r="2.6"/>
+<circle class="p n-alto t-incendio_forestal" data-i="254" cx="323.7" cy="81.3" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="255" cx="820.9" cy="832.1" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="256" cx="348.7" cy="1260.2" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="257" cx="534.2" cy="1197.9" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="258" cx="373.8" cy="1263.9" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="259" cx="480.1" cy="152.6" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="260" cx="41.2" cy="272.8" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="261" cx="770.7" cy="824.6" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="262" cx="629.4" cy="1097.2" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="263" cx="384.7" cy="1262.8" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="264" cx="600.3" cy="1106.0" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="265" cx="465.2" cy="123.4" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="266" cx="580.7" cy="1118.8" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="267" cx="872.8" cy="834.2" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="268" cx="642.6" cy="1088.0" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="269" cx="484.1" cy="1214.2" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="270" cx="405.5" cy="804.1" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="271" cx="228.0" cy="1183.7" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="272" cx="499.5" cy="251.2" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="273" cx="387.8" cy="848.9" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="274" cx="493.9" cy="1196.4" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="275" cx="401.1" cy="813.1" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="276" cx="526.9" cy="1045.2" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="277" cx="854.0" cy="682.5" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="278" cx="523.9" cy="1021.0" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="279" cx="532.8" cy="1014.4" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="280" cx="257.4" cy="1187.9" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="281" cx="494.2" cy="1233.4" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="282" cx="271.3" cy="1178.3" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="283" cx="965.1" cy="973.5" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="284" cx="645.1" cy="1073.0" r="2.6"/>
+<circle class="p n-alto t-incendio_forestal" data-i="285" cx="324.5" cy="81.1" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="286" cx="390.1" cy="792.1" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="287" cx="455.6" cy="1008.4" r="2.6"/>
+<circle class="p n-alto t-incendio_forestal" data-i="288" cx="208.7" cy="1342.9" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="289" cx="500.9" cy="1172.1" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="290" cx="423.0" cy="1253.0" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="291" cx="380.5" cy="1256.8" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="292" cx="382.1" cy="1088.1" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="293" cx="948.8" cy="943.5" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="294" cx="794.6" cy="839.4" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="295" cx="900.2" cy="890.4" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="296" cx="494.1" cy="188.7" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="297" cx="248.9" cy="1171.9" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="298" cx="938.7" cy="914.8" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="299" cx="621.1" cy="1096.0" r="2.6"/>
+<circle class="p n-alto t-incendio_forestal" data-i="300" cx="295.7" cy="39.4" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="301" cx="850.7" cy="815.3" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="302" cx="491.1" cy="192.0" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="303" cx="499.5" cy="1234.1" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="304" cx="894.8" cy="899.5" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="305" cx="460.2" cy="989.8" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="306" cx="180.9" cy="166.9" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="307" cx="411.1" cy="822.9" r="2.6"/>
+<circle class="p n-alto t-incendio_forestal" data-i="308" cx="288.4" cy="101.3" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="309" cx="552.1" cy="1132.6" r="2.6"/>
+<circle class="p n-alto t-incendio_forestal" data-i="310" cx="275.0" cy="66.7" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="311" cx="251.0" cy="1161.3" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="312" cx="390.2" cy="837.2" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="313" cx="946.7" cy="922.4" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="314" cx="889.0" cy="829.6" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="315" cx="824.9" cy="673.7" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="316" cx="797.4" cy="661.0" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="317" cx="515.1" cy="1250.7" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="318" cx="929.2" cy="918.4" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="319" cx="898.3" cy="900.2" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="320" cx="624.2" cy="1103.8" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="321" cx="760.4" cy="824.4" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="322" cx="992.1" cy="981.2" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="323" cx="110.0" cy="205.8" r="2.6"/>
+<circle class="p n-alto t-incendio_forestal" data-i="324" cx="244.3" cy="1333.4" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="325" cx="583.7" cy="1127.9" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="326" cx="470.1" cy="1223.5" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="327" cx="1021.1" cy="1003.0" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="328" cx="816.5" cy="656.9" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="329" cx="757.1" cy="830.5" r="2.6"/>
+<circle class="p n-alto t-inundacion" data-i="330" cx="475.7" cy="1201.5" r="2.6"/>
+<circle class="p n-alto t-deslizamiento" data-i="331" cx="467.0" cy="987.0" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="0" cx="328.6" cy="1289.5" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="1" cx="441.3" cy="1235.0" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="2" cx="399.9" cy="821.3" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="3" cx="1001.3" cy="1012.2" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="4" cx="947.2" cy="943.3" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="5" cx="404.3" cy="808.2" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="6" cx="866.8" cy="710.2" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="7" cx="523.0" cy="1215.7" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="8" cx="373.3" cy="819.5" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="9" cx="488.5" cy="189.4" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="10" cx="377.2" cy="812.5" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="11" cx="422.6" cy="1236.2" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="12" cx="384.0" cy="1260.2" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="13" cx="367.5" cy="1067.2" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="14" cx="474.3" cy="163.0" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="15" cx="376.9" cy="818.7" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="16" cx="272.5" cy="1162.5" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="17" cx="399.0" cy="815.2" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="18" cx="494.7" cy="1235.9" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="19" cx="474.9" cy="1215.7" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="20" cx="772.6" cy="647.2" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="21" cx="370.8" cy="833.6" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="22" cx="919.4" cy="753.3" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="23" cx="402.3" cy="814.1" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="24" cx="393.4" cy="812.3" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="25" cx="932.9" cy="925.8" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="26" cx="470.7" cy="146.4" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="27" cx="485.9" cy="1007.0" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="28" cx="353.5" cy="1268.3" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="29" cx="646.4" cy="1082.4" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="30" cx="901.7" cy="888.8" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="31" cx="480.8" cy="183.4" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="32" cx="932.7" cy="921.4" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="33" cx="485.9" cy="1171.2" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="34" cx="485.2" cy="183.5" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="35" cx="940.6" cy="932.6" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="36" cx="592.6" cy="1117.7" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="37" cx="927.2" cy="915.4" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="38" cx="501.6" cy="1015.5" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="39" cx="492.1" cy="1020.8" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="40" cx="888.6" cy="884.5" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="41" cx="353.2" cy="820.4" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="42" cx="426.1" cy="1220.5" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="43" cx="253.3" cy="1152.2" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="44" cx="100.9" cy="227.9" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="45" cx="519.0" cy="247.1" r="2.6"/>
+<circle class="p n-critico t-incendio_forestal" data-i="46" cx="214.8" cy="1350.1" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="47" cx="857.5" cy="838.7" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="48" cx="558.1" cy="1142.1" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="49" cx="743.7" cy="816.2" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="50" cx="165.3" cy="168.5" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="51" cx="258.7" cy="1133.5" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="52" cx="141.7" cy="193.6" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="53" cx="259.8" cy="1117.6" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="54" cx="254.1" cy="1145.5" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="55" cx="948.1" cy="944.6" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="56" cx="509.6" cy="1198.2" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="57" cx="888.8" cy="819.8" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="58" cx="990.9" cy="986.3" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="59" cx="444.6" cy="1232.1" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="60" cx="822.9" cy="671.0" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="61" cx="920.1" cy="752.3" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="62" cx="520.7" cy="1142.9" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="63" cx="339.6" cy="1288.6" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="64" cx="246.0" cy="1158.3" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="65" cx="395.3" cy="833.3" r="2.6"/>
+<circle class="p n-critico t-incendio_forestal" data-i="66" cx="300.4" cy="55.2" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="67" cx="1005.6" cy="1015.7" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="68" cx="493.6" cy="1163.9" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="69" cx="960.2" cy="941.9" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="70" cx="982.5" cy="993.0" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="71" cx="531.5" cy="1202.9" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="72" cx="495.2" cy="999.5" r="2.6"/>
+<circle class="p n-critico t-deslizamiento" data-i="73" cx="378.0" cy="814.3" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="74" cx="516.5" cy="247.9" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="75" cx="549.7" cy="1133.3" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="76" cx="783.8" cy="832.7" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="77" cx="544.5" cy="1135.7" r="2.6"/>
+<circle class="p n-critico t-incendio_forestal" data-i="78" cx="190.6" cy="1333.6" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="79" cx="334.8" cy="1289.0" r="2.6"/>
+<circle class="p n-critico t-incendio_forestal" data-i="80" cx="219.3" cy="1343.8" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="81" cx="592.9" cy="1119.7" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="82" cx="459.5" cy="135.6" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="83" cx="330.9" cy="1291.0" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="84" cx="443.6" cy="1216.7" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="85" cx="332.0" cy="1290.5" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="86" cx="818.6" cy="838.9" r="2.6"/>
+<circle class="p n-critico t-inundacion" data-i="87" cx="502.8" cy="222.3" r="2.6"/><g class="est"><circle cx="441.4" cy="1138.7" r="9"/><text x="441.4" y="1164.7">EST-01</text></g><g class="est"><circle cx="941.9" cy="961.8" r="9"/><text x="941.9" y="987.8">EST-02</text></g><g class="est"><circle cx="819.3" cy="743.3" r="9"/><text x="819.3" y="769.3">EST-03</text></g><g class="est"><circle cx="288.2" cy="202.3" r="9"/><text x="288.2" y="228.3">EST-04</text></g></svg>
+  <section class="flot izq" aria-label="Resumen">
+    <p class="et">Repetición · septiembre 2026</p>
+    <p class="hora num" id="hora"></p>
+    <p class="et" style="margin-top:14px">Zonas sobre el umbral</p>
+    <p class="cifra num" id="nz">0</p>
+    <p class="et">Hogares que recibirían mensaje</p>
+    <p class="cifra num" id="nh">0</p>
+    <p class="nota">Solo hogares con <b>acepta_notificaciones</b>. Las alertas generales por zona salen para todos.</p>
+  </section>
+  <section class="flot der" aria-label="Notificaciones" aria-live="polite">
+    <h2>Notificaciones</h2><ol id="feed"></ol>
+  </section>
+  <section class="linea" aria-label="Línea de tiempo de lluvia">
+    <button id="play" class="play" aria-label="Reproducir">▶</button>
+    <div class="graf"><svg id="spark" viewBox="0 0 720 80" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <input id="t" type="range" min="0" max="719" value="469" aria-label="Hora"></div>
+  </section>
+</main><script>const S={"EST-01": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.8, 0.0, 0.0, 0.0, 0.0, 2.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.1, 0.0, 0.0, 0.0, 19.2, 16.6, 0.0, 6.3, 11.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.6, 0.0, 0.0, 0.0, 0.0, 2.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 31.9, 1.2, 0.0, 26.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.9, 0.0, 0.0, 0.0, 0.0, 0.0, 7.9, 0.0, 0.0, 0.0, 16.9, 8.8, 0.0, 0.0, 0.0, 0.0, 2.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 12.1, 0.0, 12.6, 0.0, 4.6, 2.7, 9.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.6, 6.2, 5.3, 5.7, 8.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 4.2, 15.4, 0.2, 6.7, 15.9, 0.0, 23.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.9, 1.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.1, 0.0, 0.0, 0.0, 0.0, 0.0, 12.2, 0.5, 0.0, 14.5, 1.6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "EST-02": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.9, 0.0, 2.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.2, 0.0, 0.0, 0.0, 0.0, 8.3, 0.0, 25.4, 0.0, 24.1, 2.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 5.3, 12.9, 3.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.4, 0.0, 0.0, 1.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.2, 0.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.9, 7.5, 8.4, 0.3, 1.6, 5.1, 24.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 32.5, 38.0, 0.0, 0.3, 0.0, 15.4, 11.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.3, 0.0, 0.0, 0.0, 0.0, 1.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 24.8, 7.2, 0.0, 0.0, 8.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.8, 0.0, 0.0, 1.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.3, 0.0, 0.0, 0.0, 1.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.3, 0.0, 0.0, 0.0, 0.0, 12.1, 0.0, 4.0, 1.5, 0.7, 22.6, 4.6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 18.0, 1.3, 0.0, 0.0, 0.0, 2.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "EST-03": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.8, 4.5, 0.0, 0.0, 1.2, 10.0, 4.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 6.1, 0.0, 0.0, 1.1, 10.7, 0.5, 12.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 7.4, 0.0, 4.7, 4.5, 19.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.4, 23.0, 3.6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 12.1, 0.0, 7.3, 10.5, 7.4, 1.8, 21.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.4, 0.0, 0.0, 0.0, 0.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 23.7, 3.7, 0.0, 1.8, 4.6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.5, 0.0, 43.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 20.1, 9.9, 6.4, 0.0, 7.0, 38.8, 11.0, 0.0, 2.5, 0.0, 0.0], "EST-04": [0.0, 0.0, 0.0, 0.0, 0.0, 0.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 6.9, 0.0, 0.0, 11.9, 0.0, 0.0, 7.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.8, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 27.0, 6.1, 2.6, 0.4, 1.9, 41.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 22.4, 8.2, 11.5, 0.0, 26.2, 4.0, 8.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 47.0, 15.2, 21.2, 6.7, 27.9, 6.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.4, 0.0, 0.0, 0.0, 2.8, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 22.0, 4.6, 0.0, 0.0, 0.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 4.1, 0.7, 15.9, 23.5, 10.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 5.9, 0.0, 0.0, 8.4, 0.0, 3.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 5.5, 4.5, 0.0, 0.0, 5.4, 0.0, 0.0, 0.0, 0.0]};const H=["2026-09-01 00:00", "2026-09-01 01:00", "2026-09-01 02:00", "2026-09-01 03:00", "2026-09-01 04:00", "2026-09-01 05:00", "2026-09-01 06:00", "2026-09-01 07:00", "2026-09-01 08:00", "2026-09-01 09:00", "2026-09-01 10:00", "2026-09-01 11:00", "2026-09-01 12:00", "2026-09-01 13:00", "2026-09-01 14:00", "2026-09-01 15:00", "2026-09-01 16:00", "2026-09-01 17:00", "2026-09-01 18:00", "2026-09-01 19:00", "2026-09-01 20:00", "2026-09-01 21:00", "2026-09-01 22:00", "2026-09-01 23:00", "2026-09-02 00:00", "2026-09-02 01:00", "2026-09-02 02:00", "2026-09-02 03:00", "2026-09-02 04:00", "2026-09-02 05:00", "2026-09-02 06:00", "2026-09-02 07:00", "2026-09-02 08:00", "2026-09-02 09:00", "2026-09-02 10:00", "2026-09-02 11:00", "2026-09-02 12:00", "2026-09-02 13:00", "2026-09-02 14:00", "2026-09-02 15:00", "2026-09-02 16:00", "2026-09-02 17:00", "2026-09-02 18:00", "2026-09-02 19:00", "2026-09-02 20:00", "2026-09-02 21:00", "2026-09-02 22:00", "2026-09-02 23:00", "2026-09-03 00:00", "2026-09-03 01:00", "2026-09-03 02:00", "2026-09-03 03:00", "2026-09-03 04:00", "2026-09-03 05:00", "2026-09-03 06:00", "2026-09-03 07:00", "2026-09-03 08:00", "2026-09-03 09:00", "2026-09-03 10:00", "2026-09-03 11:00", "2026-09-03 12:00", "2026-09-03 13:00", "2026-09-03 14:00", "2026-09-03 15:00", "2026-09-03 16:00", "2026-09-03 17:00", "2026-09-03 18:00", "2026-09-03 19:00", "2026-09-03 20:00", "2026-09-03 21:00", "2026-09-03 22:00", "2026-09-03 23:00", "2026-09-04 00:00", "2026-09-04 01:00", "2026-09-04 02:00", "2026-09-04 03:00", "2026-09-04 04:00", "2026-09-04 05:00", "2026-09-04 06:00", "2026-09-04 07:00", "2026-09-04 08:00", "2026-09-04 09:00", "2026-09-04 10:00", "2026-09-04 11:00", "2026-09-04 12:00", "2026-09-04 13:00", "2026-09-04 14:00", "2026-09-04 15:00", "2026-09-04 16:00", "2026-09-04 17:00", "2026-09-04 18:00", "2026-09-04 19:00", "2026-09-04 20:00", "2026-09-04 21:00", "2026-09-04 22:00", "2026-09-04 23:00", "2026-09-05 00:00", "2026-09-05 01:00", "2026-09-05 02:00", "2026-09-05 03:00", "2026-09-05 04:00", "2026-09-05 05:00", "2026-09-05 06:00", "2026-09-05 07:00", "2026-09-05 08:00", "2026-09-05 09:00", "2026-09-05 10:00", "2026-09-05 11:00", "2026-09-05 12:00", "2026-09-05 13:00", "2026-09-05 14:00", "2026-09-05 15:00", "2026-09-05 16:00", "2026-09-05 17:00", "2026-09-05 18:00", "2026-09-05 19:00", "2026-09-05 20:00", "2026-09-05 21:00", "2026-09-05 22:00", "2026-09-05 23:00", "2026-09-06 00:00", "2026-09-06 01:00", "2026-09-06 02:00", "2026-09-06 03:00", "2026-09-06 04:00", "2026-09-06 05:00", "2026-09-06 06:00", "2026-09-06 07:00", "2026-09-06 08:00", "2026-09-06 09:00", "2026-09-06 10:00", "2026-09-06 11:00", "2026-09-06 12:00", "2026-09-06 13:00", "2026-09-06 14:00", "2026-09-06 15:00", "2026-09-06 16:00", "2026-09-06 17:00", "2026-09-06 18:00", "2026-09-06 19:00", "2026-09-06 20:00", "2026-09-06 21:00", "2026-09-06 22:00", "2026-09-06 23:00", "2026-09-07 00:00", "2026-09-07 01:00", "2026-09-07 02:00", "2026-09-07 03:00", "2026-09-07 04:00", "2026-09-07 05:00", "2026-09-07 06:00", "2026-09-07 07:00", "2026-09-07 08:00", "2026-09-07 09:00", "2026-09-07 10:00", "2026-09-07 11:00", "2026-09-07 12:00", "2026-09-07 13:00", "2026-09-07 14:00", "2026-09-07 15:00", "2026-09-07 16:00", "2026-09-07 17:00", "2026-09-07 18:00", "2026-09-07 19:00", "2026-09-07 20:00", "2026-09-07 21:00", "2026-09-07 22:00", "2026-09-07 23:00", "2026-09-08 00:00", "2026-09-08 01:00", "2026-09-08 02:00", "2026-09-08 03:00", "2026-09-08 04:00", "2026-09-08 05:00", "2026-09-08 06:00", "2026-09-08 07:00", "2026-09-08 08:00", "2026-09-08 09:00", "2026-09-08 10:00", "2026-09-08 11:00", "2026-09-08 12:00", "2026-09-08 13:00", "2026-09-08 14:00", "2026-09-08 15:00", "2026-09-08 16:00", "2026-09-08 17:00", "2026-09-08 18:00", "2026-09-08 19:00", "2026-09-08 20:00", "2026-09-08 21:00", "2026-09-08 22:00", "2026-09-08 23:00", "2026-09-09 00:00", "2026-09-09 01:00", "2026-09-09 02:00", "2026-09-09 03:00", "2026-09-09 04:00", "2026-09-09 05:00", "2026-09-09 06:00", "2026-09-09 07:00", "2026-09-09 08:00", "2026-09-09 09:00", "2026-09-09 10:00", "2026-09-09 11:00", "2026-09-09 12:00", "2026-09-09 13:00", "2026-09-09 14:00", "2026-09-09 15:00", "2026-09-09 16:00", "2026-09-09 17:00", "2026-09-09 18:00", "2026-09-09 19:00", "2026-09-09 20:00", "2026-09-09 21:00", "2026-09-09 22:00", "2026-09-09 23:00", "2026-09-10 00:00", "2026-09-10 01:00", "2026-09-10 02:00", "2026-09-10 03:00", "2026-09-10 04:00", "2026-09-10 05:00", "2026-09-10 06:00", "2026-09-10 07:00", "2026-09-10 08:00", "2026-09-10 09:00", "2026-09-10 10:00", "2026-09-10 11:00", "2026-09-10 12:00", "2026-09-10 13:00", "2026-09-10 14:00", "2026-09-10 15:00", "2026-09-10 16:00", "2026-09-10 17:00", "2026-09-10 18:00", "2026-09-10 19:00", "2026-09-10 20:00", "2026-09-10 21:00", "2026-09-10 22:00", "2026-09-10 23:00", "2026-09-11 00:00", "2026-09-11 01:00", "2026-09-11 02:00", "2026-09-11 03:00", "2026-09-11 04:00", "2026-09-11 05:00", "2026-09-11 06:00", "2026-09-11 07:00", "2026-09-11 08:00", "2026-09-11 09:00", "2026-09-11 10:00", "2026-09-11 11:00", "2026-09-11 12:00", "2026-09-11 13:00", "2026-09-11 14:00", "2026-09-11 15:00", "2026-09-11 16:00", "2026-09-11 17:00", "2026-09-11 18:00", "2026-09-11 19:00", "2026-09-11 20:00", "2026-09-11 21:00", "2026-09-11 22:00", "2026-09-11 23:00", "2026-09-12 00:00", "2026-09-12 01:00", "2026-09-12 02:00", "2026-09-12 03:00", "2026-09-12 04:00", "2026-09-12 05:00", "2026-09-12 06:00", "2026-09-12 07:00", "2026-09-12 08:00", "2026-09-12 09:00", "2026-09-12 10:00", "2026-09-12 11:00", "2026-09-12 12:00", "2026-09-12 13:00", "2026-09-12 14:00", "2026-09-12 15:00", "2026-09-12 16:00", "2026-09-12 17:00", "2026-09-12 18:00", "2026-09-12 19:00", "2026-09-12 20:00", "2026-09-12 21:00", "2026-09-12 22:00", "2026-09-12 23:00", "2026-09-13 00:00", "2026-09-13 01:00", "2026-09-13 02:00", "2026-09-13 03:00", "2026-09-13 04:00", "2026-09-13 05:00", "2026-09-13 06:00", "2026-09-13 07:00", "2026-09-13 08:00", "2026-09-13 09:00", "2026-09-13 10:00", "2026-09-13 11:00", "2026-09-13 12:00", "2026-09-13 13:00", "2026-09-13 14:00", "2026-09-13 15:00", "2026-09-13 16:00", "2026-09-13 17:00", "2026-09-13 18:00", "2026-09-13 19:00", "2026-09-13 20:00", "2026-09-13 21:00", "2026-09-13 22:00", "2026-09-13 23:00", "2026-09-14 00:00", "2026-09-14 01:00", "2026-09-14 02:00", "2026-09-14 03:00", "2026-09-14 04:00", "2026-09-14 05:00", "2026-09-14 06:00", "2026-09-14 07:00", "2026-09-14 08:00", "2026-09-14 09:00", "2026-09-14 10:00", "2026-09-14 11:00", "2026-09-14 12:00", "2026-09-14 13:00", "2026-09-14 14:00", "2026-09-14 15:00", "2026-09-14 16:00", "2026-09-14 17:00", "2026-09-14 18:00", "2026-09-14 19:00", "2026-09-14 20:00", "2026-09-14 21:00", "2026-09-14 22:00", "2026-09-14 23:00", "2026-09-15 00:00", "2026-09-15 01:00", "2026-09-15 02:00", "2026-09-15 03:00", "2026-09-15 04:00", "2026-09-15 05:00", "2026-09-15 06:00", "2026-09-15 07:00", "2026-09-15 08:00", "2026-09-15 09:00", "2026-09-15 10:00", "2026-09-15 11:00", "2026-09-15 12:00", "2026-09-15 13:00", "2026-09-15 14:00", "2026-09-15 15:00", "2026-09-15 16:00", "2026-09-15 17:00", "2026-09-15 18:00", "2026-09-15 19:00", "2026-09-15 20:00", "2026-09-15 21:00", "2026-09-15 22:00", "2026-09-15 23:00", "2026-09-16 00:00", "2026-09-16 01:00", "2026-09-16 02:00", "2026-09-16 03:00", "2026-09-16 04:00", "2026-09-16 05:00", "2026-09-16 06:00", "2026-09-16 07:00", "2026-09-16 08:00", "2026-09-16 09:00", "2026-09-16 10:00", "2026-09-16 11:00", "2026-09-16 12:00", "2026-09-16 13:00", "2026-09-16 14:00", "2026-09-16 15:00", "2026-09-16 16:00", "2026-09-16 17:00", "2026-09-16 18:00", "2026-09-16 19:00", "2026-09-16 20:00", "2026-09-16 21:00", "2026-09-16 22:00", "2026-09-16 23:00", "2026-09-17 00:00", "2026-09-17 01:00", "2026-09-17 02:00", "2026-09-17 03:00", "2026-09-17 04:00", "2026-09-17 05:00", "2026-09-17 06:00", "2026-09-17 07:00", "2026-09-17 08:00", "2026-09-17 09:00", "2026-09-17 10:00", "2026-09-17 11:00", "2026-09-17 12:00", "2026-09-17 13:00", "2026-09-17 14:00", "2026-09-17 15:00", "2026-09-17 16:00", "2026-09-17 17:00", "2026-09-17 18:00", "2026-09-17 19:00", "2026-09-17 20:00", "2026-09-17 21:00", "2026-09-17 22:00", "2026-09-17 23:00", "2026-09-18 00:00", "2026-09-18 01:00", "2026-09-18 02:00", "2026-09-18 03:00", "2026-09-18 04:00", "2026-09-18 05:00", "2026-09-18 06:00", "2026-09-18 07:00", "2026-09-18 08:00", "2026-09-18 09:00", "2026-09-18 10:00", "2026-09-18 11:00", "2026-09-18 12:00", "2026-09-18 13:00", "2026-09-18 14:00", "2026-09-18 15:00", "2026-09-18 16:00", "2026-09-18 17:00", "2026-09-18 18:00", "2026-09-18 19:00", "2026-09-18 20:00", "2026-09-18 21:00", "2026-09-18 22:00", "2026-09-18 23:00", "2026-09-19 00:00", "2026-09-19 01:00", "2026-09-19 02:00", "2026-09-19 03:00", "2026-09-19 04:00", "2026-09-19 05:00", "2026-09-19 06:00", "2026-09-19 07:00", "2026-09-19 08:00", "2026-09-19 09:00", "2026-09-19 10:00", "2026-09-19 11:00", "2026-09-19 12:00", "2026-09-19 13:00", "2026-09-19 14:00", "2026-09-19 15:00", "2026-09-19 16:00", "2026-09-19 17:00", "2026-09-19 18:00", "2026-09-19 19:00", "2026-09-19 20:00", "2026-09-19 21:00", "2026-09-19 22:00", "2026-09-19 23:00", "2026-09-20 00:00", "2026-09-20 01:00", "2026-09-20 02:00", "2026-09-20 03:00", "2026-09-20 04:00", "2026-09-20 05:00", "2026-09-20 06:00", "2026-09-20 07:00", "2026-09-20 08:00", "2026-09-20 09:00", "2026-09-20 10:00", "2026-09-20 11:00", "2026-09-20 12:00", "2026-09-20 13:00", "2026-09-20 14:00", "2026-09-20 15:00", "2026-09-20 16:00", "2026-09-20 17:00", "2026-09-20 18:00", "2026-09-20 19:00", "2026-09-20 20:00", "2026-09-20 21:00", "2026-09-20 22:00", "2026-09-20 23:00", "2026-09-21 00:00", "2026-09-21 01:00", "2026-09-21 02:00", "2026-09-21 03:00", "2026-09-21 04:00", "2026-09-21 05:00", "2026-09-21 06:00", "2026-09-21 07:00", "2026-09-21 08:00", "2026-09-21 09:00", "2026-09-21 10:00", "2026-09-21 11:00", "2026-09-21 12:00", "2026-09-21 13:00", "2026-09-21 14:00", "2026-09-21 15:00", "2026-09-21 16:00", "2026-09-21 17:00", "2026-09-21 18:00", "2026-09-21 19:00", "2026-09-21 20:00", "2026-09-21 21:00", "2026-09-21 22:00", "2026-09-21 23:00", "2026-09-22 00:00", "2026-09-22 01:00", "2026-09-22 02:00", "2026-09-22 03:00", "2026-09-22 04:00", "2026-09-22 05:00", "2026-09-22 06:00", "2026-09-22 07:00", "2026-09-22 08:00", "2026-09-22 09:00", "2026-09-22 10:00", "2026-09-22 11:00", "2026-09-22 12:00", "2026-09-22 13:00", "2026-09-22 14:00", "2026-09-22 15:00", "2026-09-22 16:00", "2026-09-22 17:00", "2026-09-22 18:00", "2026-09-22 19:00", "2026-09-22 20:00", "2026-09-22 21:00", "2026-09-22 22:00", "2026-09-22 23:00", "2026-09-23 00:00", "2026-09-23 01:00", "2026-09-23 02:00", "2026-09-23 03:00", "2026-09-23 04:00", "2026-09-23 05:00", "2026-09-23 06:00", "2026-09-23 07:00", "2026-09-23 08:00", "2026-09-23 09:00", "2026-09-23 10:00", "2026-09-23 11:00", "2026-09-23 12:00", "2026-09-23 13:00", "2026-09-23 14:00", "2026-09-23 15:00", "2026-09-23 16:00", "2026-09-23 17:00", "2026-09-23 18:00", "2026-09-23 19:00", "2026-09-23 20:00", "2026-09-23 21:00", "2026-09-23 22:00", "2026-09-23 23:00", "2026-09-24 00:00", "2026-09-24 01:00", "2026-09-24 02:00", "2026-09-24 03:00", "2026-09-24 04:00", "2026-09-24 05:00", "2026-09-24 06:00", "2026-09-24 07:00", "2026-09-24 08:00", "2026-09-24 09:00", "2026-09-24 10:00", "2026-09-24 11:00", "2026-09-24 12:00", "2026-09-24 13:00", "2026-09-24 14:00", "2026-09-24 15:00", "2026-09-24 16:00", "2026-09-24 17:00", "2026-09-24 18:00", "2026-09-24 19:00", "2026-09-24 20:00", "2026-09-24 21:00", "2026-09-24 22:00", "2026-09-24 23:00", "2026-09-25 00:00", "2026-09-25 01:00", "2026-09-25 02:00", "2026-09-25 03:00", "2026-09-25 04:00", "2026-09-25 05:00", "2026-09-25 06:00", "2026-09-25 07:00", "2026-09-25 08:00", "2026-09-25 09:00", "2026-09-25 10:00", "2026-09-25 11:00", "2026-09-25 12:00", "2026-09-25 13:00", "2026-09-25 14:00", "2026-09-25 15:00", "2026-09-25 16:00", "2026-09-25 17:00", "2026-09-25 18:00", "2026-09-25 19:00", "2026-09-25 20:00", "2026-09-25 21:00", "2026-09-25 22:00", "2026-09-25 23:00", "2026-09-26 00:00", "2026-09-26 01:00", "2026-09-26 02:00", "2026-09-26 03:00", "2026-09-26 04:00", "2026-09-26 05:00", "2026-09-26 06:00", "2026-09-26 07:00", "2026-09-26 08:00", "2026-09-26 09:00", "2026-09-26 10:00", "2026-09-26 11:00", "2026-09-26 12:00", "2026-09-26 13:00", "2026-09-26 14:00", "2026-09-26 15:00", "2026-09-26 16:00", "2026-09-26 17:00", "2026-09-26 18:00", "2026-09-26 19:00", "2026-09-26 20:00", "2026-09-26 21:00", "2026-09-26 22:00", "2026-09-26 23:00", "2026-09-27 00:00", "2026-09-27 01:00", "2026-09-27 02:00", "2026-09-27 03:00", "2026-09-27 04:00", "2026-09-27 05:00", "2026-09-27 06:00", "2026-09-27 07:00", "2026-09-27 08:00", "2026-09-27 09:00", "2026-09-27 10:00", "2026-09-27 11:00", "2026-09-27 12:00", "2026-09-27 13:00", "2026-09-27 14:00", "2026-09-27 15:00", "2026-09-27 16:00", "2026-09-27 17:00", "2026-09-27 18:00", "2026-09-27 19:00", "2026-09-27 20:00", "2026-09-27 21:00", "2026-09-27 22:00", "2026-09-27 23:00", "2026-09-28 00:00", "2026-09-28 01:00", "2026-09-28 02:00", "2026-09-28 03:00", "2026-09-28 04:00", "2026-09-28 05:00", "2026-09-28 06:00", "2026-09-28 07:00", "2026-09-28 08:00", "2026-09-28 09:00", "2026-09-28 10:00", "2026-09-28 11:00", "2026-09-28 12:00", "2026-09-28 13:00", "2026-09-28 14:00", "2026-09-28 15:00", "2026-09-28 16:00", "2026-09-28 17:00", "2026-09-28 18:00", "2026-09-28 19:00", "2026-09-28 20:00", "2026-09-28 21:00", "2026-09-28 22:00", "2026-09-28 23:00", "2026-09-29 00:00", "2026-09-29 01:00", "2026-09-29 02:00", "2026-09-29 03:00", "2026-09-29 04:00", "2026-09-29 05:00", "2026-09-29 06:00", "2026-09-29 07:00", "2026-09-29 08:00", "2026-09-29 09:00", "2026-09-29 10:00", "2026-09-29 11:00", "2026-09-29 12:00", "2026-09-29 13:00", "2026-09-29 14:00", "2026-09-29 15:00", "2026-09-29 16:00", "2026-09-29 17:00", "2026-09-29 18:00", "2026-09-29 19:00", "2026-09-29 20:00", "2026-09-29 21:00", "2026-09-29 22:00", "2026-09-29 23:00", "2026-09-30 00:00", "2026-09-30 01:00", "2026-09-30 02:00", "2026-09-30 03:00", "2026-09-30 04:00", "2026-09-30 05:00", "2026-09-30 06:00", "2026-09-30 07:00", "2026-09-30 08:00", "2026-09-30 09:00", "2026-09-30 10:00", "2026-09-30 11:00", "2026-09-30 12:00", "2026-09-30 13:00", "2026-09-30 14:00", "2026-09-30 15:00", "2026-09-30 16:00", "2026-09-30 17:00", "2026-09-30 18:00", "2026-09-30 19:00", "2026-09-30 20:00", "2026-09-30 21:00", "2026-09-30 22:00", "2026-09-30 23:00"];const ZI={"ZI-01": {"nombre": "Inundación San Isidro - La Esperanza", "umbral": 25, "est": "EST-02", "aceptan": 106, "hogares": 131, "criticos": 13}, "ZI-02": {"nombre": "Inundación El Carmen - El Centro", "umbral": 30, "est": "EST-03", "aceptan": 54, "hogares": 68, "criticos": 5}, "ZI-03": {"nombre": "Inundación Santa Inés - San Rafael", "umbral": 30, "est": "EST-03", "aceptan": 52, "hogares": 68, "criticos": 5}, "ZI-04": {"nombre": "Inundación Los Almendros - Brisas del Sur", "umbral": 20, "est": "EST-01", "aceptan": 96, "hogares": 122, "criticos": 9}, "ZI-05": {"nombre": "Inundación Villa Paraíso - El Porvenir", "umbral": 20, "est": "EST-01", "aceptan": 101, "hogares": 125, "criticos": 13}, "ZI-06": {"nombre": "Inundación Puerto Nuevo", "umbral": 25, "est": "EST-04", "aceptan": 52, "hogares": 59, "criticos": 3}, "ZI-07": {"nombre": "Inundación ribereña Las Garzas", "umbral": 40, "est": "EST-04", "aceptan": 66, "hogares": 76, "criticos": 9}, "ZD-01": {"nombre": "Ladera Alto Bonito", "umbral": 35, "est": "EST-03", "aceptan": 74, "hogares": 94, "criticos": 12}, "ZD-02": {"nombre": "Ladera Loma Verde", "umbral": 35, "est": "EST-01", "aceptan": 79, "hogares": 99, "criticos": 4}, "ZD-03": {"nombre": "Ladera Los Pinos - La Colina", "umbral": 30, "est": "EST-01", "aceptan": 88, "hogares": 108, "criticos": 6}, "ZD-04": {"nombre": "Ladera Nueva Vida - El Mirador", "umbral": 30, "est": "EST-01", "aceptan": 80, "hogares": 96, "criticos": 4}, "ZD-05": {"nombre": "Ladera Las Palmas", "umbral": 35, "est": "EST-01", "aceptan": 41, "hogares": 56, "criticos": 1}, "ZF-01": {"nombre": "Cobertura vegetal Villa Linda", "umbral": null, "est": "EST-01", "aceptan": 55, "hogares": 67, "criticos": 3}, "ZF-02": {"nombre": "Cobertura vegetal Humedal Norte", "umbral": null, "est": "EST-04", "aceptan": 48, "hogares": 51, "criticos": 1}};
+const COL={'EST-01':'#38BDF8','EST-02':'#A78BFA','EST-03':'#34D399','EST-04':'#FBBF24'};
+const MAX=50,sp=document.getElementById('spark');
+let g='';for(const [e,v] of Object.entries(S)){g+=`<polyline stroke="${COL[e]}" points="${v.map((x,i)=>i+','+(80-x/MAX*78).toFixed(1)).join(' ')}"/>`}
+g+=`<line x1="0" x2="720" y1="${80-25/MAX*78}" y2="${80-25/MAX*78}"/><line class="cursor" id="cur" x1="0" x2="0" y1="0" y2="80"/>`;sp.innerHTML=g;
+const VENT=3;
+function activas(t){const r=[];for(const [z,i] of Object.entries(ZI)){if(!i.umbral||!i.est)continue;let mx=0,cuando=-1;
+for(let k=Math.max(0,t-VENT);k<=t;k++){if(S[i.est][k]>=i.umbral&&S[i.est][k]>=mx){mx=S[i.est][k];cuando=k}}if(cuando>=0)r.push([z,mx,cuando])}return r}
+const fmt=h=>{const d=new Date(h.replace(' ','T'));return d.toLocaleDateString('es-CO',{day:'numeric',month:'short'})+' · '+h.slice(11)};
+function pintar(t){t=+t;document.getElementById('hora').textContent=fmt(H[t]);document.getElementById('cur').setAttribute('x1',t);document.getElementById('cur').setAttribute('x2',t);
+const a=activas(t),on=new Set(a.map(x=>x[0]));document.querySelectorAll('.zo').forEach(p=>p.classList.toggle('alerta',on.has(p.dataset.zona)));
+document.getElementById('nz').textContent=a.length;document.getElementById('nh').textContent=a.reduce((s,x)=>s+ZI[x[0]].aceptan,0);
+document.getElementById('feed').innerHTML=a.length?a.sort((x,y)=>y[1]-x[1]).map(([z,mx,k])=>`<li><div><span class="z">${z}</span> ${ZI[z].nombre}</div>
+<div class="m num">${mx} mm/h en ${ZI[z].est} (umbral ${ZI[z].umbral}) · ${fmt(H[k])}</div>
+<div class="m"><span class="canal">Correo</span><span class="canal">SMS</span> Alerta general de zona + ${ZI[z].aceptan} de ${ZI[z].hogares} hogares con consentimiento · ${ZI[z].criticos} inmuebles críticos</div></li>`).join(''):'<li class="m">Sin zonas sobre el umbral en las últimas 3 horas.</li>'}
+const r=document.getElementById('t');r.addEventListener('input',()=>pintar(r.value));
+let timer=null;document.getElementById('play').addEventListener('click',e=>{if(timer){clearInterval(timer);timer=null;e.target.textContent='▶';e.target.setAttribute('aria-label','Reproducir');return}
+e.target.textContent='❚❚';e.target.setAttribute('aria-label','Pausar');const paso=matchMedia('(prefers-reduced-motion: reduce)').matches?6:1;
+timer=setInterval(()=>{r.value=(+r.value+paso)%H.length;pintar(r.value)},120)});
+pintar(r.value);
+</script></body></html>
