@@ -1,139 +1,208 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { motivo } from '../../../lib/datos';
 import { useEstado } from '../estado';
 import { MapaSvg, ZoomCtl } from '../MapaSvg';
 import { PN } from '../Pastillas';
 
-/** Pestaña Visitas de campo (fVisLista, fVisMapa y fVisForm del lienzo). */
+const sinTilde = (t: string) =>
+    t
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+
+/** Pestaña Visitas de campo (fVis, fVisFilas, fVisSel, fVisForm y fVisMapa del lienzo). */
 export default function Visitas() {
     const { d, setSel, setZona } = useEstado();
     const pend = useMemo(() => d.op.filter((k) => d.inm[k].v), [d]);
     const [vz, setVz] = useState('');
-    const [vsel, setVsel] = useState(pend[0]);
+    const [vq, setVq] = useState('');
+    const [vsel, setVsel] = useState<number | null>(null);
+    const [paso, setPaso] = useState<'lista' | 'form'>('lista');
     const [hechas, setHechas] = useState<Set<number>>(new Set());
+    const raiz = useRef<HTMLDivElement>(null);
     const xs = pend.filter((k) => !vz || d.inm[k].z === vz);
+    const q = sinTilde(vq.trim());
+    const filas = xs.filter((k) => {
+        const i = d.inm[k];
+        return !q || sinTilde(`${i.dir} ${i.id} ${i.b}`).includes(q);
+    });
+    const vis = new Set(filas);
 
+    const enfocar = (sel: string) =>
+        requestAnimationFrame(() => raiz.current?.querySelector<HTMLElement>(sel)?.focus());
+    const elegir = (k: number) => {
+        setSel(k);
+        setVsel(k);
+    };
+    const ir = (p: 'lista' | 'form') => {
+        setPaso(p);
+        if (p === 'form') raiz.current?.closest('#vista')?.scrollTo({ top: 0 });
+        enfocar(p === 'form' ? '[data-acc=vis-volver]' : '[data-acc=visitar]');
+    };
+
+    if (paso === 'form' && vsel != null) {
+        return (
+            <div className="a-vis" data-paso="form" ref={raiz}>
+                <div className="vis-form">
+                    <button type="button" className="btn" data-acc="vis-volver" onClick={() => ir('lista')}>
+                        ← Volver
+                    </button>
+                    <Formulario
+                        key={vsel}
+                        k={vsel}
+                        guardar={() => {
+                            setHechas(new Set(hechas).add(vsel));
+                            ir('lista');
+                        }}
+                    />
+                </div>
+            </div>
+        );
+    }
+
+    const crit = xs.filter((k) => ['critico', 'alto'].includes(d.inm[k].n)).length;
     return (
-        <div className="a-vis">
-            <section className="card scroll">
-                <Lista
-                    xs={xs}
-                    vz={vz}
-                    vsel={vsel}
-                    hechas={hechas}
-                    setVsel={setVsel}
-                    setVz={(z) => {
-                        setVz(z);
-                        const p = pend.filter((k) => !z || d.inm[k].z === z);
-                        if (p.length && !p.includes(vsel)) setVsel(p[0]);
-                    }}
-                />
-            </section>
+        <div className="a-vis" data-paso="lista" ref={raiz}>
+            <div className="vis-col">
+                <section className="card scroll">
+                    <label className="vis-z et">
+                        Buscar vivienda
+                        <input
+                            type="search"
+                            value={vq}
+                            onChange={(e) => setVq(e.target.value)}
+                            placeholder="Buscar por dirección, código o barrio"
+                            autoComplete="off"
+                        />
+                    </label>
+                    <div className="vis-res">
+                        <div>
+                            <p className="et">Pendientes</p>
+                            <p className="g num">{xs.length - [...hechas].filter((k) => xs.includes(k)).length}</p>
+                        </div>
+                        <div>
+                            <p className="et">Críticos o altos</p>
+                            <p className="g num">{crit}</p>
+                        </div>
+                        <div>
+                            <p className="et">Hechas hoy</p>
+                            <p className="g num">{hechas.size}</p>
+                        </div>
+                    </div>
+                    <label className="vis-z et">
+                        Zona{' '}
+                        <select
+                            value={vz}
+                            onChange={(e) => {
+                                const z = e.target.value;
+                                setVz(z);
+                                if (vsel != null && z && d.inm[vsel].z !== z) setVsel(null);
+                            }}
+                        >
+                            <option value="">Todas</option>
+                            {d.fil.z.map((x) => (
+                                <option key={x} value={x}>
+                                    {x + ' · ' + d.zonas[x].nom}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <p className="et" style={{ margin: '8px 0 4px' }}>
+                        Ruta sugerida: primero las de mayor prioridad del plan
+                    </p>
+                    <div>
+                        {filas.length ? (
+                            <ol className="filas">
+                                {filas.slice(0, 80).map((k) => {
+                                    const i = d.inm[k];
+                                    return (
+                                        <li key={k}>
+                                            <button
+                                                className="fila vis"
+                                                aria-current={vsel === k ? 'true' : undefined}
+                                                onClick={() => elegir(k)}
+                                            >
+                                                <span className="num et">#{i.pr}</span>
+                                                <span>
+                                                    <b>{i.id}</b>{' '}
+                                                    {hechas.has(k) && (
+                                                        <span className="pastilla med-comunicar">Visitada</span>
+                                                    )}
+                                                    <br />
+                                                    <span className="et">
+                                                        {i.dir} · {i.b}
+                                                    </span>
+                                                    <br />
+                                                    <span className="et">{motivo(i)}</span>
+                                                </span>
+                                                <PN n={i.n} />
+                                            </button>
+                                        </li>
+                                    );
+                                })}
+                            </ol>
+                        ) : (
+                            <p className="vacio">No hay visitas pendientes con esa búsqueda.</p>
+                        )}
+                    </div>
+                </section>
+                <Resumen k={vsel} hecha={vsel != null && hechas.has(vsel)} visitar={() => ir('form')} />
+            </div>
             <section className="card mapa">
                 <MapaSvg
                     puntos
                     r={5}
-                    solo={(i) => i.v && (!vz || i.z === vz)}
+                    solo={(_i, k) => vis.has(k)}
                     label="Inmuebles pendientes de visita"
-                    onPunto={setSel}
+                    onPunto={elegir}
                     onZona={setZona}
                 />
                 <ZoomCtl />
-            </section>
-            <section className="scroll">
-                {vsel != null && (
-                    <Formulario
-                        key={vsel}
-                        k={vsel}
-                        hecha={hechas.has(vsel)}
-                        guardar={() => setHechas(new Set(hechas).add(vsel))}
-                    />
-                )}
             </section>
         </div>
     );
 }
 
-function Lista({
-    xs,
-    vz,
-    vsel,
-    hechas,
-    setVsel,
-    setVz,
-}: {
-    xs: number[];
-    vz: string;
-    vsel: number | undefined;
-    hechas: Set<number>;
-    setVsel: (k: number) => void;
-    setVz: (z: string) => void;
-}) {
+function Resumen({ k, hecha, visitar }: { k: number | null; hecha: boolean; visitar: () => void }) {
     const { d } = useEstado();
-    const crit = xs.filter((k) => ['critico', 'alto'].includes(d.inm[k].n)).length;
+    if (k == null)
+        return (
+            <section className="card vis-sel">
+                <p className="vacio">Elige una vivienda de la lista o del mapa para ver su resumen.</p>
+            </section>
+        );
+    const i = d.inm[k];
     return (
-        <>
-            <div className="vis-res">
-                <div>
-                    <p className="et">Pendientes</p>
-                    <p className="g num">{xs.length - [...hechas].filter((k) => xs.includes(k)).length}</p>
-                </div>
-                <div>
-                    <p className="et">Críticos o altos</p>
-                    <p className="g num">{crit}</p>
-                </div>
-                <div>
-                    <p className="et">Hechas hoy</p>
-                    <p className="g num">{hechas.size}</p>
-                </div>
-            </div>
-            <label className="vis-z et">
-                Zona{' '}
-                <select value={vz} onChange={(e) => setVz(e.target.value)}>
-                    <option value="">Todas</option>
-                    {d.fil.z.map((x) => (
-                        <option key={x} value={x}>
-                            {x + ' · ' + d.zonas[x].nom}
-                        </option>
-                    ))}
-                </select>
-            </label>
-            <p className="et" style={{ margin: '8px 0 4px' }}>
-                Ruta sugerida: primero las de mayor prioridad del plan
+        <section className="card vis-sel" aria-label="Vivienda elegida">
+            <p className="et">
+                Vivienda elegida · {i.z} · {d.zonas[i.z].nom}
             </p>
-            <ol className="filas">
-                {xs.slice(0, 80).map((k) => {
-                    const i = d.inm[k];
-                    return (
-                        <li key={k}>
-                            <button
-                                className="fila vis"
-                                aria-current={vsel === k ? 'true' : undefined}
-                                onClick={() => setVsel(k)}
-                            >
-                                <span className="num et">#{i.pr}</span>
-                                <span>
-                                    <b>{i.id}</b>{' '}
-                                    {hechas.has(k) && <span className="pastilla med-comunicar">Visitada</span>}
-                                    <br />
-                                    <span className="et">
-                                        {i.dir} · {i.b}
-                                    </span>
-                                    <br />
-                                    <span className="et">{motivo(i)}</span>
-                                </span>
-                                <PN n={i.n} />
-                            </button>
-                        </li>
-                    );
-                })}
-            </ol>
-        </>
+            <p className="vis-sel-id">
+                <b>{i.id}</b> {hecha && <span className="pastilla med-comunicar">Visitada</span>}
+            </p>
+            <p className="et">
+                {i.dir} · {i.b}
+            </p>
+            <p>
+                <PN n={i.n} />{' '}
+                <span className="num et">
+                    {i.p.toFixed(1)} puntos · {motivo(i)}
+                </span>
+            </p>
+            {i.cl && (
+                <p className="et">
+                    Clave para la familia: <b className="num">{i.cl}</b>
+                </p>
+            )}
+            <button type="button" className="btn prim" data-acc="visitar" onClick={visitar}>
+                Realizar visita
+            </button>
+        </section>
     );
 }
 
-function Formulario({ k, hecha, guardar }: { k: number; hecha: boolean; guardar: () => void }) {
+function Formulario({ k, guardar }: { k: number; guardar: () => void }) {
     const i = useEstado().d.inm[k];
     const ch = (t: string) => (
         <label className="chk">
@@ -207,7 +276,7 @@ function Formulario({ k, hecha, guardar }: { k: number; hecha: boolean; guardar:
                     Agregar foto
                 </button>
                 <button type="button" className="btn prim" onClick={guardar}>
-                    {hecha ? 'Visita guardada ✓' : 'Guardar visita'}
+                    Guardar visita
                 </button>
                 <p className="et">
                     Funciona sin conexión: se sincroniza al volver la señal y el puntaje se recalcula con lo observado.
