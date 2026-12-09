@@ -59,7 +59,7 @@ fn los_barrios_con_menos_de_5_viviendas_se_ocultan_al_publico() {
     assert_eq!(
         panel.vista(Rol::Publico)["barrios"],
         json!([
-            { "b": "Grande", "n": 40, "pca": 30, "z": ["ZI-01"], "loc": null },
+            { "b": "Grande", "n": null, "pca": null, "z": ["ZI-01"], "loc": null },
             { "b": "Pequeño", "n": null, "pca": null, "z": ["ZI-01"], "loc": null },
         ])
     );
@@ -133,6 +133,79 @@ async fn planeacion_puede_ver_como_campo_y_ciudadania(app: Application) -> larav
     let publico = app.get("/api/panel?ver=publico").acting_as(&user).await;
     publico.assert_ok();
     assert_solo_agregados(&publico.json());
+
+    Ok(())
+}
+
+fn ocultos_recuperables(vista: &Value, completo: &Value) -> Vec<String> {
+    let mut recuperables = Vec::new();
+    for (id, zona) in vista["zonas"].as_object().unwrap() {
+        let en_zona = |b: &&Value| b["z"].as_array().unwrap().iter().any(|z| z == id);
+        let publicados: u64 = vista["barrios"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(en_zona)
+            .filter_map(|b| b["n"].as_u64())
+            .sum();
+        let Some(resto) = zona["inm"].as_u64().unwrap().checked_sub(publicados) else {
+            continue;
+        };
+        for (b, original) in vista["barrios"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .zip(completo["barrios"].as_array().unwrap())
+        {
+            if en_zona(&b) && b["n"].is_null() && original["n"].as_u64() == Some(resto) {
+                recuperables.push(format!("{id}: {}", b["b"]));
+            }
+        }
+    }
+    recuperables
+}
+
+#[test]
+fn ningun_barrio_oculto_se_recupera_restando_del_total_de_la_zona() {
+    let completo = json!({
+        "zonas": {
+            "ZI-01": { "nom": "Uno", "inm": 50 },
+            "ZI-02": { "nom": "Dos", "inm": 43 },
+            "ZI-03": { "nom": "Tres", "inm": 62 },
+        },
+        "barrios": [
+            { "b": "Grande", "n": 40, "pca": 30, "z": ["ZI-01"], "loc": null },
+            { "b": "Mediano", "n": 7, "pca": 20, "z": ["ZI-01"], "loc": null },
+            { "b": "Pequeño", "n": 3, "pca": 67, "z": ["ZI-01"], "loc": null },
+            { "b": "Compartido", "n": 4, "pca": 50, "z": ["ZI-02", "ZI-03"], "loc": null },
+            { "b": "Ancho", "n": 30, "pca": 10, "z": ["ZI-02"], "loc": null },
+            { "b": "Angosto", "n": 9, "pca": 10, "z": ["ZI-02"], "loc": null },
+            { "b": "Lejano", "n": 50, "pca": 10, "z": ["ZI-03"], "loc": null },
+            { "b": "Vecino", "n": 8, "pca": 10, "z": ["ZI-03"], "loc": null },
+        ],
+    });
+    let panel = Panel::desde(completo.clone());
+    let vista = panel.vista(Rol::Publico);
+
+    assert_eq!(ocultos_recuperables(vista, &completo), Vec::<String>::new());
+    let ocultos: Vec<&str> = vista["barrios"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|b| b["n"].is_null())
+        .map(|b| b["b"].as_str().unwrap())
+        .collect();
+    assert_eq!(ocultos, ["Mediano", "Pequeño", "Compartido", "Angosto", "Vecino"]);
+    assert_eq!(vista["barrios"][0]["n"], 40);
+}
+
+#[laravel::test]
+async fn en_los_datos_reales_tampoco_se_recupera_un_barrio_oculto(app: Application) -> laravel::Result<()> {
+    let user = User::factory().con_rol(Rol::Planeacion).create().await?;
+    let completo = app.get("/api/panel").acting_as(&user).await.json();
+    let publico = app.get("/api/panel").await.json();
+
+    assert_eq!(ocultos_recuperables(&publico, &completo), Vec::<String>::new());
 
     Ok(())
 }

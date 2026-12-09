@@ -77,3 +77,41 @@ fn comparar(ruta: &str, esperado: &Value, real: &Value, diferencias: &mut Vec<St
         _ => {}
     }
 }
+
+fn app_sin_datos() -> Application {
+    app::testing::configure()
+        .with_env("PANEL_DATOS", "/no/existe/sample")
+        .create()
+}
+
+#[laravel::test(app = app_sin_datos)]
+async fn si_los_datos_no_cargan_responde_500_en_json(app: Application) {
+    let response = app.get("/api/panel").await;
+
+    response.assert_status(500);
+    assert_eq!(
+        response.json(),
+        json!({ "message": "No se pudieron cargar los datos del panel. Revisa PANEL_DATOS, PANEL_CLIMA y PANEL_OSM." })
+    );
+}
+
+#[test]
+fn las_rutas_por_defecto_no_dependen_del_directorio_de_trabajo() {
+    let config = app::config::panel::PanelConfig {
+        datos: None,
+        clima: None,
+        osm: None,
+    };
+
+    for ruta in [config.ruta_datos(), config.ruta_clima(), config.ruta_osm()] {
+        assert!(ruta.is_absolute(), "ruta relativa: {}", ruta.display());
+        assert!(ruta.exists(), "no existe: {}", ruta.display());
+    }
+
+    let propia = app::config::panel::PanelConfig {
+        datos: Some("otra/carpeta".into()),
+        clima: None,
+        osm: None,
+    };
+    assert_eq!(propia.ruta_datos(), std::path::Path::new("otra/carpeta"));
+}

@@ -1,6 +1,6 @@
 use laravel::auth::Auth;
 use laravel::prelude::*;
-use serde_json::Value;
+use serde_json::json;
 
 use crate::models::{PanelPolicy, Rol, User};
 use crate::services::panel::Panel;
@@ -10,12 +10,10 @@ pub struct VerComo {
     ver: Option<Rol>,
 }
 
+const SIN_DATOS: &str = "No se pudieron cargar los datos del panel. Revisa PANEL_DATOS, PANEL_CLIMA y PANEL_OSM.";
+
 /// Datos del panel con la forma de `DATA` del lienzo, recortados según el rol de la sesión.
-pub async fn show(
-    auth: Auth<User>,
-    panel: Inject<Panel>,
-    Query(consulta): Query<VerComo>,
-) -> laravel::Result<Json<Value>> {
+pub async fn show(auth: Auth<User>, Query(consulta): Query<VerComo>) -> laravel::Result<Response> {
     let vista = match consulta.ver {
         Some(vista) => vista,
         None => Rol::de(auth.user().await?.as_ref()),
@@ -23,5 +21,13 @@ pub async fn show(
 
     auth.authorize(PanelPolicy::ver, &vista).await?;
 
-    Ok(Json(panel.vista(vista).clone()))
+    let panel = match laravel::resolve::<Panel>().await {
+        Ok(panel) => panel,
+        Err(error) => {
+            laravel::report(error);
+            return Ok((StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "message": SIN_DATOS }))).into_response());
+        }
+    };
+
+    Ok(Json(panel.vista(vista).clone()).into_response())
 }
