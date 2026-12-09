@@ -25,9 +25,9 @@ Rama `feat/condicion-clima` (motor y guía); el diseño va en `docs/diseno` (PR 
 |---|---|---|---|
 | T1 | S1, S2, S6 | `crates/clima`: catálogo de fuentes, lectura de Open-Meteo y NASA POWER, indicadores de ladera e incendio, pruebas con respuestas reales guardadas | f23cf36 |
 | T2 | S1, S2, S4 | CLI `clima`: consulta las APIs, guarda las respuestas crudas con URL y hora, escribe `salidas/condicion.json` | f23cf36 |
-| T3 | S3, S4, S5 | Diseño: pestañas «Condición de hoy» y «Fuentes de datos» con interruptores y la etiqueta «¿De dónde sale?» en las 3 propuestas | |
+| T3 | S3, S4, S5 | Diseño: pestañas «Condición de hoy» y «Fuentes de datos» con interruptores y la etiqueta «¿De dónde sale?» en las 3 propuestas | e757f4f (rama docs/diseno, PR #1) |
 | T5 | S7 | `crates/clima`: reglas compartidas entre condición de hoy y escenarios; `simular` con entrada Archivo (estaciones del sample), API (Open-Meteo + NASA) o Manual; inmuebles, personas, críticos y hogares con consentimiento por zona | eb09b71 |
-| T6 | S7, S8, S9 | Diseño: pestaña «Escenarios», presupuesto en Plan por zona y botón «Puntos / Calor» en las 3 propuestas (junto con T3) | |
+| T6 | S7, S8, S9 | Diseño: pestaña «Escenarios», presupuesto en Plan por zona y botón «Puntos / Calor» en las 3 propuestas (junto con T3) | e757f4f (rama docs/diseno, PR #1) |
 | T4 | S2, S3, S4 | Guía para conectarlo en la app (tarea programada, tabla de fuentes, endpoints) y citas de las fuentes | |
 
 ## Log
@@ -46,3 +46,5 @@ Rama `feat/condicion-clima` (motor y guía); el diseño va en `docs/diseno` (PR 
 - **L8** Pregunta del líder: «La app en base al modelo diga que escenario puedes suceder en un futuro en base a una inversion de una persona, que puede pasar segun la inversion»
 - **L9** Decisiones del líder: S7, S8 y S9. El plan por zona todavía no está en el motor (sus reglas esperan aprobación); el presupuesto se simula en el diseño hasta entonces.
 - **L10** T5 verificado: 23 pruebas de `clima` (reglas, escenarios y respuestas reales con las 14 zonas) y clippy sin avisos. Las reglas de ladera e incendio son las mismas funciones (`regla_ladera`, `condiciones_incendio`, `nivel_fuego`) en la condición de hoy y en el simulador. Archivo del 2026-09-20 13:00: alertas ZI-06 y ZI-07, 118 hogares con mensaje (coincide con la pestaña Alertas del diseño).
+- **L11** T3+T6 verificado en el lienzo: 27 pantallas sin errores de consola; clics reales (calor, apagar Open-Meteo, presupuesto de 5 mil M → críticos 88 → 74, escenario manual, «¿De dónde sale?»); 02 y 03 sin desborde a 390 y 768 px. Alertas pasó a ser la entrada «Archivo» de Escenarios.
+- **L12** Preguntas del líder durante T3: «Como vamos a realizar el dibujado del mapa? con que libreria o ya laravel react tiene eso?» y «Porque en las imagenes del dise;o me muestras una ciudad con mapas de calor + puntos y en el dise;o de gentle-shell me muestras solo puntos y sin mapa de ciudad»
