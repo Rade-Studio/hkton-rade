@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
+import { alCambiarLosDatos } from '../components/panel/datos/carga';
 import { Estado, type EstadoPanel } from '../components/panel/estado';
 import { Modal, type Abierto } from '../components/panel/Modal';
 import { SIN_FILTROS, ROLES, grupoDe, rolDe, type Icono, type Rol, type Seccion } from '../lib/panel';
@@ -42,6 +43,10 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
     const rol = rolDe(seccion);
     const [datos, setDatos] = useState<{ rol: Rol; d: PanelDatos } | null>(null);
     const [error, setError] = useState(false);
+    /** sube al publicar o activar una versión en Cargar datos: se vuelven a pedir los datos */
+    const [version, setVersion] = useState(0);
+
+    useEffect(() => alCambiarLosDatos(() => setVersion((v) => v + 1)), []);
 
     useEffect(() => {
         let vivo = true;
@@ -52,7 +57,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
         return () => {
             vivo = false;
         };
-    }, [rol]);
+    }, [rol, version]);
 
     return (
         <>
@@ -72,7 +77,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
             <SubNav seccion={seccion} />
             <main id="vista" data-tab={seccion}>
                 {datos ? (
-                    <Proveedor key={datos.rol} d={datos.d}>
+                    <Proveedor key={`${datos.rol}-${version}`} d={datos.d}>
                         {children}
                     </Proveedor>
                 ) : error ? (

@@ -6,14 +6,11 @@ use std::collections::BTreeMap;
 
 use clima::escenario::{self, Clima, Expuestos, ResultadoZona, SerieApi};
 use clima::{Nivel, Parametros, Punto};
-use laravel::config::Section;
-use laravel::container::singleton;
+use std::path::Path;
+
 use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
-
-use crate::config::panel::PanelConfig;
-use crate::models::Rol;
-use crate::services::panel::Panel;
+use serde_json::Value;
 
 /// Entrada que se reproduce hora a hora.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -57,24 +54,17 @@ pub struct Escenarios {
 
 const HORAS_PRONOSTICO: usize = 73;
 
-#[singleton]
-async fn escenarios(config: Section<PanelConfig>, panel: Inject<Panel>) -> laravel::Result<Escenarios> {
-    Escenarios::cargar(&config, &panel)
-        .map_err(|e| laravel::Error::msg(format!("no se pudieron preparar los escenarios: {e}")))
-}
-
 impl Escenarios {
-    /// Las horas de las estaciones y la serie de Open-Meteo salen de los datos del panel ya armados.
-    pub fn cargar(config: &PanelConfig, panel: &Panel) -> Result<Self, String> {
-        let dir = config.ruta_datos();
-        let (datos, _, resultados) = riesgo::calcular(&dir, &riesgo::Pesos::default()).map_err(|e| e.to_string())?;
-        let completo = panel.vista(Rol::Planeacion);
+    /// Las horas de las estaciones y la serie de Open-Meteo salen de los datos del panel ya armados
+    /// (`completo`, la vista de Planeación) con la carpeta `dir` de la misma versión.
+    pub fn cargar(dir: &Path, completo: &Value) -> Result<Self, String> {
+        let (datos, _, resultados) = riesgo::calcular(dir, &riesgo::Pesos::default()).map_err(|e| e.to_string())?;
         let horas_estaciones: Vec<String> =
             serde_json::from_value(completo["ll"]["H"].clone()).map_err(|e| e.to_string())?;
         let serie: SerieApi = serde_json::from_value(completo["cond"]["serie"].clone()).map_err(|e| e.to_string())?;
         let clima_estaciones = horas_estaciones
             .iter()
-            .map(|h| escenario::clima_archivo(&dir, h))
+            .map(|h| escenario::clima_archivo(dir, h))
             .collect::<Result<_, _>>()
             .map_err(|e| e.to_string())?;
 

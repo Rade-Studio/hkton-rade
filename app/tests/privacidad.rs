@@ -187,7 +187,7 @@ fn ningun_barrio_oculto_se_recupera_restando_del_total_de_la_zona() {
     let panel = Panel::desde(completo.clone());
     let vista = panel.vista(Rol::Publico);
 
-    assert_eq!(ocultos_recuperables(vista, &completo), Vec::<String>::new());
+    assert_eq!(ocultos_recuperables(&vista, &completo), Vec::<String>::new());
     let ocultos: Vec<&str> = vista["barrios"]
         .as_array()
         .unwrap()

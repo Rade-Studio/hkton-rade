@@ -54,6 +54,11 @@ impl PanelPolicy {
     pub fn ver(user: Option<&User>, vista: &Rol) -> bool {
         Rol::de(user).puede_ver(*vista)
     }
+
+    /// Subir, publicar y volver a una versión de los datos (Cargar datos).
+    pub fn cargar(user: &User) -> bool {
+        user.rol == Rol::Planeacion
+    }
 }
 
 #[factory(User)]

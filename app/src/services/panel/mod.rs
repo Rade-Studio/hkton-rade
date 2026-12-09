@@ -1,19 +1,62 @@
 mod armado;
+pub mod carga;
 mod vivienda;
 
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, RwLock};
+
+use laravel::time::Timestamp;
+use serde::Serialize;
 use serde_json::{Map, Value, json};
 
 use crate::config::panel::PanelConfig;
-use crate::models::Rol;
+use crate::models::{Rol, VersionDatos};
+use crate::services::escenarios::Escenarios;
 
 pub use armado::{Rutas, armar};
 pub use vivienda::{CLAVE_ERRADA, normalizar_direccion};
 
-/// Datos del panel calculados una vez al arrancar, con la vista de cada rol ya recortada.
+/// Datos del panel en uso. Publicar o volver a una versión reemplaza la versión entera
+/// (vistas y escenarios) de una vez, sin reiniciar el servidor.
 pub struct Panel {
+    actual: RwLock<Arc<Version>>,
+    config: PanelConfig,
+    secreto: Vec<u8>,
+    /// Publicar y activar en orden: la base de datos y la memoria cambian juntas...
+    pub cambio: tokio::sync::Mutex<()>,
+}
+
+/// Una versión de los datos ya calculada, con la vista de cada rol recortada.
+pub struct Version {
+    pub v: i64,
+    pub carpeta: PathBuf,
+    pub resumen: Resumen,
+    pub desde: Timestamp,
     planeacion: Value,
     campo: Value,
     publico: Value,
+    escenarios: Result<Arc<Escenarios>, String>,
+}
+
+/// Cifras que compara Cargar datos entre la versión en uso y la nueva.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Resumen {
+    pub viviendas: u64,
+    pub criticas: u64,
+    pub personas: u64,
+    pub zonas: u64,
+}
+
+impl Resumen {
+    fn de(completo: &Value) -> Self {
+        let largo = |v: &Value| v.as_array().map_or(0, |a| a.len() as u64);
+        Self {
+            viviendas: largo(&completo["inm"]),
+            criticas: completo["meta"]["antes"]["crit"].as_u64().unwrap_or(0),
+            personas: completo["cal"]["tot"]["personas"].as_u64().unwrap_or(0),
+            zonas: largo(&completo["plan"]),
+        }
+    }
 }
 
 const CLAVES_CAMPO: [&str; 9] = ["vb", "base", "inm", "od", "op", "zonas", "fil", "umbrales", "fichas"];
@@ -28,27 +71,93 @@ const CAMPOS_ZONA_PUBLICO: [&str; 14] = [
 const MINIMO_PUBLICO: u64 = 5;
 
 impl Panel {
+    /// Arranca con la versión activa de `versiones_datos` o, si no hay, con los datos del reto.
     /// `secreto` firma la clave de la visita de cada vivienda (la llave de la app).
-    pub fn cargar(config: &PanelConfig, secreto: &[u8]) -> laravel::Result<Self> {
-        let (datos, clima, osm) = (config.ruta_datos(), config.ruta_clima(), config.ruta_osm());
-        let rutas = Rutas {
-            datos: &datos,
-            clima: &clima,
-            osm: &osm,
+    pub async fn cargar(config: &PanelConfig, secreto: &[u8]) -> laravel::Result<Self> {
+        let activa = VersionDatos::first_where(VersionDatos::activa.eq(true)).await?;
+        let (v, carpeta) = match activa {
+            Some(a) => (a.v, PathBuf::from(a.carpeta)),
+            None => (1, config.ruta_datos()),
         };
-        let mut completo =
-            armar(&rutas).map_err(|e| laravel::Error::msg(format!("no se pudieron armar los datos del panel: {e}")))?;
+        let version = calcular(config, secreto, v, &carpeta).map_err(laravel::Error::msg)?;
 
-        vivienda::agregar_claves(&mut completo, secreto);
-
-        Ok(Self::desde(completo))
+        Ok(Self {
+            actual: RwLock::new(Arc::new(version)),
+            config: config.clone(),
+            secreto: secreto.to_vec(),
+            cambio: tokio::sync::Mutex::new(()),
+        })
     }
 
     pub fn desde(completo: Value) -> Self {
         Self {
+            actual: RwLock::new(Arc::new(Version::nueva(
+                1,
+                PathBuf::new(),
+                Timestamp::UNIX_EPOCH,
+                completo,
+                Err("sin escenarios".into()),
+            ))),
+            config: PanelConfig {
+                datos: None,
+                clima: None,
+                osm: None,
+                cargas: None,
+            },
+            secreto: Vec::new(),
+            cambio: tokio::sync::Mutex::new(()),
+        }
+    }
+
+    pub fn actual(&self) -> Arc<Version> {
+        self.actual.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    pub fn vista(&self, rol: Rol) -> Value {
+        self.actual().vista(rol).clone()
+    }
+
+    /// Mi vivienda: zona de la dirección o, con la clave de la visita, la ficha de esa casa.
+    pub fn vivienda(&self, direccion: &str, clave: Option<&str>) -> Value {
+        vivienda::buscar(&self.actual().planeacion, direccion, clave)
+    }
+
+    pub fn escenarios(&self) -> laravel::Result<Arc<Escenarios>> {
+        self.actual().escenarios.clone().map_err(laravel::Error::msg)
+    }
+
+    pub fn config(&self) -> &PanelConfig {
+        &self.config
+    }
+
+    /// Corre el motor sobre `carpeta` sin ponerla en uso.
+    pub fn calcular(&self, v: i64, carpeta: &Path) -> Result<Version, String> {
+        calcular(&self.config, &self.secreto, v, carpeta)
+    }
+
+    /// Pone la versión en uso: las siguientes peticiones ya la ven.
+    pub fn poner(&self, version: Version) {
+        *self.actual.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(version);
+    }
+}
+
+impl Version {
+    fn nueva(
+        v: i64,
+        carpeta: PathBuf,
+        desde: Timestamp,
+        completo: Value,
+        escenarios: Result<Arc<Escenarios>, String>,
+    ) -> Self {
+        Self {
+            v,
+            carpeta,
+            resumen: Resumen::de(&completo),
+            desde,
             campo: vista_campo(&completo),
             publico: vista_publico(&completo),
             planeacion: completo,
+            escenarios,
         }
     }
 
@@ -59,11 +168,29 @@ impl Panel {
             Rol::Publico => &self.publico,
         }
     }
+}
 
-    /// Mi vivienda: zona de la dirección o, con la clave de la visita, la ficha de esa casa.
-    pub fn vivienda(&self, direccion: &str, clave: Option<&str>) -> Value {
-        vivienda::buscar(&self.planeacion, direccion, clave)
-    }
+fn calcular(config: &PanelConfig, secreto: &[u8], v: i64, carpeta: &Path) -> Result<Version, String> {
+    let (clima, osm) = (config.ruta_clima(), config.ruta_osm());
+    let rutas = Rutas {
+        datos: carpeta,
+        clima: &clima,
+        osm: &osm,
+    };
+    let mut completo = armar(&rutas).map_err(|e| format!("no se pudieron armar los datos del panel: {e}"))?;
+    vivienda::agregar_claves(&mut completo, secreto);
+
+    let escenarios = Escenarios::cargar(carpeta, &completo)
+        .map(Arc::new)
+        .map_err(|e| format!("no se pudieron preparar los escenarios: {e}"));
+
+    Ok(Version::nueva(
+        v,
+        carpeta.to_path_buf(),
+        laravel::now().into(),
+        completo,
+        escenarios,
+    ))
 }
 
 fn vista_campo(completo: &Value) -> Value {

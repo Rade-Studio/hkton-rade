@@ -29,5 +29,5 @@ pub async fn show(auth: Auth<User>, Query(consulta): Query<VerComo>) -> laravel:
         }
     };
 
-    Ok(Json(panel.vista(vista).clone()).into_response())
+    Ok(Json(panel.vista(vista)).into_response())
 }
