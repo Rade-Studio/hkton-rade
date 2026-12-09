@@ -31,6 +31,9 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
   - Texto de incendio en Escenarios: «Texto corto, como el lienzo».
 - **S7** Despliegue (2026-12-09): «usa el de radevps2», dominio «previene.radestudio.org» y «haremos con bd separada con postgresql y no sqlite».
 - **S6** Comentario ew15wbyn del lienzo: «Mira como se ve el mapa en tablet y en mobile, debes ajustarlo para que por lo menos esas sidebar laterales se puedan ocultar o alguna otra cosa, no se puede ver siquiera el mapa» (resuelto en el lienzo, PR #11; falta en la app).
+- **S9** Pedido del líder (2026-12-09): «tambien en el buscador de mi vivienda no lo entiendo, la lista de elige tu zona es toda fea, colocala profesional, el buscdor de direccion deberia tener algun autocompletado y una manera que escriban rapido su direccion, hay mcuhas formas de escribirlas»
+  - Límite S3: no se autocompleta la dirección completa, porque revelaría qué direcciones están en el registro (oráculo cerrado en PR #18).
+  - En su lugar: constructor de dirección colombiana (tipo de vía + número # número - número, acepta abreviaturas) y autocompletado del barrio (dato público). El barrio lleva a su zona. La lista de zonas pasa a tarjetas agrupadas por amenaza.
 
 ## Tasks
 
@@ -46,6 +49,7 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
 | T8 | S5, S3 | Mi vivienda por dirección + clave de la visita: búsqueda por dirección; con clave válida, nivel, medida y qué hacer de esa casa; sin clave, solo su zona. La clave se ve en Campo › Visitas | PR #17 |
 | T9 | S5 | Motor de clima: razón de alerta de incendio en Escenarios con el texto corto del lienzo | PR #15 |
 | T10 | S6 | App adaptable a tablet y celular igual al lienzo (PR #11) | PR #16 |
+| T13 | S9, S3, S5 | Mi vivienda: constructor de dirección, autocompletado de barrio que lleva a la zona, tarjetas de zonas por amenaza; dirección + clave sigue mostrando la casa. Lienzo y app iguales | pendiente |
 
 ## Log
 
@@ -73,3 +77,4 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
   - Revisión final local de las 10 pestañas: 0 errores de consola. Handoff de gentle-design: implementado, con previewUrl local.
   - Falta: registro DNS A previene → 144.126.148.178 en Cloudflare, que crea el líder.
   - Pendientes menores: dos cargas simultáneas pueden pisarse; el texto de incendio de Condición de hoy sigue largo (solo se cambió Escenarios).
+- **L12** El líder pide un Mi vivienda más claro (S9). Se abre T13, que respeta S3: no se autocompleta la dirección; el autocompletado es del barrio.
