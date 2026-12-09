@@ -1176,6 +1176,30 @@ button {
     margin-top: 8px;
     font-size: 13px;
 }
+.aviso-sms {
+    margin-top: 10px;
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+    cursor: default;
+}
+.aviso-sms > .btn {
+    justify-self: start;
+}
+.aviso-esc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    margin-top: 8px;
+}
+.aviso-esc .aviso-sms {
+    margin-top: 0;
+}
+.aviso-sms-b {
+    display: flex;
+    gap: 8px;
+}
 .mot {
     list-style: none;
     margin: 10px 0 0;

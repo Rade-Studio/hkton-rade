@@ -59,6 +59,11 @@ impl PanelPolicy {
     pub fn cargar(user: &User) -> bool {
         user.rol == Rol::Planeacion
     }
+
+    /// Ver y enviar avisos por SMS.
+    pub fn avisar(user: &User) -> bool {
+        user.rol == Rol::Planeacion
+    }
 }
 
 #[factory(User)]
