@@ -5,6 +5,7 @@ import { Estado, type EstadoPanel } from '../components/panel/estado';
 import { Modal, type Abierto } from '../components/panel/Modal';
 import { SIN_FILTROS, ROLES, grupoDe, rolDe, type Icono, type Rol, type Seccion } from '../lib/panel';
 import { financiar } from '../lib/presupuesto';
+import type { Usuario } from '../pages/Panel';
 import type { PanelDatos } from '../types/panel';
 
 const ICO: Record<Icono, ReactNode> = {
@@ -37,7 +38,7 @@ async function cargarDatos(rol: Rol): Promise<PanelDatos> {
 
 /** Cascarón del lienzo 01 «Mapa al centro»: barra superior, menú en grupos, sub-pestañas y «Ver como». */
 export default function PanelLayout({ children }: { children: ReactNode }) {
-    const seccion = usePage<{ seccion: Seccion }>().props.seccion;
+    const { seccion, auth } = usePage<{ seccion: Seccion; auth: { usuario: Usuario | null } }>().props;
     const rol = rolDe(seccion);
     const [datos, setDatos] = useState<{ rol: Rol; d: PanelDatos } | null>(null);
     const [error, setError] = useState(false);
@@ -65,7 +66,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
                 </div>
                 <Nav seccion={seccion} />
                 <div>
-                    <VerComo rol={rol} />
+                    <VerComo rol={rol} usuario={auth.usuario} />
                 </div>
             </header>
             <SubNav seccion={seccion} />
@@ -124,7 +125,11 @@ function SubNav({ seccion }: { seccion: Seccion }) {
     );
 }
 
-function VerComo({ rol }: { rol: Rol }) {
+/** Qué vistas puede pedir cada rol (Rol::puede_ver del backend); sin sesión, solo la pública. */
+const puedeVer = (usuario: Usuario | null, vista: Rol) =>
+    usuario?.rol === 'planeacion' || vista === 'publico' || (usuario?.rol === 'campo' && vista === 'campo');
+
+function VerComo({ rol, usuario }: { rol: Rol; usuario: Usuario | null }) {
     const [abierto, setAbierto] = useState(false);
     const caja = useRef<HTMLDivElement>(null);
     const menu = useRef<HTMLDivElement>(null);
@@ -164,31 +169,45 @@ function VerComo({ rol }: { rol: Rol }) {
                         aria-checked={r === rol}
                         onClick={() => {
                             setAbierto(false);
-                            router.visit(`/${ROLES[r].grupos[0].tabs[0][0]}`);
+                            router.visit(puedeVer(usuario, r) ? `/${ROLES[r].grupos[0].tabs[0][0]}` : '/login');
                         }}
                     >
                         <b>{ROLES[r].nom}</b>
                         <small>{ROLES[r].desc}</small>
                     </button>
                 ))}
+                {usuario ? (
+                    <button role="menuitem" onClick={() => router.post('/logout')}>
+                        <b>Salir</b>
+                        <small>{usuario.email}</small>
+                    </button>
+                ) : (
+                    <button role="menuitem" onClick={() => router.visit('/login')}>
+                        <b>Ingresar</b>
+                        <small>Funcionarios de Planeación y Campo</small>
+                    </button>
+                )}
             </div>
         </div>
     );
 }
 
+/** Campo y Ciudadanía reciben un recorte de `DATA` (sin plan, meta ni prioridad en el público). */
 function Proveedor({ d, children }: { d: PanelDatos; children: ReactNode }) {
+    // Campo y Ciudadanía reciben un recorte de DATA sin plan, meta ni prioridad (S3).
+    const plan = useMemo(() => d.plan ?? [], [d.plan]);
     const vb0 = useMemo(() => d.vb.split(' ').map(Number), [d.vb]);
-    const [sel, setSel] = useState<number | null>(d.op[0] ?? null);
-    const [zona, setZona] = useState(d.plan[0]?.z ?? Object.keys(d.zonas)[0] ?? '');
+    const [sel, setSel] = useState<number | null>(d.op?.[0] ?? null);
+    const [zona, setZona] = useState(plan[0]?.z ?? Object.keys(d.zonas)[0] ?? '');
     const [f, setF] = useState(SIN_FILTROS);
     const [capa, setCapa] = useState<'puntos' | 'calor'>('puntos');
     const [cort, setCort] = useState(50);
-    const [pres, setPres] = useState(d.meta.costo);
+    const [pres, setPres] = useState(d.meta?.costo ?? 0);
     const [vb, setVb] = useState(vb0);
     const [abierto, setAbierto] = useState<Abierto>(null);
     const arrastro = useRef(false);
     const fon = useMemo(() => ({ open_meteo: true, nasa_power: true }), []);
-    const financ = useMemo(() => financiar(d.plan, pres), [d.plan, pres]);
+    const financ = useMemo(() => financiar(plan, pres), [plan, pres]);
     const cerrar = useCallback(() => setAbierto(null), []);
 
     const e: EstadoPanel = {
