@@ -822,6 +822,44 @@ CSS03 = CSS_ROL + """
 .lab{background:#0F172A;color:#E2E8F0}.linea-c{background:#E2E8F0}.linea-c::after{background:#E2E8F0;color:#020617}
 .cort .lab.izq{left:16px;top:auto;bottom:56px}.cort .lab.der{right:436px;top:auto;bottom:56px}.cort .rc{right:436px;width:calc(100% - 452px)}
 .btn.prim{background:#E2E8F0;color:#020617;border-color:#E2E8F0}
+/* tablet: los paneles flotantes pasan a una columna bajo el mapa */
+@media (max-width:1100px){
+ .top{height:auto;flex-wrap:wrap;gap:8px 16px;padding:10px 16px}
+ .top nav{order:3;flex:1 1 100%;min-width:0;overflow-x:auto}.top nav a{white-space:nowrap}
+ .c{height:auto;overflow:visible;display:flex;flex-direction:column;gap:12px;padding:12px}
+ .fondo{position:relative;inset:auto;height:440px;flex:none;border:1px solid var(--borde);border-radius:10px;overflow:hidden}
+ .flot,.flot.izq,.flot.der,.flot.arriba,.flot.abajo,.flot.centro,.plan-der,.tel-der,.fam-c{position:static;transform:none;width:auto!important;max-height:none;overflow:visible;left:auto;right:auto;top:auto;bottom:auto}
+ .flot.izq{display:flex}
+ .flot.arriba{order:-1}
+ [data-tab=alertas] .fondo{order:0}[data-tab=alertas] #timeline{order:1}[data-tab=alertas] #alerta-resumen{order:2}[data-tab=alertas] .al-der{order:3}
+ [data-tab=calidad] .fondo,[data-tab=familia] .fondo{display:none}
+ .metas{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .leyenda{left:10px;right:auto;max-width:calc(100% - 20px)}
+ .cort .lab.izq{bottom:56px}.cort .lab.der{right:16px}.cort .rc{left:12px;right:12px;width:calc(100% - 24px)}
+ .tel{width:100%;max-width:430px}
+}
+/* celular */
+@media (max-width:640px){
+ .top{padding:8px 12px;gap:8px}.marca span{display:none}
+ .top nav a{padding:6px 10px;font-size:13px}.top nav a svg{display:none}
+ .rol button{padding:5px 9px;font-size:12px}
+ .c{padding:10px;gap:10px}
+ .fondo{height:330px}
+ .flot{padding:12px}
+ h1{font-size:20px}.g{font-size:24px}.meta .g{font-size:20px}.hora{font-size:19px}
+ .metas{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .filtros{grid-template-columns:minmax(0,1fr)}
+ .res-g{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tl{grid-template-columns:minmax(0,1fr)}.tl-ley{grid-column:1}
+ .cal-tot{flex-wrap:wrap;gap:12px}.cal-grid{grid-template-columns:minmax(0,1fr)}
+ .comps{grid-template-columns:minmax(0,1fr)}
+ .cmp{grid-template-columns:minmax(0,1fr) auto}.cmp .barra{grid-column:1/-1}
+ .lab{font-size:11px;padding:3px 8px;max-width:45%}
+ .tel{border-width:0;border-radius:var(--radio)}
+ .fam-b{grid-template-columns:minmax(0,1fr)}.hoja{padding:20px 18px}
+ .leyenda{font-size:11px}
+ #tabla-plan,#pub-tabla{overflow-x:auto}
+}
 """
 
 JS_ARRIBA = "\nconst arriba=()=>setTimeout(()=>{$('#vista').scrollTop=0;scrollTo(0,0)},0);addEventListener('hashchange',arriba);addEventListener('load',arriba);arriba();"
@@ -884,7 +922,7 @@ DESTINO.mkdir(parents=True, exist_ok=True)
 (RAIZ / "design" / "system.html").write_text(system_html(), encoding="utf-8")
 for nombre, titulo, layout, shell, css, _ in DIRECCIONES:
     tema = "dark" if nombre.startswith("03") else "light"
-    extra = JS_ARRIBA if nombre.startswith("02") else ""
+    extra = JS_ARRIBA if nombre[:2] in ("02", "03") else ""
     (DESTINO / nombre).write_text(documento(titulo, layout, shell, css, tema, extra), encoding="utf-8")
 (DESTINO / "design.json").write_text(json.dumps({
     "title": "Territorio Previene — app completa",
