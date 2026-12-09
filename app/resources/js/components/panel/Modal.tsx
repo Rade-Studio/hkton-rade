@@ -82,6 +82,12 @@ function Ficha({ d, k, cerrar }: { d: PanelDatos; k: number; cerrar: () => void 
                 Tu vivienda está priorizada para: <b>{MED[i.me]}</b>
                 {i.mo ? ` (${i.mo.toLowerCase()})` : ''}. Un funcionario te visitará para explicarte los pasos.
             </p>
+            {i.cl && (
+                <p style={{ marginTop: 6 }}>
+                    Consulta esta ficha en «Mi vivienda» con tu dirección (<b>{i.dir}</b>) y la clave de la visita{' '}
+                    <b className="num">{i.cl}</b>.
+                </p>
+            )}
             <h3>Qué hacer antes</h3>
             <ul>
                 {f.antes.map((x) => (
