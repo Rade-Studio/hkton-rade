@@ -191,3 +191,54 @@ fn archivo_con_una_hora_que_no_existe_da_error() {
     let e = escenario::clima_archivo(&dir(), "2026-10-01 00:00").unwrap_err();
     assert!(e.to_string().contains("no está en el archivo"));
 }
+
+/// El motivo de incendio en Escenarios es el texto corto del lienzo (S5, T9):
+/// mismas palabras, orden y separadores que `simular` en scripts/design/generar_artboards.py.
+#[test]
+fn motivo_de_incendio_es_el_texto_corto_del_lienzo() {
+    let b = base();
+    let fuego = |tmax: f64, hr: f64, viento: f64, dias_secos: u32, mes: Option<bool>| {
+        una(
+            &b,
+            "ZF-01",
+            Clima {
+                tmax: Some(tmax),
+                hr_min: Some(hr),
+                viento: Some(viento),
+                dias_secos,
+                mes_seco: mes,
+                ..Clima::default()
+            },
+        )
+        .motivo
+    };
+    let casos = [
+        (
+            fuego(20.0, 80.0, 5.0, 0, None),
+            "Se cumplen 0 de 5 condiciones de incendio",
+        ),
+        (
+            fuego(20.0, 80.0, 5.0, 0, Some(false)),
+            "Se cumplen 0 de 5 condiciones de incendio",
+        ),
+        (
+            fuego(20.0, 80.0, 40.0, 0, None),
+            "Se cumplen 1 de 5 condiciones de incendio: viento 40 km/h",
+        ),
+        (
+            fuego(20.0, 80.0, 40.0, 25, None),
+            "Se cumplen 2 de 5 condiciones de incendio: viento 40 km/h, 25 días sin lluvia",
+        ),
+        (
+            fuego(20.0, 80.0, 5.0, 0, Some(true)),
+            "Se cumplen 1 de 5 condiciones de incendio: mes más seco de lo normal",
+        ),
+        (
+            fuego(34.6, 40.2, 25.0, 12, Some(true)),
+            "Se cumplen 5 de 5 condiciones de incendio: temperatura 35 °C, humedad del aire 40 %, viento 25 km/h, 12 días sin lluvia, mes más seco de lo normal",
+        ),
+    ];
+    for (real, lienzo) in casos {
+        assert_eq!(real, lienzo);
+    }
+}
