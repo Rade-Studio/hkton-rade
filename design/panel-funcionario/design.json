@@ -1,0 +1,13 @@
+{
+  "title": "Territorio Previene — app completa",
+  "brief": "Propuesta elegida (Mapa al centro). App completa con los tres usuarios del reto: Planeación (Mapa con Puntos/Calor, Plan por zona con presupuesto, Condición de hoy, Escenarios, Calidad de datos, Fuentes de datos), Campo (visitas desde el celular) y Ciudadanía (Consulta pública y Mi vivienda con la ficha para la familia). Datos reales del motor; el plan se simula con las reglas propuestas en docs/diseno.md.",
+  "artboards": [
+    {
+      "file": "01-mapa-al-centro.html",
+      "title": "Mapa al centro",
+      "tradeoff": "Elegida por el líder: barra superior y tres columnas, todo a la vista; pide pantalla de 1440 px o más",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}
