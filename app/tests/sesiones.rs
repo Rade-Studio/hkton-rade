@@ -65,6 +65,23 @@ async fn el_seeder_crea_un_usuario_por_rol(app: Application) -> laravel::Result<
     Ok(())
 }
 
+#[laravel::test]
+async fn el_seeder_se_puede_correr_dos_veces(app: Application) -> laravel::Result<()> {
+    app::seeders::database().await?;
+    app::seeders::database().await?;
+
+    app.assert_database_count("users", 3).await;
+    for email in [
+        "planeacion@previene.test",
+        "campo@previene.test",
+        "publico@previene.test",
+    ] {
+        app.assert_database_has("users", json!({ "email": email })).await;
+    }
+
+    Ok(())
+}
+
 // Sin `refresh_database`, que no corre en producción; el seeder falla antes de tocar la base...
 fn app_en_produccion() -> Application {
     app::configure()

@@ -7,7 +7,8 @@ use crate::models::{Rol, User};
 const CLAVE_DE_DESARROLLO: &str = "password";
 
 /// Un usuario de demostración por rol. Las contraseñas salen de `DEMO_CLAVE_*`
-/// (por defecto `password`, que en producción se rechaza).
+/// (por defecto `password`, que en producción se rechaza). Se puede correr en cada
+/// despliegue: si el correo ya existe, actualiza su nombre, rol y contraseña.
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
     let claves = laravel::config().section::<UsuariosDemo>().clone();
@@ -46,13 +47,16 @@ pub async fn database() -> laravel::Result<()> {
     }
 
     for (nombre, email, rol, _, clave) in usuarios {
-        create!(User {
-            name: nombre,
-            email: email,
-            email_verified_at: laravel::now(),
-            password: clave.as_str(),
-            rol: rol,
-        })
+        User::update_or_create(
+            User::email.eq(email),
+            create!(User {
+                name: nombre,
+                email_verified_at: laravel::now(),
+                password: clave.as_str(),
+                rol: rol,
+                ..
+            }),
+        )
         .await?;
     }
 
