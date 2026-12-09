@@ -212,6 +212,12 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 .lp::before{content:"";display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .lp.fin::before{background:#05966933;border:2px solid #059669}.lp.nofin::before{background:#94A3B826;border:1px dashed #94A3B8}
 .lp.mej::before{width:10px;border-radius:50%;background:var(--color-riesgo-medio);border:2px solid #059669}
+/* calendario */
+.cal-c{display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:20px;align-items:end}
+.meses{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end;height:110px}
+.meses li{display:grid;justify-items:center;gap:4px;font-size:11px;color:var(--texto-suave);position:relative}.meses .bar{width:100%;border-radius:4px 4px 0 0;display:block}
+.meses li.hoy b{color:var(--texto)}.meses li.hoy::after{content:"▲";font-size:9px;color:var(--texto);position:absolute;bottom:-12px}
+.ley-m{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin-top:14px}.ley-m i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 /* ficha */
 #ficha{position:fixed;inset:0;background:rgb(15 23 42 / .55);display:grid;place-items:center;z-index:20;padding:20px}
 #ficha[hidden]{display:none}

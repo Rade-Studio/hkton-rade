@@ -367,7 +367,8 @@ DATA["base"] = ('<g class="base" aria-hidden="true">'
                 + "".join(f'<path class="b-{k}" d="{trazo(OSM["vias"].get(k, []))}"/>' for k in ("terciaria", "secundaria", "principal"))
                 + f'</g><text class="atr" x="{_ancho - 8:.0f}" y="{_alto - 8:.0f}">© OpenStreetMap</text>')
 DATA["cond"] = {"var": {k: v["zonas"] for k, v in COND.items()}, "fuentes": COND["11"]["fuentes"],
-                "gen": COND["11"]["generado_en"], "api": COND["11"]["entrada_api"], "P": COND["11"]["parametros"]}
+                "gen": COND["11"]["generado_en"], "api": COND["11"]["entrada_api"], "P": COND["11"]["parametros"],
+                "temp": COND["11"]["temporada"]}
 
 # ------------------------------------------------------------------ CSS y JS compartidos
 
@@ -585,6 +586,12 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 .lp::before{content:"";display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .lp.fin::before{background:#05966933;border:2px solid #059669}.lp.nofin::before{background:#94A3B826;border:1px dashed #94A3B8}
 .lp.mej::before{width:10px;border-radius:50%;background:var(--color-riesgo-medio);border:2px solid #059669}
+/* calendario */
+.cal-c{display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:20px;align-items:end}
+.meses{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end;height:110px}
+.meses li{display:grid;justify-items:center;gap:4px;font-size:11px;color:var(--texto-suave);position:relative}.meses .bar{width:100%;border-radius:4px 4px 0 0;display:block}
+.meses li.hoy b{color:var(--texto)}.meses li.hoy::after{content:"▲";font-size:9px;color:var(--texto);position:absolute;bottom:-12px}
+.ley-m{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin-top:14px}.ley-m i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 /* ficha */
 #ficha{position:fixed;inset:0;background:rgb(15 23 42 / .55);display:grid;place-items:center;z-index:20;padding:20px}
 #ficha[hidden]{display:none}
@@ -680,7 +687,7 @@ function fTablaPlan(el){setTimeout(marcarPlan);const c=el.dataset.forma==='compa
 function fZonaDet(el){const r=D.plan.find(x=>x.z===ST.zona)||D.plan[0],z=D.zonas[r.z],mx=Math.max(r.costo,r.creub,1);
   const mez=Object.entries(r.mez).filter(([,v])=>v).map(([k,v])=>`<li>${pM(k)}<span class="num">${v} inmuebles</span></li>`).join('');
   el.innerHTML=`<p class="et">Orden ${r.orden} de ${D.plan.length} · ${TIPO[r.tipo]} · ${esc(z.loc)}</p><h2>${r.z} · ${esc(z.nom)}</h2><p style="margin:4px 0 8px">${FIN.has(r.z)?'<span class="pastilla med-comunicar">Alcanza con el presupuesto</span>':'<span class="pastilla marca-q">No alcanza con el presupuesto</span>'}</p><p>${esc(r.regla)}</p>
-  <h3 class="sub">Medidas</h3><ul class="mez">${mez}</ul>${r.obra?`<p class="et" style="margin-top:6px">Obra: ${esc(r.obra.nombre)} · ${r.obra.cant.toLocaleString('es-CO')} ${r.obra.unidad} · ${cop(r.obra.costo)}</p>`:''}
+  <h3 class="sub">Medidas</h3><ul class="mez">${mez}</ul>${r.obra?`<p class="et" style="margin-top:6px">Obra: ${esc(r.obra.nombre)} · ${r.obra.cant.toLocaleString('es-CO')} ${r.obra.unidad} · ${cop(r.obra.costo)}${ST.fon.nasa_power?` · hacerla en temporada seca (${ventana()[0]}–${ventana().slice(-1)[0]})`:''}</p>`:''}
   <h3 class="sub">Meta en la zona</h3><p class="num">Críticos ${r.ca} → <b>${r.cd}</b> · personas en crítico ${r.pa} → <b>${r.pd}</b><br>Menores, mayores y discapacidad en crítico ${r.va} → <b>${r.vd}</b></p>
   <h3 class="sub">Mitigar vs. reubicar</h3><div class="cmp"><span>Plan propuesto</span><div class="barra g"><span class="c-plan" style="width:${(r.costo/mx*100).toFixed(1)}%"></span></div><span class="num">${cop(r.costo)}</span><span>Reubicar ${r.ncrub} críticos y altos</span><div class="barra g"><span class="c-reub" style="width:${(r.creub/mx*100).toFixed(1)}%"></span></div><span class="num">${cop(r.creub)}</span></div>
   <p class="et num" style="margin-top:8px">${r.pprot?`${r.pprot} personas bajan de nivel · ${cop(r.costo/r.pprot)} por persona`:'Ninguna persona baja de nivel con estas medidas'}</p>`}
@@ -750,11 +757,12 @@ function origen(f){const x=FU[f],e=estadoF(f);$('#ficha').innerHTML=`<div class=
 function fFuentes(el){el.innerHTML=`<p class="et" style="max-width:72ch;margin-bottom:14px">Cada número de la app viene de una de estas fuentes. Si apagas una, la app sigue funcionando y avisa qué deja de calcular. Junto a cada dato verás <span class="origen" style="pointer-events:none"><span aria-hidden="true">ⓘ</span> su fuente</span>: tócalo para saber de dónde sale.</p>
   <div class="fu-grid">${D.cond.fuentes.map(x=>{const on=x.id==='sample'||ST.fon[x.id],e=estadoF(x.id);return `<article class="fu${on?'':' apagada'}"><header><h2>${esc(x.nombre)}</h2>${x.se_puede_apagar?`<button class="switch" role="switch" aria-checked="${on}" data-sw="${x.id}" aria-label="Encender o apagar ${esc(x.nombre)}"><span></span></button>`:'<span class="et">Siempre encendida</span>'}</header>
   <p class="estado-f ${e==='ok'?'ok':'off'}">${txtEstado(e)}${x.ultima_consulta&&on?' · consultada '+fecha(x.ultima_consulta):''}</p>${dlFuente(x)}</article>`}).join('')}</div>`}
-const condZonas=()=>D.cond.var[clave()];
-function fCondCab(el){const on=['open_meteo','nasa_power'].filter(f=>ST.fon[f]);el.innerHTML=`<h1>Condición de hoy</h1><p class="et" style="max-width:72ch">Cómo está hoy el terreno en laderas y coberturas vegetales, y qué se espera los próximos días. <b>No cambia el puntaje ni el plan</b>: sirve para avisar y programar visitas.</p>
+const AMZ={inundacion:'Cauce (inundación)',ladera:'Ladera (deslizamiento)',incendio:'Cobertura vegetal (incendio)'};
+const condZonas=()=>D.cond.var[clave()].slice().sort((a,b)=>RANK[b.nivel]-RANK[a.nivel]||a.id_zona.localeCompare(b.id_zona));
+function fCondCab(el){const on=['open_meteo','nasa_power'].filter(f=>ST.fon[f]);el.innerHTML=`<h1>Condición de hoy</h1><p class="et" style="max-width:72ch">Cómo están hoy los cauces, las laderas y las coberturas vegetales, y qué se espera los próximos días. Primero las zonas en alerta. <b>No cambia el puntaje ni el plan</b>: sirve para avisar y programar visitas.</p>
   <p class="cc-f">${on.length?'<span class="et">Datos de</span> '+on.map(f=>chip(f,'consultado '+fecha(FU[f].ultima_consulta))).join(' '):'<span class="pastilla marca-q">Fuentes externas apagadas</span>'} <a href="#fuentes" class="limpiar">Encender o apagar fuentes</a></p>`}
 const fDia=f=>new Date(f+'T12:00').toLocaleDateString('es-CO',{weekday:'short',day:'numeric'});
-function fCondLista(el){el.innerHTML=condZonas().map(z=>`<article class="cz${ST.zona===z.id_zona?' sel':''}" data-zona="${z.id_zona}"><header><div><p class="et">${z.id_zona} · ${z.amenaza==='ladera'?'Ladera (deslizamiento)':'Cobertura vegetal (incendio)'}</p><h2>${esc(z.nombre_zona)}</h2></div>${pC(z.nivel,z.etiqueta)}</header>
+function fCondLista(el){el.innerHTML=condZonas().map(z=>`<article class="cz${ST.zona===z.id_zona?' sel':''}" data-zona="${z.id_zona}"><header><div><p class="et">${z.id_zona} · ${AMZ[z.amenaza]}</p><h2>${esc(z.nombre_zona)}</h2></div>${pC(z.nivel,z.etiqueta)}</header>
   <p>${esc(z.resumen)}</p>${z.aviso?`<p class="aviso">${esc(z.aviso)}</p>`:''}
   ${z.motivos.length?`<ul class="mot">${z.motivos.map(m=>`<li class="${m.cumple?'si':''}"><span class="mk" aria-label="${m.cumple?'se cumple':'no se cumple'}">${m.cumple?'▲':'·'}</span><span>${esc(m.texto)} ${chip(m.fuente,m.fecha_dato?'dato del '+m.fecha_dato.slice(8)+'/'+m.fecha_dato.slice(5,7):'')}</span></li>`).join('')}</ul>`:''}
   ${z.dias.length?`<p class="et" style="margin-top:10px">Próximos días</p><ol class="dias">${z.dias.map(d=>`<li class="d-${d.nivel}" title="${esc(d.texto)}"><span>${fDia(d.fecha)}</span><b>${NIVC[d.nivel]}</b></li>`).join('')}</ol>`:''}</article>`).join('')}
@@ -854,7 +862,17 @@ function fCargar(el){const C=ST.carga,obl=ESPERADOS.filter(e=>e[2]),listos=obl.e
   else{const v=C.vers.find(x=>x.activa);h+=`<div class="publicado"><p class="g2">✓</p><div><h2>Versión ${v.v} publicada</h2><p>El mapa, el plan, los indicadores y Calidad de datos ya usan estos datos. No hizo falta reiniciar el servidor.</p></div></div>
     <p class="acciones"><a class="btn prim" href="#mapa">Ver el mapa</a><button class="btn" data-acc="nueva">Cargar otros archivos</button></p>`+tablaVersiones()}
   el.innerHTML=h}
-const FILL=[['#kpis',fKpis],['#metas',fMetas],['#filtros',fFiltros],['#lista',fLista],['#mapa',fMapa],['#detalle',fDetalle],['#cortina',fCortina],['#tabla-plan',fTablaPlan],['#zona-det',fZonaDet],['#calidad',fCalidad],['#pub-mapa',fPubMapa],['#pub-tabla',fPubTabla],['#vis-lista',fVisLista],['#vis-form',fVisForm],['#vis-mapa',fVisMapa],['#familia',fFamilia],['#fuentes',fFuentes],['#cond-cab',fCondCab],['#cond-lista',fCondLista],['#cond-mapa',fCondMapa],['#esc-entrada',fEscEntrada],['#presupuesto',fPresupuesto],['#cargar',fCargar]];
+
+/* ---------- calendario de lluvias (NASA POWER): cuándo hacer las obras ---------- */
+const COLT={seca:'var(--color-medida-comunicar)',transicion:'#CBD5E1',lluvias:'var(--color-cauce)'};
+const ventana=()=>D.cond.temp.filter(m=>m.tipo==='seca').map(m=>m.nombre);
+function fCalendario(el){if(!ST.fon.nasa_power){el.innerHTML='<h2 class="h">Calendario de lluvias</h2><p class="vacio">No disponible: NASA POWER está apagada. <a href="#fuentes" class="limpiar">Encender</a></p>';return}
+  const T=D.cond.temp,mx=Math.max(...T.map(m=>m.mm_dia)),hoy=new Date(D.cond.gen).getMonth(),pico=T.reduce((a,b)=>b.mm_dia>a.mm_dia?b:a),v=ventana(),ini=T.find(m=>m.tipo==='lluvias');
+  el.innerHTML=`<div class="cal-c"><div><h2 class="h">Calendario de lluvias: ¿cuándo hacer las obras?</h2><p>Ventana para obras: <b>${v[0]}–${v[v.length-1]}</b> (temporada seca). Las canalizaciones y los muros deben terminar antes de <b>${ini.nombre}</b>, cuando empiezan las lluvias. El mes más lluvioso es <b>${pico.nombre}</b> (${pico.mm_dia.toLocaleString('es-CO')} mm por día).</p>
+  <p style="margin-top:8px">${chip('nasa_power','lluvia normal de cada mes desde 1981')}</p></div>
+  <div><ol class="meses">${T.map((m,k)=>`<li title="${m.nombre}: ${m.mm_dia} mm por día · ${m.tipo==='seca'?'seca':m.tipo==='lluvias'?'lluvias':'transición'}"${k===hoy?' class="hoy"':''}><span class="bar" style="height:${Math.max(3,m.mm_dia/mx*84).toFixed(0)}px;background:${COLT[m.tipo]}"></span><b>${m.nombre}</b></li>`).join('')}</ol>
+  <p class="ley-m"><span><i style="background:${COLT.seca}"></i>Seca: ventana para obras</span><span><i style="background:${COLT.transicion}"></i>Transición</span><span><i style="background:${COLT.lluvias}"></i>Lluvias</span><span class="et">▲ mes actual</span></p></div></div>`}
+const FILL=[['#kpis',fKpis],['#metas',fMetas],['#filtros',fFiltros],['#lista',fLista],['#mapa',fMapa],['#detalle',fDetalle],['#cortina',fCortina],['#tabla-plan',fTablaPlan],['#zona-det',fZonaDet],['#calidad',fCalidad],['#pub-mapa',fPubMapa],['#pub-tabla',fPubTabla],['#vis-lista',fVisLista],['#vis-form',fVisForm],['#vis-mapa',fVisMapa],['#familia',fFamilia],['#fuentes',fFuentes],['#cond-cab',fCondCab],['#cond-lista',fCondLista],['#cond-mapa',fCondMapa],['#esc-entrada',fEscEntrada],['#presupuesto',fPresupuesto],['#cargar',fCargar],['#calendario',fCalendario]];
 function fill(){for(const [s,f] of FILL){const e=$(s);if(e)f(e)}if($('#esc-resumen')||$('#esc-mapa'))fEsc();ponerZoom()}
 function fNav(){const rol=ROL_DE[ST.tab],R=ROLES[rol],g=GRUPO_DE[ST.tab],uno=R.grupos.length===1;ULTIMA[g.nom]=ST.tab;
   const enlace=([k,t],ico)=>`<a href="#${k}"${ST.tab===k?' aria-current="page"':''}>${ico?(ICO[ico]||''):''}<span>${t}</span></a>`;
@@ -937,7 +955,7 @@ CSS_ROL = """
 
 L01 = {
     "mapa": '<div class="a-mapa"><aside class="col"><section id="kpis" class="kpis"></section><section class="card"><h2 class="h">Filtros</h2><div id="filtros" class="filtros"></div></section><section class="card lista"><h2 class="h">Priorización</h2><div id="lista" class="scroll"></div></section></aside><section class="card mapa" id="mapa"></section><aside class="card scroll" id="detalle" aria-live="polite"></aside></div>',
-    "plan": '<div class="a-plan"><section class="card" id="presupuesto"></section><section id="metas" class="metas"></section><div class="a-plan-g"><section class="card" style="padding:0"><div id="cortina" class="h100"></div></section><aside class="card scroll" id="zona-det"></aside></div><section class="card"><h2 class="h">Orden de intervención · primero las zonas con más inmuebles críticos; en empate, más personas vulnerables</h2><div id="tabla-plan"></div></section></div>',
+    "plan": '<div class="a-plan"><section class="card" id="presupuesto"></section><section id="metas" class="metas"></section><div class="a-plan-g"><section class="card" style="padding:0"><div id="cortina" class="h100"></div></section><aside class="card scroll" id="zona-det"></aside></div><section class="card" id="calendario"></section><section class="card"><h2 class="h">Orden de intervención · primero las zonas con más inmuebles críticos; en empate, más personas vulnerables</h2><div id="tabla-plan"></div></section></div>',
     "condicion": '<div class="a-cond"><section class="card" id="cond-cab"></section><div class="a-cond-g"><section class="card mapa" id="cond-mapa"></section><section class="scroll cz-lista" id="cond-lista"></section></div></div>',
     "escenarios": '<div class="a-esc"><aside class="card scroll" id="esc-entrada"></aside><div class="a-esc-c"><section class="card" id="esc-resumen"></section><section class="card mapa" id="esc-mapa"></section></div><section class="card scroll" id="esc-tabla"></section></div>',
     "fuentes": '<div class="pag scroll"><h1>Fuentes de datos</h1><div id="fuentes"></div></div>',
