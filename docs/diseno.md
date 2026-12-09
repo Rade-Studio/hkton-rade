@@ -50,7 +50,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    A[Entra como funcionario] --> B[Mapa: 88 críticos, 711 personas<br/>niños, mayores, discapacidad]
+    A[Entra como funcionario] --> B[Mapa: 115 críticos, 672 personas<br/>niños, mayores, discapacidad]
     B --> C[Filtra por zona o tipo de amenaza]
     C --> D[Abre un inmueble crítico:<br/>¿qué subió su puntaje?]
     D --> E[Plan por zona:<br/>orden, medida, regla, costo]

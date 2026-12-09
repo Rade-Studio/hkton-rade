@@ -111,6 +111,8 @@ export interface Meta {
     despues: Conteo;
     costo: number;
     medidas: Record<Medida, number>;
+    /** Críticos que quedarían si las obras solo lograran el ΔA más bajo del rango (sensibilidad). */
+    banda: { delta_minimo: number; crit: number };
 }
 
 export interface ReglaCalidad {

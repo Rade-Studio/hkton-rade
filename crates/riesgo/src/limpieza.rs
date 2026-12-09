@@ -61,9 +61,8 @@ pub fn limpiar(mut datos: Datos) -> (Datos, Calidad) {
         quitar_duplicados(&mut datos.inmuebles),
         corregir_coordenadas(&mut datos),
         normalizar_barrios(&mut datos.inmuebles),
-        imputar_material(&mut datos.inmuebles),
-        imputar_estado(&mut datos.inmuebles),
     ];
+    reglas.extend(imputar_vulnerabilidad_fisica(&mut datos.inmuebles));
     reglas.extend(marcar_construcciones_nuevas(&mut datos.inmuebles));
     reglas.push(verificar_amenaza_geometrica(&mut datos));
     reglas.push(marcar_multiamenaza(&mut datos));
@@ -206,81 +205,113 @@ fn es_mayusculas(s: &str) -> bool {
     s.chars().any(char::is_alphabetic) && s.chars().all(|c| !c.is_lowercase())
 }
 
-/// Moda determinista: mayor frecuencia y, en empate, el valor alfabéticamente menor.
-fn moda<'a>(valores: impl Iterator<Item = &'a str>) -> Option<String> {
+/// Vulnerabilidad de cada categoría (misma escala que el modelo): desempata la moda a favor de la más vulnerable.
+fn vulnerabilidad_material(m: &str) -> f64 {
+    crate::modelo::valor_material(m)
+}
+
+fn vulnerabilidad_estado(e: &str) -> f64 {
+    crate::modelo::valor_estado(e)
+}
+
+/// Moda determinista: mayor frecuencia y, en empate, la categoría más vulnerable (criterio conservador).
+/// Devuelve también si hubo empate.
+fn moda<'a>(
+    valores: impl Iterator<Item = &'a str>,
+    vulnerabilidad: fn(&str) -> f64,
+) -> Option<(String, bool)> {
     let mut conteo: BTreeMap<&str, usize> = BTreeMap::new();
     for v in valores {
         *conteo.entry(v).or_default() += 1;
     }
-    conteo
+    let maximo = *conteo.values().max()?;
+    let empatadas: Vec<&str> = conteo
         .into_iter()
-        .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.0.cmp(a.0)))
-        .map(|(v, _)| v.to_string())
+        .filter(|&(_, n)| n == maximo)
+        .map(|(v, _)| v)
+        .collect();
+    let elegida = empatadas
+        .iter()
+        .copied()
+        .max_by(|a, b| vulnerabilidad(a).total_cmp(&vulnerabilidad(b)).then_with(|| b.cmp(a)))?;
+    Some((elegida.to_string(), empatadas.len() > 1))
 }
 
-fn imputar_material(inmuebles: &mut [Inmueble]) -> ReglaCalidad {
-    let mut grupos: HashMap<(String, String), Vec<String>> = HashMap::new();
-    for i in inmuebles.iter() {
-        if let Some(m) = &i.material_predominante {
-            grupos
-                .entry((i.id_zona.clone(), i.tipo_ocupacion.clone()))
-                .or_default()
-                .push(m.clone());
+type Campo = fn(&mut Inmueble) -> &mut Option<String>;
+
+/// Imputa un campo con la moda de los inmuebles de la misma zona y tipo de ocupación
+/// (respaldo: la misma zona). Las modas se calculan con los datos originales, antes de imputar.
+/// Devuelve los ids imputados y los que se resolvieron por desempate.
+fn imputar(
+    inmuebles: &mut [Inmueble],
+    campo: Campo,
+    vulnerabilidad: fn(&str) -> f64,
+) -> (Vec<String>, Vec<String>) {
+    let mut por_grupo: BTreeMap<(String, String), Vec<String>> = BTreeMap::new();
+    let mut por_zona: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for i in inmuebles.iter_mut() {
+        let (zona, ocupacion) = (i.id_zona.clone(), i.tipo_ocupacion.clone());
+        if let Some(v) = campo(i).clone() {
+            por_grupo.entry((zona.clone(), ocupacion)).or_default().push(v.clone());
+            por_zona.entry(zona).or_default().push(v);
         }
     }
-    let mut ids = Vec::new();
-    for i in inmuebles
-        .iter_mut()
-        .filter(|i| i.material_predominante.is_none())
-    {
-        let clave = (i.id_zona.clone(), i.tipo_ocupacion.clone());
-        i.material_predominante = grupos
-            .get(&clave)
-            .and_then(|v| moda(v.iter().map(String::as_str)));
+    let (mut ids, mut empates) = (Vec::new(), Vec::new());
+    for i in inmuebles.iter_mut() {
+        if campo(i).is_some() {
+            continue;
+        }
+        let grupo = por_grupo
+            .get(&(i.id_zona.clone(), i.tipo_ocupacion.clone()))
+            .or_else(|| por_zona.get(&i.id_zona));
+        if let Some((valor, empate)) =
+            grupo.and_then(|v| moda(v.iter().map(String::as_str), vulnerabilidad))
+        {
+            *campo(i) = Some(valor);
+            if empate {
+                empates.push(i.id_inmueble.clone());
+            }
+        }
         i.marcar("dato_imputado");
         i.marcar("requiere_visita");
         ids.push(i.id_inmueble.clone());
     }
-    regla(
-        "material_vacio",
-        "material_predominante sin dato.",
-        "Se imputa la moda de inmuebles de la misma zona y tipo de ocupación, y se marca para visita técnica.",
-        ids,
-    )
+    (ids, empates)
 }
 
-fn imputar_estado(inmuebles: &mut [Inmueble]) -> ReglaCalidad {
-    let mut grupos: HashMap<(String, String), Vec<String>> = HashMap::new();
-    for i in inmuebles.iter() {
-        if let (Some(m), Some(e)) = (&i.material_predominante, &i.estado_estructural) {
-            grupos
-                .entry((m.clone(), i.tipo_ocupacion.clone()))
-                .or_default()
-                .push(e.clone());
-        }
-    }
-    let mut ids = Vec::new();
-    for i in inmuebles
-        .iter_mut()
-        .filter(|i| i.estado_estructural.is_none())
-    {
-        let clave = (
-            i.material_predominante.clone().unwrap_or_default(),
-            i.tipo_ocupacion.clone(),
-        );
-        i.estado_estructural = grupos
-            .get(&clave)
-            .and_then(|v| moda(v.iter().map(String::as_str)));
-        i.marcar("dato_imputado");
-        i.marcar("requiere_visita");
-        ids.push(i.id_inmueble.clone());
-    }
-    regla(
-        "estado_estructural_vacio",
-        "estado_estructural sin dato.",
-        "Se imputa la moda de inmuebles del mismo material y tipo de ocupación, y se marca para visita técnica.",
-        ids,
-    )
+/// Imputa material y estado estructural; la tercera regla registra los empates resueltos.
+fn imputar_vulnerabilidad_fisica(inmuebles: &mut [Inmueble]) -> [ReglaCalidad; 3] {
+    let (material, mut empates) = imputar(
+        inmuebles,
+        |i| &mut i.material_predominante,
+        vulnerabilidad_material,
+    );
+    let (estado, empates_estado) = imputar(
+        inmuebles,
+        |i| &mut i.estado_estructural,
+        vulnerabilidad_estado,
+    );
+    empates.extend(empates_estado);
+    [
+        regla(
+            "material_vacio",
+            "material_predominante sin dato.",
+            "Se imputa la moda de inmuebles de la misma zona y tipo de ocupación, y se marca para visita técnica.",
+            material,
+        ),
+        regla(
+            "estado_estructural_vacio",
+            "estado_estructural sin dato.",
+            "Se imputa la moda de inmuebles de la misma zona y tipo de ocupación, y se marca para visita técnica.",
+            estado,
+        ),
+        regla(
+            "imputacion_con_empate",
+            "Imputaciones donde dos categorías empataron en frecuencia.",
+            "Se elige la categoría más vulnerable (criterio conservador) y queda registrada.",
+            empates,
+        ),
+    ]
 }
 
 fn marcar_construcciones_nuevas(inmuebles: &mut [Inmueble]) -> [ReglaCalidad; 2] {

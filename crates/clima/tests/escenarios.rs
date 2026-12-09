@@ -43,7 +43,7 @@ fn expuestos_cuadran_con_el_modelo() {
     let e = b.expuestos.values();
     assert_eq!(e.clone().map(|z| z.inmuebles).sum::<usize>(), 910);
     assert_eq!(e.clone().map(|z| z.personas).sum::<u32>(), 4560);
-    assert_eq!(e.clone().map(|z| z.criticos).sum::<usize>(), 88);
+    assert_eq!(e.clone().map(|z| z.criticos).sum::<usize>(), 115);
     assert_eq!(e.clone().map(|z| z.hogares).sum::<usize>(), 1220);
     assert_eq!(e.map(|z| z.hogares_con_consentimiento).sum::<usize>(), 992);
     assert_eq!(

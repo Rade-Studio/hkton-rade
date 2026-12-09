@@ -64,7 +64,7 @@ Después Condición de hoy y Escenarios. Si no alcanza, el lienzo sirve como res
 |---|---|---|---|
 | 0:00 | Calidad de datos | Mostrar las tarjetas | «Corregimos los 5 errores anunciados y encontramos 7 viviendas cuya amenaza no coincide con su polígono, que nadie había anunciado» |
 | 0:40 | Mapa | Clic en la vivienda #1 | «83,7 puntos, crítico. Cada número se explica: 8 personas, amenaza alta, a 61 m del cauce, mal estado estructural» |
-| 1:30 | Plan por zona | Arrastrar la cortina | «Hoy hay 88 viviendas críticas y 711 personas. Con el plan quedan 2. Primero las zonas con más críticos: ZI-05 y ZI-01» |
+| 1:30 | Plan por zona | Arrastrar la cortina | «Hoy hay 115 viviendas críticas y 672 personas. Con el plan quedan 0 (13 si las obras rinden menos de lo previsto). Primero las zonas con más críticos: ZI-04 y ZI-07» |
 | 2:10 | Plan por zona | Mover el presupuesto | «Con lo que la alcaldía tenga, esto es lo que se logra: cuántos críticos y cuántos niños salen de riesgo» |
 | 2:50 | Escenarios, entrada Estaciones propias | Ir al 20 de septiembre, 13:00 | «Con la lluvia de nuestras estaciones, ZI-06 y ZI-07 pasan su umbral: alerta y mensaje a 118 hogares que aceptaron recibirlo» |
 | 3:10 | Escenarios, entrada Pronóstico 72 h | Pulsar ▶ | «Y esto es lo que viene: hora a hora, qué zonas pasarían a Atención o Alerta en los próximos 3 días» |

@@ -15,7 +15,7 @@
 //! Las claves JSON son las del lienzo (`DATA.plan`, `DATA.meta`), que es el contrato con el frontend.
 
 use crate::datos::Datos;
-use crate::modelo::{Pesos, Resultado, Tipo};
+use crate::modelo::{self, Pesos, Resultado, Tipo, Variables};
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -118,6 +118,25 @@ pub struct Meta {
     pub costo: f64,
     /// Inmuebles por medida.
     pub medidas: BTreeMap<String, usize>,
+    /// Sensibilidad de la meta al ΔA de las obras (sección 4.4 del plan).
+    pub banda: Banda,
+}
+
+/// Críticos que quedarían con el plan si las obras solo lograran el ΔA más bajo del rango.
+#[derive(Debug, Clone, Serialize)]
+pub struct Banda {
+    pub delta_minimo: f64,
+    pub crit: usize,
+}
+
+/// Nivel con el plan si las obras solo lograran `delta_minimo` (las demás medidas no cambian).
+fn nivel_con_delta_minimo<'a>(r: &'a Resultado, pesos: &Pesos) -> &'a str {
+    if medida_de(r) != "obra" {
+        return nivel_plan(r);
+    }
+    let mut v: Variables = pesos.intervenir(&r.variables, Intervencion::Obra);
+    v.reduccion_amenaza = pesos.delta_minimo;
+    pesos.nivel(modelo::redondear(pesos.puntaje(&v)))
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -314,57 +333,82 @@ fn cantidad(x: f64, unidad: &str) -> String {
 
 // ------------------------------------------------------------------ medida por inmueble
 
+/// Intervención del simulador: modifica atributos del inmueble y se recalcula el modelo completo.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Intervencion {
+    /// Obra de mitigación del tipo de amenaza: ΔA de la obra y, en ladera, muro de contención.
+    Obra,
+    /// Solo una reducción de amenaza ΔA (análisis de sensibilidad).
+    ReduccionAmenaza(f64),
+    /// Estado estructural Bueno y material Bloque/concreto.
+    Mejoramiento,
+    /// Obra y mejoramiento juntos.
+    ObraYMejoramiento,
+    /// La familia sale del sitio: exposición 0.
+    Reubicacion,
+}
+
+impl Pesos {
+    /// ΔA de la obra de mitigación de cada tipo de amenaza.
+    pub fn delta_obra(&self, tipo: Tipo) -> f64 {
+        match tipo {
+            Tipo::Inundacion => self.delta_canalizacion,
+            Tipo::Deslizamiento => self.delta_muro,
+            Tipo::Incendio => self.delta_cortafuego,
+        }
+    }
+
+    /// Variables del inmueble después de una intervención.
+    pub fn intervenir(&self, v: &Variables, intervencion: Intervencion) -> Variables {
+        let mut x = v.clone();
+        let obra = |x: &mut Variables| {
+            x.reduccion_amenaza = self.delta_obra(x.tipo);
+            if x.tipo == Tipo::Deslizamiento {
+                x.tiene_muro = true;
+            }
+        };
+        let mejorar = |x: &mut Variables| {
+            x.estado = "Bueno".into();
+            x.material = "Bloque/concreto".into();
+        };
+        match intervencion {
+            Intervencion::Obra => obra(&mut x),
+            Intervencion::ReduccionAmenaza(delta) => x.reduccion_amenaza = delta,
+            Intervencion::Mejoramiento => mejorar(&mut x),
+            Intervencion::ObraYMejoramiento => {
+                obra(&mut x);
+                mejorar(&mut x);
+            }
+            Intervencion::Reubicacion => x.expuesto = false,
+        }
+        x
+    }
+}
+
 /// Decide la medida de un inmueble y devuelve su puntaje con el plan (sin redondear).
 fn medida(r: &Resultado, sin_visita: bool, pesos: &Pesos) -> (&'static str, f64) {
     let v = &r.variables;
-    let c = &r.componentes;
-    let (a, vf, vs) = (c.amenaza, c.vulnerabilidad_fisica, c.vulnerabilidad_social);
-    let it = pesos.intensidad(v);
-    let nv = pesos.nivel_amenaza(&r.nivel_amenaza);
-    let hist = (a - pesos.a_nivel * nv - pesos.a_intensidad * it) / pesos.a_historial;
-    let aporte = |var: &str| {
-        r.aportes
-            .iter()
-            .find(|x| x.variable == var)
-            .map_or(0.0, |x| x.puntos)
-    };
+    let c = pesos.componentes(v);
+    let vulnerabilidad = pesos.w_fisica * c.vulnerabilidad_fisica + pesos.w_social * c.vulnerabilidad_social;
     let critico_o_alto = r.nivel == "critico" || r.nivel == "alto";
+    let con = |i: Intervencion| pesos.puntaje(&pesos.intervenir(v, i));
     if r.nivel == "critico"
         && r.nivel_amenaza == "alta"
-        && it >= 0.85
-        && vf >= 0.6
+        && pesos.fisico(v) >= 0.85
+        && c.vulnerabilidad_fisica >= 0.6
         && r.personas > 0
     {
-        ("reubicar", 0.0)
-    } else if critico_o_alto && a >= pesos.w_fisica * vf + pesos.w_social * vs {
-        let nv2 = if r.nivel_amenaza == "alta" && v.tipo != Tipo::Incendio {
-            pesos.nivel_media
-        } else {
-            nv
-        };
-        let mut con_obra = v.clone();
-        let it2 = match v.tipo {
-            Tipo::Inundacion => it * 0.5,
-            Tipo::Deslizamiento => {
-                con_obra.tiene_muro = true;
-                pesos.intensidad(&con_obra)
-            }
-            Tipo::Incendio => {
-                con_obra.medida_sitio = v.medida_sitio.map(|x| x + 100.0);
-                pesos.intensidad(&con_obra)
-            }
-        };
-        let a2 = pesos.a_nivel * nv2 + pesos.a_intensidad * it2 + pesos.a_historial * hist;
-        ("obra", r.puntaje * a2 / a)
+        ("reubicar", con(Intervencion::Reubicacion))
+    } else if critico_o_alto && c.amenaza >= vulnerabilidad {
+        ("obra", con(Intervencion::Obra))
     } else if critico_o_alto {
-        let pp = r.puntaje - aporte("material_predominante") - aporte("estado_estructural");
-        ("mejoramiento", pp.max(0.0))
+        ("mejoramiento", con(Intervencion::Mejoramiento))
     } else if r.calidad.iter().any(|m| m == "construccion_nueva")
         || (r.tipo_ocupacion == "Informal" && sin_visita && r.nivel_amenaza == "alta")
     {
-        ("vigilar", r.puntaje)
+        ("vigilar", pesos.puntaje(v))
     } else {
-        ("comunicar", r.puntaje)
+        ("comunicar", pesos.puntaje(v))
     }
 }
 
@@ -440,7 +484,7 @@ pub fn planear(datos: &Datos, resultados: &mut [Resultado], pesos: &Pesos) -> Pl
         .collect();
     for r in resultados.iter_mut() {
         let (m, pp) = medida(r, sin_visita.contains(r.id.as_str()), pesos);
-        let pp = redondear(pp);
+        let pp = modelo::redondear(pp);
         r.medida = Some(m.to_string());
         r.puntaje_con_plan = Some(pp);
         r.nivel_con_plan = Some(pesos.nivel(pp).to_string());
@@ -499,7 +543,12 @@ pub fn planear(datos: &Datos, resultados: &mut [Resultado], pesos: &Pesos) -> Pl
                 .max_by_key(|m| personas_med(m))
                 .unwrap_or("comunicar");
             let obra = (mez.get("obra") > 0).then(|| obra_zona(datos, zid, &tipo, &costos));
-            let costo = mez.reubicar as f64 * costos.reubicar
+            let unidades = |rs: &mut dyn Iterator<Item = &&Resultado>| -> f64 {
+                rs.map(|r| if pesos.reubicacion_por_hogar { f64::from(r.hogares) } else { 1.0 })
+                    .sum()
+            };
+            let reubicados = unidades(&mut xs.iter().filter(|r| medida_de(r) == "reubicar"));
+            let costo = reubicados * costos.reubicar
                 + mez.mejoramiento as f64 * costos.mejorar
                 + mez.vigilar as f64 * costos.visita
                 + obra.as_ref().map_or(0.0, |o| o.costo);
@@ -526,7 +575,7 @@ pub fn planear(datos: &Datos, resultados: &mut [Resultado], pesos: &Pesos) -> Pl
                 obra,
                 costo: redondear(costo),
                 criticos_altos: ca_al.len(),
-                costo_reubicar_todos: redondear(ca_al.len() as f64 * costos.reubicar),
+                costo_reubicar_todos: redondear(unidades(&mut ca_al.iter()) * costos.reubicar),
                 criticos_antes: crit_a.len(),
                 criticos_despues: crit_d.len(),
                 personas_criticas_antes: crit_a.iter().map(|r| r.personas).sum(),
@@ -556,11 +605,19 @@ pub fn planear(datos: &Datos, resultados: &mut [Resultado], pesos: &Pesos) -> Pl
     for r in resultados {
         *medidas.entry(medida_de(r).to_string()).or_insert(0) += 1;
     }
+    let banda = Banda {
+        delta_minimo: pesos.delta_minimo,
+        crit: resultados
+            .iter()
+            .filter(|r| nivel_con_delta_minimo(r, pesos) == "critico")
+            .count(),
+    };
     let meta = Meta {
         antes: totales(resultados.iter().map(|r| (r, r.nivel.as_str()))),
         despues: totales(resultados.iter().map(|r| (r, nivel_plan(r)))),
         costo: redondear(filas.iter().map(|f| f.costo).sum()),
         medidas,
+        banda,
     };
     Plan { zonas: filas, meta }
 }

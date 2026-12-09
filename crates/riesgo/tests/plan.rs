@@ -50,10 +50,11 @@ fn igual(a: &Value, b: &Value, ruta: &str) {
 }
 
 #[test]
-fn la_meta_baja_de_88_a_2_criticos() {
+fn la_meta_baja_de_115_a_0_criticos_con_banda_de_13() {
     let (plan, _) = plan_del_sample();
-    assert_eq!(plan.meta.antes.crit, 88);
-    assert_eq!(plan.meta.despues.crit, 2);
+    assert_eq!(plan.meta.antes.crit, 115);
+    assert_eq!(plan.meta.despues.crit, 0);
+    assert_eq!((plan.meta.banda.delta_minimo, plan.meta.banda.crit), (0.15, 13));
     let json = serde_json::to_value(&plan).unwrap();
     igual(&json["meta"], &esperado()["meta"], "meta");
 }
@@ -62,7 +63,7 @@ fn la_meta_baja_de_88_a_2_criticos() {
 fn el_plan_por_zona_es_igual_al_del_lienzo() {
     let (plan, _) = plan_del_sample();
     let orden: Vec<&str> = plan.zonas.iter().map(|z| z.zona.as_str()).collect();
-    assert_eq!(&orden[..2], ["ZI-05", "ZI-01"]);
+    assert_eq!(&orden[..3], ["ZI-04", "ZI-07", "ZI-01"]);
     let json = serde_json::to_value(&plan).unwrap();
     igual(&json["plan"], &esperado()["plan"], "plan");
 }
@@ -88,25 +89,25 @@ fn cada_inmueble_tiene_la_medida_del_lienzo() {
 }
 
 #[test]
-fn con_5000_millones_los_criticos_bajan_de_88_a_74() {
+fn con_5000_millones_los_criticos_bajan_de_115_a_92() {
     let (plan, resultados) = plan_del_sample();
     let e = presupuesto(&plan, &resultados, 5000.0);
-    assert_eq!(e.zonas, ["ZD-01", "ZF-01", "ZF-02"]);
-    assert!((e.gasto - 3647.5).abs() < 1e-6);
-    assert_eq!(e.meta.crit, 74);
+    assert_eq!(e.zonas, ["ZD-01", "ZD-04", "ZF-01", "ZF-02"]);
+    assert!((e.gasto - 4912.8).abs() < 1e-6);
+    assert_eq!(e.meta.crit, 92);
     assert_eq!(
         (e.bajan, e.crit, e.per, e.m5, e.ma, e.di),
-        (37, 14, 113, 26, 12, 3)
+        (93, 23, 142, 25, 14, 3)
     );
 }
 
 #[test]
-fn sin_dinero_no_se_interviene_ninguna_zona_y_con_todo_quedan_2() {
+fn sin_dinero_no_se_interviene_ninguna_zona_y_con_todo_quedan_0() {
     let (plan, resultados) = plan_del_sample();
     let nada = presupuesto(&plan, &resultados, 0.0);
     assert!(nada.zonas.is_empty());
-    assert_eq!((nada.meta.crit, nada.crit, nada.bajan), (88, 0, 0));
+    assert_eq!((nada.meta.crit, nada.crit, nada.bajan), (115, 0, 0));
     let todo = presupuesto(&plan, &resultados, plan.meta.costo);
     assert_eq!(todo.zonas.len(), plan.zonas.len());
-    assert_eq!(todo.meta.crit, 2);
+    assert_eq!(todo.meta.crit, 0);
 }

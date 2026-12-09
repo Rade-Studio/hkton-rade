@@ -8,32 +8,32 @@
   },
   "por_nivel": {
     "alto": {
-      "inmuebles": 244,
-      "personas": 1433,
-      "menores_5": 299,
-      "adultos_mayores": 138,
-      "discapacidad": 25
+      "inmuebles": 391,
+      "personas": 2022,
+      "menores_5": 390,
+      "adultos_mayores": 196,
+      "discapacidad": 42
     },
     "bajo": {
-      "inmuebles": 266,
-      "personas": 897,
-      "menores_5": 148,
-      "adultos_mayores": 65,
-      "discapacidad": 15
+      "inmuebles": 85,
+      "personas": 278,
+      "menores_5": 50,
+      "adultos_mayores": 28,
+      "discapacidad": 3
     },
     "critico": {
-      "inmuebles": 88,
-      "personas": 711,
-      "menores_5": 138,
-      "adultos_mayores": 85,
-      "discapacidad": 17
+      "inmuebles": 115,
+      "personas": 672,
+      "menores_5": 136,
+      "adultos_mayores": 75,
+      "discapacidad": 18
     },
     "medio": {
-      "inmuebles": 312,
-      "personas": 1519,
-      "menores_5": 280,
-      "adultos_mayores": 143,
-      "discapacidad": 28
+      "inmuebles": 319,
+      "personas": 1588,
+      "menores_5": 289,
+      "adultos_mayores": 132,
+      "discapacidad": 22
     }
   },
   "por_zona": [
@@ -51,36 +51,36 @@
       },
       "por_nivel": {
         "alto": {
-          "inmuebles": 14,
-          "personas": 80,
-          "menores_5": 8,
-          "adultos_mayores": 12,
-          "discapacidad": 0
+          "inmuebles": 24,
+          "personas": 116,
+          "menores_5": 18,
+          "adultos_mayores": 18,
+          "discapacidad": 3
         },
         "bajo": {
-          "inmuebles": 16,
-          "personas": 47,
-          "menores_5": 7,
-          "adultos_mayores": 6,
+          "inmuebles": 8,
+          "personas": 27,
+          "menores_5": 5,
+          "adultos_mayores": 5,
           "discapacidad": 0
         },
         "critico": {
           "inmuebles": 12,
-          "personas": 104,
-          "menores_5": 22,
-          "adultos_mayores": 12,
+          "personas": 91,
+          "menores_5": 15,
+          "adultos_mayores": 11,
           "discapacidad": 3
         },
         "medio": {
-          "inmuebles": 28,
-          "personas": 129,
-          "menores_5": 24,
-          "adultos_mayores": 17,
-          "discapacidad": 4
+          "inmuebles": 26,
+          "personas": 126,
+          "menores_5": 23,
+          "adultos_mayores": 13,
+          "discapacidad": 1
         }
       },
-      "puntaje_medio": 29.4,
-      "puntaje_max": 76.4
+      "puntaje_medio": 54.7,
+      "puntaje_max": 76.13
     },
     {
       "id_zona": "ZD-02",
@@ -96,18 +96,18 @@
       },
       "por_nivel": {
         "alto": {
-          "inmuebles": 12,
-          "personas": 66,
-          "menores_5": 10,
-          "adultos_mayores": 7,
+          "inmuebles": 27,
+          "personas": 108,
+          "menores_5": 21,
+          "adultos_mayores": 9,
           "discapacidad": 1
         },
         "bajo": {
-          "inmuebles": 27,
-          "personas": 85,
-          "menores_5": 15,
-          "adultos_mayores": 5,
-          "discapacidad": 1
+          "inmuebles": 10,
+          "personas": 32,
+          "menores_5": 7,
+          "adultos_mayores": 3,
+          "discapacidad": 0
         },
         "critico": {
           "inmuebles": 4,
@@ -117,15 +117,15 @@
           "discapacidad": 0
         },
         "medio": {
-          "inmuebles": 32,
-          "personas": 168,
-          "menores_5": 37,
+          "inmuebles": 34,
+          "personas": 179,
+          "menores_5": 34,
           "adultos_mayores": 13,
-          "discapacidad": 4
+          "discapacidad": 5
         }
       },
-      "puntaje_medio": 22.6,
-      "puntaje_max": 60.2
+      "puntaje_medio": 52.5,
+      "puntaje_max": 80.75
     },
     {
       "id_zona": "ZD-03",
@@ -141,36 +141,36 @@
       },
       "por_nivel": {
         "alto": {
-          "inmuebles": 18,
-          "personas": 119,
-          "menores_5": 24,
-          "adultos_mayores": 9,
-          "discapacidad": 3
+          "inmuebles": 31,
+          "personas": 165,
+          "menores_5": 26,
+          "adultos_mayores": 19,
+          "discapacidad": 7
         },
         "bajo": {
-          "inmuebles": 25,
-          "personas": 76,
-          "menores_5": 5,
-          "adultos_mayores": 4,
-          "discapacidad": 1
+          "inmuebles": 8,
+          "personas": 24,
+          "menores_5": 0,
+          "adultos_mayores": 3,
+          "discapacidad": 0
         },
         "critico": {
-          "inmuebles": 6,
-          "personas": 35,
-          "menores_5": 9,
-          "adultos_mayores": 6,
+          "inmuebles": 5,
+          "personas": 22,
+          "menores_5": 10,
+          "adultos_mayores": 3,
           "discapacidad": 1
         },
         "medio": {
-          "inmuebles": 31,
-          "personas": 139,
-          "menores_5": 22,
-          "adultos_mayores": 17,
-          "discapacidad": 5
+          "inmuebles": 36,
+          "personas": 158,
+          "menores_5": 24,
+          "adultos_mayores": 11,
+          "discapacidad": 2
         }
       },
-      "puntaje_medio": 24.9,
-      "puntaje_max": 63.5
+      "puntaje_medio": 54.6,
+      "puntaje_max": 81.4
     },
     {
       "id_zona": "ZD-04",
@@ -186,36 +186,36 @@
       },
       "por_nivel": {
         "alto": {
-          "inmuebles": 19,
-          "personas": 124,
-          "menores_5": 35,
-          "adultos_mayores": 10,
+          "inmuebles": 30,
+          "personas": 164,
+          "menores_5": 40,
+          "adultos_mayores": 12,
           "discapacidad": 3
         },
         "bajo": {
-          "inmuebles": 19,
-          "personas": 66,
-          "menores_5": 9,
-          "adultos_mayores": 4,
-          "discapacidad": 1
+          "inmuebles": 7,
+          "personas": 14,
+          "menores_5": 2,
+          "adultos_mayores": 0,
+          "discapacidad": 0
         },
         "critico": {
-          "inmuebles": 4,
-          "personas": 31,
-          "menores_5": 5,
-          "adultos_mayores": 4,
+          "inmuebles": 8,
+          "personas": 33,
+          "menores_5": 8,
+          "adultos_mayores": 2,
           "discapacidad": 0
         },
         "medio": {
-          "inmuebles": 28,
-          "personas": 149,
-          "menores_5": 31,
-          "adultos_mayores": 6,
-          "discapacidad": 3
+          "inmuebles": 25,
+          "personas": 159,
+          "menores_5": 30,
+          "adultos_mayores": 10,
+          "discapacidad": 4
         }
       },
-      "puntaje_medio": 25.2,
-      "puntaje_max": 67.5
+      "puntaje_medio": 54.3,
+      "puntaje_max": 75.0
     },
     {
       "id_zona": "ZD-05",
@@ -231,36 +231,36 @@
       },
       "por_nivel": {
         "alto": {
-          "inmuebles": 9,
-          "personas": 37,
+          "inmuebles": 18,
+          "personas": 65,
           "menores_5": 10,
           "adultos_mayores": 4,
-          "discapacidad": 2
+          "discapacidad": 3
         },
         "bajo": {
-          "inmuebles": 19,
-          "personas": 73,
-          "menores_5": 14,
-          "adultos_mayores": 7,
-          "discapacidad": 2
+          "inmuebles": 7,
+          "personas": 38,
+          "menores_5": 7,
+          "adultos_mayores": 4,
+          "discapacidad": 0
         },
         "critico": {
-          "inmuebles": 1,
-          "personas": 10,
-          "menores_5": 0,
+          "inmuebles": 3,
+          "personas": 16,
+          "menores_5": 2,
           "adultos_mayores": 2,
           "discapacidad": 0
         },
         "medio": {
-          "inmuebles": 16,
-          "personas": 71,
-          "menores_5": 10,
-          "adultos_mayores": 3,
-          "discapacidad": 1
+          "inmuebles": 17,
+          "personas": 72,
+          "menores_5": 15,
+          "adultos_mayores": 6,
+          "discapacidad": 2
         }
       },
-      "puntaje_medio": 22.4,
-      "puntaje_max": 65.2
+      "puntaje_medio": 54.3,
+      "puntaje_max": 78.62
     },
     {
       "id_zona": "ZF-01",
@@ -276,36 +276,36 @@
       },
       "por_nivel": {
         "alto": {
-          "inmuebles": 7,
-          "personas": 44,
-          "menores_5": 8,
-          "adultos_mayores": 6,
+          "inmuebles": 16,
+          "personas": 81,
+          "menores_5": 17,
+          "adultos_mayores": 9,
           "discapacidad": 1
         },
         "bajo": {
-          "inmuebles": 23,
-          "personas": 83,
-          "menores_5": 6,
-          "adultos_mayores": 5,
-          "discapacidad": 0
-        },
-        "critico": {
-          "inmuebles": 3,
-          "personas": 23,
-          "menores_5": 6,
+          "inmuebles": 7,
+          "personas": 20,
+          "menores_5": 1,
           "adultos_mayores": 2,
           "discapacidad": 0
         },
+        "critico": {
+          "inmuebles": 2,
+          "personas": 14,
+          "menores_5": 2,
+          "adultos_mayores": 1,
+          "discapacidad": 0
+        },
         "medio": {
-          "inmuebles": 17,
-          "personas": 81,
+          "inmuebles": 25,
+          "personas": 116,
           "menores_5": 13,
-          "adultos_mayores": 7,
+          "adultos_mayores": 8,
           "discapacidad": 0
         }
       },
-      "puntaje_medio": 21.2,
-      "puntaje_max": 54.0
+      "puntaje_medio": 51.6,
+      "puntaje_max": 76.69
     },
     {
       "id_zona": "ZF-02",
@@ -321,36 +321,36 @@
       },
       "por_nivel": {
         "alto": {
-          "inmuebles": 8,
-          "personas": 56,
-          "menores_5": 15,
+          "inmuebles": 9,
+          "personas": 47,
+          "menores_5": 13,
           "adultos_mayores": 3,
-          "discapacidad": 1
+          "discapacidad": 3
         },
         "bajo": {
-          "inmuebles": 15,
-          "personas": 49,
-          "menores_5": 15,
-          "adultos_mayores": 3,
-          "discapacidad": 2
+          "inmuebles": 12,
+          "personas": 57,
+          "menores_5": 11,
+          "adultos_mayores": 6,
+          "discapacidad": 3
         },
         "critico": {
           "inmuebles": 1,
-          "personas": 5,
-          "menores_5": 1,
-          "adultos_mayores": 1,
-          "discapacidad": 1
+          "personas": 4,
+          "menores_5": 0,
+          "adultos_mayores": 0,
+          "discapacidad": 0
         },
         "medio": {
-          "inmuebles": 16,
-          "personas": 89,
-          "menores_5": 13,
-          "adultos_mayores": 6,
-          "discapacidad": 3
+          "inmuebles": 18,
+          "personas": 91,
+          "menores_5": 20,
+          "adultos_mayores": 4,
+          "discapacidad": 1
         }
       },
-      "puntaje_medio": 22.3,
-      "puntaje_max": 49.2
+      "puntaje_medio": 48.1,
+      "puntaje_max": 71.29
     },
     {
       "id_zona": "ZI-01",
@@ -366,36 +366,36 @@
       },
       "por_nivel": {
         "alto": {
-          "inmuebles": 30,
-          "personas": 177,
-          "menores_5": 47,
-          "adultos_mayores": 19,
-          "discapacidad": 2
+          "inmuebles": 49,
+          "personas": 269,
+          "menores_5": 52,
+          "adultos_mayores": 29,
+          "discapacidad": 5
         },
         "bajo": {
-          "inmuebles": 24,
-          "personas": 69,
-          "menores_5": 13,
-          "adultos_mayores": 6,
+          "inmuebles": 6,
+          "personas": 12,
+          "menores_5": 2,
+          "adultos_mayores": 1,
           "discapacidad": 0
         },
         "critico": {
-          "inmuebles": 13,
-          "personas": 117,
-          "menores_5": 25,
+          "inmuebles": 17,
+          "personas": 103,
+          "menores_5": 31,
           "adultos_mayores": 10,
-          "discapacidad": 2
+          "discapacidad": 1
         },
         "medio": {
-          "inmuebles": 28,
-          "personas": 134,
+          "inmuebles": 23,
+          "personas": 113,
           "menores_5": 28,
-          "adultos_mayores": 20,
-          "discapacidad": 2
+          "adultos_mayores": 15,
+          "discapacidad": 0
         }
       },
-      "puntaje_medio": 28.8,
-      "puntaje_max": 71.8
+      "puntaje_medio": 59.5,
+      "puntaje_max": 81.96
     },
     {
       "id_zona": "ZI-02",
@@ -411,36 +411,36 @@
       },
       "por_nivel": {
         "alto": {
-          "inmuebles": 12,
-          "personas": 71,
-          "menores_5": 17,
-          "adultos_mayores": 3,
+          "inmuebles": 24,
+          "personas": 115,
+          "menores_5": 23,
+          "adultos_mayores": 8,
           "discapacidad": 3
         },
         "bajo": {
-          "inmuebles": 17,
-          "personas": 61,
-          "menores_5": 12,
-          "adultos_mayores": 7,
+          "inmuebles": 2,
+          "personas": 8,
+          "menores_5": 2,
+          "adultos_mayores": 1,
           "discapacidad": 0
         },
         "critico": {
-          "inmuebles": 5,
-          "personas": 30,
+          "inmuebles": 6,
+          "personas": 32,
           "menores_5": 9,
           "adultos_mayores": 1,
           "discapacidad": 2
         },
         "medio": {
-          "inmuebles": 21,
-          "personas": 92,
-          "menores_5": 12,
-          "adultos_mayores": 9,
+          "inmuebles": 23,
+          "personas": 99,
+          "menores_5": 16,
+          "adultos_mayores": 10,
           "discapacidad": 0
         }
       },
-      "puntaje_medio": 25.6,
-      "puntaje_max": 67.7
+      "puntaje_medio": 57.9,
+      "puntaje_max": 79.15
     },
     {
       "id_zona": "ZI-03",
@@ -456,36 +456,36 @@
       },
       "por_nivel": {
         "alto": {
-          "inmuebles": 17,
-          "personas": 106,
-          "menores_5": 20,
-          "adultos_mayores": 9,
+          "inmuebles": 22,
+          "personas": 133,
+          "menores_5": 21,
+          "adultos_mayores": 16,
           "discapacidad": 0
         },
         "bajo": {
-          "inmuebles": 16,
-          "personas": 54,
-          "menores_5": 8,
-          "adultos_mayores": 4,
-          "discapacidad": 1
+          "inmuebles": 7,
+          "personas": 13,
+          "menores_5": 1,
+          "adultos_mayores": 1,
+          "discapacidad": 0
         },
         "critico": {
-          "inmuebles": 5,
-          "personas": 39,
+          "inmuebles": 4,
+          "personas": 15,
           "menores_5": 6,
-          "adultos_mayores": 5,
+          "adultos_mayores": 0,
           "discapacidad": 0
         },
         "medio": {
-          "inmuebles": 12,
-          "personas": 66,
-          "menores_5": 11,
-          "adultos_mayores": 10,
-          "discapacidad": 0
+          "inmuebles": 17,
+          "personas": 104,
+          "menores_5": 17,
+          "adultos_mayores": 11,
+          "discapacidad": 1
         }
       },
-      "puntaje_medio": 25.7,
-      "puntaje_max": 53.4
+      "puntaje_medio": 53.8,
+      "puntaje_max": 73.81
     },
     {
       "id_zona": "ZI-04",
@@ -501,36 +501,36 @@
       },
       "por_nivel": {
         "alto": {
-          "inmuebles": 26,
-          "personas": 136,
-          "menores_5": 29,
+          "inmuebles": 42,
+          "personas": 199,
+          "menores_5": 38,
+          "adultos_mayores": 14,
+          "discapacidad": 8
+        },
+        "bajo": {
+          "inmuebles": 2,
+          "personas": 14,
+          "menores_5": 5,
+          "adultos_mayores": 2,
+          "discapacidad": 0
+        },
+        "critico": {
+          "inmuebles": 19,
+          "personas": 108,
+          "menores_5": 16,
           "adultos_mayores": 12,
           "discapacidad": 5
         },
-        "bajo": {
-          "inmuebles": 24,
-          "personas": 96,
-          "menores_5": 23,
-          "adultos_mayores": 5,
-          "discapacidad": 5
-        },
-        "critico": {
-          "inmuebles": 9,
-          "personas": 79,
-          "menores_5": 10,
+        "medio": {
+          "inmuebles": 27,
+          "personas": 141,
+          "menores_5": 36,
           "adultos_mayores": 11,
           "discapacidad": 4
-        },
-        "medio": {
-          "inmuebles": 31,
-          "personas": 151,
-          "menores_5": 33,
-          "adultos_mayores": 11,
-          "discapacidad": 3
         }
       },
-      "puntaje_medio": 26.9,
-      "puntaje_max": 59.0
+      "puntaje_medio": 60.1,
+      "puntaje_max": 81.66
     },
     {
       "id_zona": "ZI-05",
@@ -546,36 +546,36 @@
       },
       "por_nivel": {
         "alto": {
-          "inmuebles": 32,
-          "personas": 201,
-          "menores_5": 32,
-          "adultos_mayores": 18,
-          "discapacidad": 1
+          "inmuebles": 49,
+          "personas": 287,
+          "menores_5": 50,
+          "adultos_mayores": 29,
+          "discapacidad": 2
         },
         "bajo": {
-          "inmuebles": 18,
-          "personas": 73,
-          "menores_5": 7,
-          "adultos_mayores": 4,
+          "inmuebles": 4,
+          "personas": 4,
+          "menores_5": 2,
+          "adultos_mayores": 0,
           "discapacidad": 0
         },
         "critico": {
-          "inmuebles": 13,
-          "personas": 106,
-          "menores_5": 24,
-          "adultos_mayores": 12,
+          "inmuebles": 14,
+          "personas": 95,
+          "menores_5": 21,
+          "adultos_mayores": 10,
           "discapacidad": 2
         },
         "medio": {
-          "inmuebles": 22,
-          "personas": 113,
-          "menores_5": 23,
-          "adultos_mayores": 14,
-          "discapacidad": 1
+          "inmuebles": 18,
+          "personas": 107,
+          "menores_5": 13,
+          "adultos_mayores": 9,
+          "discapacidad": 0
         }
       },
-      "puntaje_medio": 31.1,
-      "puntaje_max": 83.7
+      "puntaje_medio": 59.9,
+      "puntaje_max": 82.65
     },
     {
       "id_zona": "ZI-06",
@@ -591,36 +591,36 @@
       },
       "por_nivel": {
         "alto": {
-          "inmuebles": 20,
-          "personas": 122,
-          "menores_5": 27,
-          "adultos_mayores": 11,
+          "inmuebles": 22,
+          "personas": 149,
+          "menores_5": 31,
+          "adultos_mayores": 14,
           "discapacidad": 0
         },
         "bajo": {
-          "inmuebles": 12,
-          "personas": 35,
-          "menores_5": 7,
-          "adultos_mayores": 5,
-          "discapacidad": 1
+          "inmuebles": 2,
+          "personas": 5,
+          "menores_5": 1,
+          "adultos_mayores": 0,
+          "discapacidad": 0
         },
         "critico": {
-          "inmuebles": 3,
-          "personas": 29,
-          "menores_5": 4,
-          "adultos_mayores": 2,
+          "inmuebles": 2,
+          "personas": 11,
+          "menores_5": 0,
+          "adultos_mayores": 1,
           "discapacidad": 1
         },
         "medio": {
-          "inmuebles": 10,
-          "personas": 57,
-          "menores_5": 8,
-          "adultos_mayores": 6,
-          "discapacidad": 0
+          "inmuebles": 19,
+          "personas": 78,
+          "menores_5": 14,
+          "adultos_mayores": 9,
+          "discapacidad": 1
         }
       },
-      "puntaje_medio": 28.3,
-      "puntaje_max": 54.5
+      "puntaje_medio": 57.0,
+      "puntaje_max": 77.99
     },
     {
       "id_zona": "ZI-07",
@@ -636,41 +636,41 @@
       },
       "por_nivel": {
         "alto": {
-          "inmuebles": 20,
-          "personas": 94,
-          "menores_5": 17,
-          "adultos_mayores": 15,
+          "inmuebles": 28,
+          "personas": 124,
+          "menores_5": 30,
+          "adultos_mayores": 12,
           "discapacidad": 3
         },
         "bajo": {
-          "inmuebles": 11,
-          "personas": 30,
-          "menores_5": 7,
+          "inmuebles": 3,
+          "personas": 10,
+          "menores_5": 4,
           "adultos_mayores": 0,
-          "discapacidad": 1
+          "discapacidad": 0
         },
         "critico": {
-          "inmuebles": 9,
-          "personas": 80,
-          "menores_5": 14,
-          "adultos_mayores": 14,
-          "discapacidad": 1
+          "inmuebles": 18,
+          "personas": 105,
+          "menores_5": 13,
+          "adultos_mayores": 19,
+          "discapacidad": 3
         },
         "medio": {
-          "inmuebles": 20,
-          "personas": 80,
-          "menores_5": 15,
-          "adultos_mayores": 4,
-          "discapacidad": 2
+          "inmuebles": 11,
+          "personas": 45,
+          "menores_5": 6,
+          "adultos_mayores": 2,
+          "discapacidad": 1
         }
       },
-      "puntaje_medio": 30.2,
-      "puntaje_max": 66.4
+      "puntaje_medio": 62.8,
+      "puntaje_max": 78.6
     }
   ],
   "umbrales": {
-    "alto": 30.0,
-    "critico": 45.0,
-    "medio": 18.0
+    "alto": 56.0,
+    "critico": 70.0,
+    "medio": 42.0
   }
 }

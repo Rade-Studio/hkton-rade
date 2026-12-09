@@ -96,32 +96,115 @@ def obra_zona(z):
     return {"nombre": "Franja cortafuego", "cant": round(ha, 1), "unidad": "ha", "costo": ha * C_FRANJA}
 
 
-# ------------------------------------------------------------------ simulación del plan (reglas propuestas)
+# ------------------------------------------------------------------ modelo y simulador del plan (sección 4 del plan de la Etapa 1)
+# Implementación independiente del modelo del motor: se verifica que dé exactamente los mismos puntajes.
 
+MAT = {"Materiales recuperados": 1.0, "Bahareque": 0.85, "Madera": 0.75, "Mixto": 0.45, "Bloque/concreto": 0.20}
+EST = {"Malo": 1.0, "Regular": 0.55, "Bueno": 0.15}
+SIS = {"A": 1.0, "B": 0.75, "Sin encuesta": 0.65, "C": 0.40, "D": 0.15}
+TEN = {"Posesión sin título": 1.0, "Familiar/cedida": 0.60, "Arriendo": 0.50, "Propia": 0.20}
 NV = {"alta": P["nivel_alta"], "media": P["nivel_media"], "baja": P["nivel_baja"]}
-
-
-def lineal(x, cerca, lejos, minimo):
-    t = min(max((x - cerca) / (lejos - cerca), 0.0), 1.0)
-    return 1.0 - t * (1.0 - minimo)
 
 
 def num(v):
     return float(v) if v not in ("", None) else None
 
 
-def intensidad(tipo, raw, mas_vegetacion=0.0, muro=None):
-    m = P["intensidad_min"]
-    if tipo == "inundacion":
-        x = num(raw["distancia_cauce_m"])
-        return 0.5 * (1 + m) if x is None else lineal(x, P["cauce_cerca_m"], P["cauce_lejos_m"], m)
-    if tipo == "deslizamiento":
-        x = num(raw["pendiente_terreno_pct"])
-        base = 0.5 * (1 + m) if x is None else lineal(x, P["pendiente_alta_pct"], P["pendiente_baja_pct"], m)
-        tiene = raw["tiene_muro_contencion"] == "True" if muro is None else muro
-        return base * P["factor_muro"] if tiene else base
-    x = num(raw["distancia_vegetacion_m"])
-    return 0.5 * (1 + m) if x is None else lineal(x + mas_vegetacion, P["vegetacion_cerca_m"], P["vegetacion_lejos_m"], m)
+def imputar(campo, valores):
+    """Moda por (zona, ocupación) con respaldo zona; en empate, la categoría más vulnerable."""
+    grupo, zona = defaultdict(lambda: defaultdict(int)), defaultdict(lambda: defaultdict(int))
+    for r in RAW.values():
+        if r[campo]:
+            grupo[(r["id_zona"], r["tipo_ocupacion"])][r[campo]] += 1
+            zona[r["id_zona"]][r[campo]] += 1
+    imputado = {}
+    for r in RAW.values():
+        if not r[campo]:
+            c = grupo.get((r["id_zona"], r["tipo_ocupacion"])) or zona[r["id_zona"]]
+            top = max(c.values())
+            imputado[r["id_inmueble"]] = max((k for k, v in c.items() if v == top), key=lambda k: (valores[k], [-ord(x) for x in k]))
+    return imputado
+
+
+MAT_IMP, EST_IMP = imputar("material_predominante", MAT), imputar("estado_estructural", EST)
+EV_ZONA = defaultdict(int)
+for e in eventos:
+    EV_ZONA[e["id_zona"]] += 1
+HOG_INM = defaultdict(list)
+for h in hogares:
+    HOG_INM[h["id_inmueble"]].append(h)
+
+
+def variables(i):
+    raw = RAW[i["id"]]
+    hs = HOG_INM[i["id"]]
+    pers = sum(int(h["num_personas"]) for h in hs)
+    pond = lambda tabla, campo: sum(tabla[h[campo]] * int(h["num_personas"]) for h in hs) / pers if pers else 0.0
+    sitio = {"inundacion": "distancia_cauce_m", "deslizamiento": "pendiente_terreno_pct",
+             "incendio_forestal": "distancia_vegetacion_m"}[i["tipo_amenaza"]]
+    return {
+        "tipo": i["tipo_amenaza"], "nivel": i["nivel_amenaza"], "sitio": num(raw[sitio]),
+        "muro": raw["tiene_muro_contencion"] == "True",
+        "rec": min(1.0, EV_ZONA[i["id_zona"]] / P["eventos_zona_max"]),
+        "material": raw["material_predominante"] or MAT_IMP[i["id"]],
+        "estado": raw["estado_estructural"] or EST_IMP[i["id"]],
+        "informal": raw["tipo_ocupacion"] == "Informal", "sin_alc": raw["tiene_alcantarillado"] == "False",
+        "eventos": int(raw["eventos_previos"]), "nueva_sin_visita": "construccion_nueva_sin_visita" in i["calidad"],
+        "m5": sum(int(h["menores_5"]) for h in hs), "am": sum(int(h["adultos_mayores"]) for h in hs),
+        "di": sum(int(h["personas_discapacidad"]) for h in hs), "personas": pers,
+        "sisben": pond(SIS, "grupo_sisben"), "tenencia": pond(TEN, "tenencia"), "expuesto": True, "da": 0.0,
+    }
+
+
+def fisico(v):
+    x = v["sitio"]
+    if x is None:
+        return 0.5
+    f = {"inundacion": 1 - x / P["cauce_max_m"], "deslizamiento": x / P["pendiente_max_pct"],
+         "incendio_forestal": 1 - x / P["vegetacion_max_m"]}[v["tipo"]]
+    return min(1.0, max(0.0, f))
+
+
+def componentes(v):
+    a = (P["a_nivel"] * NV[v["nivel"]] + P["a_fisico"] * fisico(v) + P["a_recurrencia"] * v["rec"]) * (1 - v["da"])
+    base = v["informal"] + v["sin_alc"]
+    infra = (base + (not v["muro"])) / 3 if v["tipo"] == "deslizamiento" else base / 2
+    hist = min(1.0, v["eventos"] / P["eventos_previos_tope"] * P["historial_eventos"]
+               + P["historial_nueva_sin_visita"] * v["nueva_sin_visita"])
+    vf = (P["vf_estado"] * EST[v["estado"]] + P["vf_material"] * MAT[v["material"]]
+          + P["vf_infraestructura"] * infra + P["vf_historial"] * hist)
+    p = v["personas"]
+    if p == 0:
+        return a, vf, 0.0, 0.0
+    pv = min(1.0, P["vulnerable_proporcion"] * min(1.0, (v["m5"] + v["am"] + v["di"]) / p)
+             + P["vulnerable_discapacidad"] * (v["di"] > 0))
+    vs = P["vs_sisben"] * v["sisben"] + P["vs_poblacion_vulnerable"] * pv + P["vs_tenencia"] * v["tenencia"]
+    e = 0.0 if not v["expuesto"] else min(1.0, P["e_base"] + (1 - P["e_base"]) * math.log1p(p) / math.log1p(P["personas_tope"]))
+    return a, vf, vs, e
+
+
+def puntaje(v):
+    a, vf, vs, e = componentes(v)
+    if e == 0:
+        return 0.0
+    vul = P["w_fisica"] * vf + P["w_social"] * vs
+    return min(100.0, max(0.0, 100 * a ** P["alfa_amenaza"] * vul ** P["beta_vulnerabilidad"] * e ** P["gamma_exposicion"]))
+
+
+DELTA = {"inundacion": P["delta_canalizacion"], "deslizamiento": P["delta_muro"], "incendio_forestal": P["delta_cortafuego"]}
+
+
+def intervenir(v, medida, da=None):
+    x = dict(v)
+    if medida == "obra":
+        x["da"] = DELTA[x["tipo"]] if da is None else da
+        if x["tipo"] == "deslizamiento":
+            x["muro"] = True
+    elif medida == "mejoramiento":
+        x["estado"], x["material"] = "Bueno", "Bloque/concreto"
+    elif medida == "reubicar":
+        x["expuesto"] = False
+    return x
 
 
 def nivel(p):
@@ -133,37 +216,25 @@ def nivel(p):
 
 
 for i in inmuebles:
-    raw, c = RAW[i["id"]], i["componentes"]
-    a, vf, vs = c["amenaza"], c["vulnerabilidad_fisica"], c["vulnerabilidad_social"]
-    it = intensidad(i["tipo_amenaza"], raw)
-    nv = NV[i["nivel_amenaza"]]
-    hist = (a - P["a_nivel"] * nv - P["a_intensidad"] * it) / P["a_historial"]
-    aportes = {x["variable"]: x["puntos"] for x in i["aportes"]}
+    raw = RAW[i["id"]]
+    v = variables(i)
+    assert round(puntaje(v), 2) == i["puntaje"], (i["id"], puntaje(v), i["puntaje"])
+    a, vf, vs, _ = componentes(v)
     i["obra"] = None
-    if i["nivel"] == "critico" and i["nivel_amenaza"] == "alta" and it >= 0.85 and vf >= 0.6 and i["personas"] > 0:
-        i["medida"], pp = "reubicar", 0.0
+    if i["nivel"] == "critico" and i["nivel_amenaza"] == "alta" and fisico(v) >= 0.85 and vf >= 0.6 and i["personas"] > 0:
+        i["medida"] = "reubicar"
     elif i["nivel"] in ("critico", "alto"):
-        if a >= P["w_fisica"] * vf + P["w_social"] * vs:
-            i["medida"] = "obra"
-            nv2 = NV["media"] if i["nivel_amenaza"] == "alta" and i["tipo_amenaza"] != "incendio_forestal" else nv
-            if i["tipo_amenaza"] == "inundacion":
-                it2 = it * 0.5
-            elif i["tipo_amenaza"] == "deslizamiento":
-                it2 = intensidad("deslizamiento", raw, muro=True)
-            else:
-                it2 = intensidad("incendio_forestal", raw, mas_vegetacion=100.0)
-            a2 = P["a_nivel"] * nv2 + P["a_intensidad"] * it2 + P["a_historial"] * hist
-            pp = i["puntaje"] * a2 / a
-        else:
-            i["medida"] = "mejoramiento"
-            pp = max(0.0, i["puntaje"] - aportes.get("material_predominante", 0) - aportes.get("estado_estructural", 0))
+        i["medida"] = "obra" if a >= P["w_fisica"] * vf + P["w_social"] * vs else "mejoramiento"
     elif "construccion_nueva" in i["calidad"] or (
             i["tipo_ocupacion"] == "Informal" and not raw["fecha_ultima_visita"] and i["nivel_amenaza"] == "alta"):
-        i["medida"], pp = "vigilar", i["puntaje"]
+        i["medida"] = "vigilar"
     else:
-        i["medida"], pp = "comunicar", i["puntaje"]
-    i["puntaje_con_plan"] = round(pp, 1)
-    i["nivel_con_plan"] = nivel(round(pp, 1))
+        i["medida"] = "comunicar"
+    pp = puntaje(intervenir(v, i["medida"]))
+    i["puntaje_con_plan"] = round(pp, 2)
+    i["nivel_con_plan"] = nivel(round(pp, 2))
+    i["nivel_delta_minimo"] = (nivel(round(puntaje(intervenir(v, "obra", P["delta_minimo"])), 2))
+                               if i["medida"] == "obra" else i["nivel_con_plan"])
 
 conteo_medidas = defaultdict(int)
 for i in inmuebles:
@@ -181,7 +252,8 @@ for zid, xs in por_zona.items():
     personas_med = {m: sum(i["personas"] for i in (ca_al or xs) if i["medida"] == m) for m in MED_ORDEN}
     principal = max(MED_ORDEN, key=lambda m: (personas_med[m], -MED_ORDEN.index(m)))
     obra = obra_zona(z) if mez["obra"] else None
-    costo = mez["reubicar"] * C_REUB + mez["mejoramiento"] * C_MEJ + mez["vigilar"] * C_VISITA + (obra["costo"] if obra else 0)
+    unidades = lambda rs: sum(i["hogares"] if P["reubicacion_por_hogar"] else 1 for i in rs)
+    costo = unidades(i for i in xs if i["medida"] == "reubicar") * C_REUB + mez["mejoramiento"] * C_MEJ + mez["vigilar"] * C_VISITA + (obra["costo"] if obra else 0)
     vul = lambda i: i["menores_5"] + i["adultos_mayores"] + i["discapacidad"]
     beneficio = sum((i["puntaje"] - i["puntaje_con_plan"]) * (1 + vul(i)) for i in xs)
     crit_a = [i for i in xs if i["nivel"] == "critico"]
@@ -200,7 +272,7 @@ for zid, xs in por_zona.items():
     regla = regla[0].upper() + regla[1:]
     plan.append({
         "z": zid, "tipo": z["tipo"], "med": principal, "mez": mez, "obra": obra, "costo": round(costo, 1),
-        "ncrub": len(ca_al), "creub": round(len(ca_al) * C_REUB, 1),
+        "ncrub": len(ca_al), "creub": round(unidades(ca_al) * C_REUB, 1),
         "ca": len(crit_a), "cd": len(crit_d),
         "pa": sum(i["personas"] for i in crit_a), "pd": sum(i["personas"] for i in crit_d),
         "va": sum(vul(i) for i in crit_a), "vd": sum(vul(i) for i in crit_d),
@@ -222,7 +294,9 @@ def totales(campo_nivel):
 
 
 meta = {"antes": totales("nivel"), "despues": totales("nivel_con_plan"),
-        "costo": round(sum(r["costo"] for r in plan), 1), "medidas": dict(conteo_medidas)}
+        "costo": round(sum(r["costo"] for r in plan), 1), "medidas": dict(conteo_medidas),
+        "banda": {"delta_minimo": P["delta_minimo"],
+                  "crit": sum(1 for i in inmuebles if i["nivel_delta_minimo"] == "critico")}}
 
 # ------------------------------------------------------------------ proyección al SVG
 
@@ -1084,11 +1158,11 @@ def system_html():
 <section><h2>Mapa</h2><div class="fila-sw">{mapa}</div></section>
 <section><h2>Medidas del plan</h2><div class="fila-sw">{medida}</div><p style="margin-top:10px">{medidas}</p></section>
 <section><h2>Neutros</h2><div class="fila-sw">{neutros}</div></section>
-<section><h2>Tipografía</h2><p class="num" style="font-size:30px;font-weight:700">88 inmuebles críticos</p><p style="font-size:16px;margin:4px 0">Texto de interfaz · pila de sistema (respaldo de Instrument Sans)</p><p class="et">Texto suave para etiquetas y notas · cifras tabulares 0123456789</p></section>
+<section><h2>Tipografía</h2><p class="num" style="font-size:30px;font-weight:700">115 inmuebles críticos</p><p style="font-size:16px;margin:4px 0">Texto de interfaz · pila de sistema (respaldo de Instrument Sans)</p><p class="et">Texto suave para etiquetas y notas · cifras tabulares 0123456789</p></section>
 <section><h2>Espaciado, radio y sombras</h2><div class="esp">{''.join(f'<div><div class="caja" style="width:{v}px;height:{v}px"></div><code>{v}px</code></div>' for v in (4, 8, 12, 16, 24))}<div class="card">--sombra-sm · radio 8px</div><div class="card" style="box-shadow:var(--sombra-panel)">--sombra-panel</div></div></section>
 <section><h2>Movimiento</h2><p><code>--duracion-rapida 150ms</code> · <code>--duracion-media 250ms</code> · <code>--curva cubic-bezier(0.2,0,0,1)</code>. Con movimiento reducido: sin pulsos ni transiciones.</p></section>
 <section><h2>Componentes</h2><div class="esp" style="align-items:flex-start">
-<div class="kpi"><p class="et">Inmuebles críticos</p><p class="g num">88</p><p class="et num">de 910 · 711 personas</p></div>
+<div class="kpi"><p class="et">Inmuebles críticos</p><p class="g num">115</p><p class="et num">de 910 · 672 personas</p></div>
 <div class="card" style="width:320px"><p style="font-weight:600;margin-bottom:8px">¿Qué subió su puntaje?</p><ul class="aportes"><li><span>A 12 m del cauce</span><span class="num">+18.4</span><div class="barra"><span class="c-amenaza" style="width:90%"></span></div></li><li><span>Materiales recuperados</span><span class="num">+9.1</span><div class="barra"><span class="c-vulnerabilidad_fisica" style="width:45%"></span></div></li></ul></div>
 <button class="btn prim">Ficha para la familia</button></div></section></main>"""
     css = """.sys{max-width:1440px;padding:40px 56px}.sys section{margin-top:30px}.sys h2{font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--texto-suave)}
