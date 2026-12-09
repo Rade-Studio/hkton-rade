@@ -624,7 +624,7 @@ const GRUPO_DE={},ULTIMA={};for(const o of Object.values(ROLES)){o.tabs=o.grupos
 const ROL_DE={};for(const [r,o] of Object.entries(ROLES))for(const [t] of o.tabs)ROL_DE[t]=r;
 const IDX={};D.inm.forEach((i,k)=>IDX[i.id]=k);
 const PEND=D.op.filter(k=>D.inm[k].v);
-const ST={tab:'mapa',sel:D.op[0],zona:D.plan[0].z,f:{t:'',l:'',b:'',z:''},cort:50,timer:null,vsel:PEND[0],vz:'',hechas:new Set(),cod:D.inm[D.op[0]].id};
+const ST={tab:'mapa',sel:D.op[0],zona:D.plan[0].z,f:{t:'',l:'',b:'',z:''},cort:50,timer:null,vsel:null,vz:'',vq:'',vpaso:'lista',hechas:new Set(),cod:D.inm[D.op[0]].id};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>Math.round(n).toLocaleString('es-CO');
 const cop=m=>m>=1000?'$'+(m/1000).toLocaleString('es-CO',{maximumFractionDigits:1})+' mil M':'$'+fmt(m)+' M';
@@ -717,13 +717,22 @@ function ficha(k){$('#ficha').innerHTML=fichaHTML(k,1);$('#ficha').hidden=false;
 
 function motivo(i){if(i.q.includes('construccion_nueva_sin_visita'))return 'Construcción 2026 sin visita';if(i.q.includes('dato_imputado'))return 'Dato imputado: confirmar material o estado';if(i.q.includes('amenaza_inconsistente_con_poligono'))return 'Verificar nivel de amenaza';return 'Nunca visitado'}
 function pendientes(){return PEND.filter(k=>!ST.vz||D.inm[k].z===ST.vz)}
-function fVisLista(el){const xs=pendientes(),crit=xs.filter(k=>['critico','alto'].includes(D.inm[k].n)).length;
-  el.innerHTML=`<div class="vis-res"><div><p class="et">Pendientes</p><p class="g num">${xs.length-[...ST.hechas].filter(k=>xs.includes(k)).length}</p></div><div><p class="et">Críticos o altos</p><p class="g num">${crit}</p></div><div><p class="et">Hechas hoy</p><p class="g num">${ST.hechas.size}</p></div></div>
+const sinTilde=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function buscadas(){const q=sinTilde(ST.vq.trim());return pendientes().filter(k=>{const i=D.inm[k];return !q||sinTilde(i.dir+' '+i.id+' '+i.b).includes(q)})}
+function fVis(el){el.dataset.paso=ST.vpaso;if(ST.vpaso==='form'){el.innerHTML=`<div class="vis-form"><button type="button" class="btn" data-acc="vis-volver">← Volver</button><div id="vis-tel"></div></div>`;fVisForm($('#vis-tel'));return}
+  const xs=pendientes(),crit=xs.filter(k=>['critico','alto'].includes(D.inm[k].n)).length;
+  el.innerHTML=`<div class="vis-col"><section class="card scroll"><label class="vis-z et">Buscar vivienda<input type="search" data-vq value="${esc(ST.vq)}" placeholder="Buscar por dirección, código o barrio" autocomplete="off"></label>
+  <div class="vis-res"><div><p class="et">Pendientes</p><p class="g num">${xs.length-[...ST.hechas].filter(k=>xs.includes(k)).length}</p></div><div><p class="et">Críticos o altos</p><p class="g num">${crit}</p></div><div><p class="et">Hechas hoy</p><p class="g num">${ST.hechas.size}</p></div></div>
   <label class="vis-z et">Zona <select data-vz>${opt('','Todas',ST.vz)}${D.fil.z.map(x=>opt(x,x+' · '+D.zonas[x].nom,ST.vz)).join('')}</select></label>
   <p class="et" style="margin:8px 0 4px">Ruta sugerida: primero las de mayor prioridad del plan</p>
-  <ol class="filas">${xs.slice(0,80).map(k=>{const i=D.inm[k],ok=ST.hechas.has(k);return `<li><button class="fila vis" data-vk="${k}"${ST.vsel==k?' aria-current="true"':''}><span class="num et">#${i.pr}</span><span><b>${i.id}</b> ${ok?'<span class="pastilla med-comunicar">Visitada</span>':''}<br><span class="et">${esc(i.dir)} · ${esc(i.b)}</span><br><span class="et">${motivo(i)}</span></span>${pN(i.n)}</button></li>`}).join('')}</ol>`}
+  <div id="vis-filas"></div></section>${fVisSel()}</div><section class="card mapa" id="vis-mapa"></section>`;fVisFilas($('#vis-filas'));fVisMapa($('#vis-mapa'))}
+function fVisFilas(el){const xs=buscadas();el.innerHTML=xs.length?`<ol class="filas">${xs.slice(0,80).map(k=>{const i=D.inm[k],ok=ST.hechas.has(k);return `<li><button class="fila vis" data-vk="${k}"${ST.vsel==k?' aria-current="true"':''}><span class="num et">#${i.pr}</span><span><b>${i.id}</b> ${ok?'<span class="pastilla med-comunicar">Visitada</span>':''}<br><span class="et">${esc(i.dir)} · ${esc(i.b)}</span><br><span class="et">${motivo(i)}</span></span>${pN(i.n)}</button></li>`}).join('')}</ol>`:'<p class="vacio">No hay visitas pendientes con esa búsqueda.</p>'}
+function fVisSel(){const k=ST.vsel;if(k==null)return '<section class="card vis-sel"><p class="vacio">Elige una vivienda de la lista o del mapa para ver su resumen.</p></section>';const i=D.inm[k];
+  return `<section class="card vis-sel" aria-label="Vivienda elegida"><p class="et">Vivienda elegida · ${esc(i.z)} · ${esc(D.zonas[i.z].nom)}</p><p class="vis-sel-id"><b>${i.id}</b> ${ST.hechas.has(k)?'<span class="pastilla med-comunicar">Visitada</span>':''}</p><p class="et">${esc(i.dir)} · ${esc(i.b)}</p>
+  <p>${pN(i.n)} <span class="num et">${i.p.toFixed(1)} puntos · ${motivo(i)}</span></p>${i.cl?`<p class="et">Clave para la familia: <b class="num">${esc(i.cl)}</b></p>`:''}
+  <button type="button" class="btn prim" data-acc="visitar">Realizar visita</button></section>`}
 function fVisForm(el){const k=ST.vsel,i=D.inm[k];const ch=(t)=>`<label class="chk"><input type="checkbox"> ${t}</label>`;
-  el.innerHTML=`<div class="tel"><div class="tel-cab"><p class="et">Visita técnica · ${esc(i.z)}</p><p style="font-weight:700;font-size:17px">${i.id}</p><p class="et">${esc(i.dir)} · ${esc(i.b)}</p><p style="margin-top:6px">${pN(i.n)} <span class="num et">${i.p.toFixed(1)} puntos · ${motivo(i)}</span></p></div>
+  el.innerHTML=`<div class="tel"><div class="tel-cab"><p class="et">Visita técnica · ${esc(i.z)}</p><p style="font-weight:700;font-size:17px">${i.id}</p><p class="et">${esc(i.dir)} · ${esc(i.b)}</p>${i.cl?`<p class="et">Clave para la familia: <b class="num">${esc(i.cl)}</b></p>`:''}<p style="margin-top:6px">${pN(i.n)} <span class="num et">${i.p.toFixed(1)} puntos · ${motivo(i)}</span></p></div>
   <form class="tel-form" data-visita onsubmit="return false">
   <fieldset><legend>¿Hay personas en la vivienda?</legend><label class="op"><input type="radio" name="hay" checked> Sí</label><label class="op"><input type="radio" name="hay"> No</label></fieldset>
   <label>Material observado<select><option>Bloque/concreto</option><option>Mixto</option><option>Bahareque</option><option>Madera</option><option>Materiales recuperados</option></select></label>
@@ -732,9 +741,9 @@ function fVisForm(el){const k=ST.vsel,i=D.inm[k];const ch=(t)=>`<label class="ch
   <label>Hogares que autorizan notificaciones<input type="number" min="0" value="1" inputmode="numeric"></label>
   <label>Observaciones<textarea rows="2" placeholder="Lo que viste en la visita"></textarea></label>
   <button type="button" class="btn">Agregar foto</button>
-  <button type="button" class="btn prim" data-acc="guardar">${ST.hechas.has(k)?'Visita guardada ✓':'Guardar visita'}</button>
+  <button type="button" class="btn prim" data-acc="guardar">Guardar visita</button>
   <p class="et">Funciona sin conexión: se sincroniza al volver la señal y el puntaje se recalcula con lo observado.</p></form></div>`}
-function fVisMapa(el){el.innerHTML=svgMapa({puntos:1,r:5,solo:(i,k)=>i.v&&(!ST.vz||i.z===ST.vz),label:'Inmuebles pendientes de visita'})}
+function fVisMapa(el){const vis=new Set(buscadas());el.innerHTML=svgMapa({puntos:1,r:5,solo:(i,k)=>vis.has(k),label:'Inmuebles pendientes de visita'})}
 function fFamilia(el){const k=IDX[ST.cod.trim().toUpperCase()];
   el.innerHTML=`<div class="fam"><h1>Mi vivienda</h1><p class="et">Escribe el código que te dejó el funcionario en la visita para ver el riesgo de tu vivienda y qué hacer.</p>
   <form class="fam-b" data-fam onsubmit="return false"><label class="et" for="cod">Código de la vivienda</label><input id="cod" value="${esc(ST.cod)}" autocomplete="off"><button class="btn prim" data-acc="buscar">Ver mi ficha</button></form>
@@ -891,7 +900,7 @@ function fCalendario(el){if(!ST.fon.nasa_power){el.innerHTML='<h2 class="h">Cale
   <p style="margin-top:8px">${chip('nasa_power','lluvia normal de cada mes desde 1981')}</p></div>
   <div><ol class="meses">${T.map((m,k)=>`<li title="${m.nombre}: ${m.mm_dia} mm por día · ${m.tipo==='seca'?'seca':m.tipo==='lluvias'?'lluvias':'transición'}"${k===hoy?' class="hoy"':''}><span class="bar" style="height:${Math.max(3,m.mm_dia/mx*84).toFixed(0)}px;background:${COLT[m.tipo]}"></span><b>${m.nombre}</b></li>`).join('')}</ol>
   <p class="ley-m"><span><i style="background:${COLT.seca}"></i>Seca: ventana para obras</span><span><i style="background:${COLT.transicion}"></i>Transición</span><span><i style="background:${COLT.lluvias}"></i>Lluvias</span><span class="et">▲ mes actual</span></p></div></div>`}
-const FILL=[['#kpis',fKpis],['#metas',fMetas],['#filtros',fFiltros],['#lista',fLista],['#mapa',fMapa],['#detalle',fDetalle],['#cortina',fCortina],['#tabla-plan',fTablaPlan],['#zona-det',fZonaDet],['#calidad',fCalidad],['#pub-mapa',fPubMapa],['#pub-tabla',fPubTabla],['#vis-lista',fVisLista],['#vis-form',fVisForm],['#vis-mapa',fVisMapa],['#familia',fFamilia],['#fuentes',fFuentes],['#cond-cab',fCondCab],['#cond-lista',fCondLista],['#cond-mapa',fCondMapa],['#esc-entrada',fEscEntrada],['#presupuesto',fPresupuesto],['#cargar',fCargar],['#calendario',fCalendario]];
+const FILL=[['#kpis',fKpis],['#metas',fMetas],['#filtros',fFiltros],['#lista',fLista],['#mapa',fMapa],['#detalle',fDetalle],['#cortina',fCortina],['#tabla-plan',fTablaPlan],['#zona-det',fZonaDet],['#calidad',fCalidad],['#pub-mapa',fPubMapa],['#pub-tabla',fPubTabla],['#vis',fVis],['#familia',fFamilia],['#fuentes',fFuentes],['#cond-cab',fCondCab],['#cond-lista',fCondLista],['#cond-mapa',fCondMapa],['#esc-entrada',fEscEntrada],['#presupuesto',fPresupuesto],['#cargar',fCargar],['#calendario',fCalendario]];
 function fill(){for(const [s,f] of FILL){const e=$(s);if(e)f(e)}if($('#esc-resumen')||$('#esc-mapa'))fEsc();ponerZoom()}
 function fNav(){const rol=ROL_DE[ST.tab],R=ROLES[rol],g=GRUPO_DE[ST.tab],uno=R.grupos.length===1;ULTIMA[g.nom]=ST.tab;
   const enlace=([k,t],ico)=>`<a href="#${k}"${ST.tab===k?' aria-current="page"':''}>${ico?(ICO[ico]||''):''}<span>${t}</span></a>`;
@@ -920,20 +929,21 @@ document.addEventListener('click',e=>{const t=e.target;
   if(!t.closest('.rol-menu'))$$('.rol-menu').forEach(m=>{m.hidden=true;m.previousElementSibling.setAttribute('aria-expanded','false')});
   const ro=t.closest('[data-rol]');if(ro){location.hash=ROLES[ro.dataset.rol].tabs[0][0];return}
   const vr=t.closest('[data-ver]');if(vr){ST.carga.vers.forEach(x=>x.activa=x.v===+vr.dataset.ver);fill();return}
-  const vk=t.closest('[data-vk]');if(vk){ST.vsel=+vk.dataset.vk;fill();return}
+  const vk=t.closest('[data-vk]');if(vk){ST.vsel=ST.sel=+vk.dataset.vk;fill();return}
   const ac=t.closest('[data-acc]');if(ac){const a=ac.dataset.acc;
     if(a==='limpiar'){ST.f={t:'',l:'',b:'',z:''};fill()}
     else if(a==='sample'){for(const [n,,,c] of ESPERADOS)ST.carga.arch[n]={nombre:n,n:c,ok:true};ST.carga.propios=false;fill()}
     else if(a==='revisar'){ST.carga.paso=2;fill()}else if(a==='volver'){ST.carga.paso=1;fill()}
     else if(a==='publicar'){const C=ST.carga;C.vers.forEach(x=>x.activa=false);C.vers.push({v:C.vers.length+1,fecha:new Date().toISOString(),nota:C.propios?'Archivos subidos por Planeación':'Datos del reto (prueba de carga)',inm:D.cal.tot.inmuebles,crit:D.meta.antes.crit,activa:true});C.paso=3;C.arch={};fill()}
     else if(a==='nueva'){ST.carga.paso=1;fill()}
-    else if(a==='ficha')ficha(ST.sel);else if(a==='guardar'){ST.hechas.add(ST.vsel);const nx=pendientes().find(k=>!ST.hechas.has(k));fill();const b=$('[data-acc=guardar]');if(b)b.focus()}
+    else if(a==='ficha')ficha(ST.sel);else if(a==='guardar'){ST.hechas.add(ST.vsel);ST.vpaso='lista';fill();const b=$('[data-acc=visitar]');if(b)b.focus()}
+    else if(a==='visitar'){ST.vpaso='form';fill();$('#vista').scrollTop=0;const b=$('[data-acc=vis-volver]');if(b)b.focus()}else if(a==='vis-volver'){ST.vpaso='lista';fill();const b=$('[data-acc=visitar]');if(b)b.focus()}
     else if(a==='buscar'){ST.cod=$('#cod').value;fill()}else if(a==='imprimir')print();else if(a==='cerrar')$('#ficha').hidden=true;
     else if(a==='play'){if(ST.timer){clearInterval(ST.timer);ST.timer=null;ac.textContent='▶';ac.setAttribute('aria-label','Reproducir');return}
       ac.textContent='❚❚';ac.setAttribute('aria-label','Pausar');const paso=matchMedia('(prefers-reduced-motion: reduce)').matches?6:1;
       const n=tlDatos().n;ST.timer=setInterval(()=>{ST.pos[ST.ent]=(ST.pos[ST.ent]+paso)%n;fEsc()},110)}return}
   if(t.id==='ficha'){t.hidden=true;return}
-  const ii=t.closest('[data-i]');if(ii){ST.sel=+ii.dataset.i;fill();return}
+  const ii=t.closest('[data-i]');if(ii){ST.sel=+ii.dataset.i;if(ST.tab==='visitas')ST.vsel=ST.sel;fill();return}
   const zz=t.closest('[data-zona]');if(zz){ST.zona=zz.dataset.zona;if(ST.tab==='mapa'){ST.f.z=ST.zona}fill()}});
 function moverCortina(c,v){ST.cort=Math.max(0,Math.min(100,v));c.querySelector('.plan').style.clipPath=`inset(0 0 0 ${ST.cort}%)`;
   const l=c.querySelector('.linea-c'),a=l.querySelector('.asa'),n=Math.round(ST.cort);l.style.left=ST.cort+'%';a.setAttribute('aria-valuenow',n);a.setAttribute('aria-valuetext',n+' % con el plan')}
@@ -946,9 +956,10 @@ document.addEventListener('dragover',e=>{const z=e.target.closest('[data-drop]')
 document.addEventListener('dragleave',e=>{const z=e.target.closest('[data-drop]');if(z)z.classList.remove('encima')});
 document.addEventListener('drop',e=>{const z=e.target.closest('[data-drop]');if(z){e.preventDefault();z.classList.remove('encima');leerArchivos([...e.dataTransfer.files])}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('.rol-menu').forEach(m=>m.hidden=true);if(e.key==='Escape'&&!$('#ficha').hidden)$('#ficha').hidden=true;if(e.key==='Enter'&&e.target.matches('tr[tabindex]'))e.target.click()});
-document.addEventListener('change',e=>{if(e.target.matches('[data-archivos]'))leerArchivos([...e.target.files]);const s=e.target.closest('select[data-f]');if(s){ST.f[s.dataset.f]=s.value;fill()}const v=e.target.closest('select[data-vz]');if(v){ST.vz=v.value;const p=pendientes();if(p.length&&!p.includes(ST.vsel))ST.vsel=p[0];fill()}});
+document.addEventListener('change',e=>{if(e.target.matches('[data-archivos]'))leerArchivos([...e.target.files]);const s=e.target.closest('select[data-f]');if(s){ST.f[s.dataset.f]=s.value;fill()}const v=e.target.closest('select[data-vz]');if(v){ST.vz=v.value;if(!pendientes().includes(ST.vsel))ST.vsel=null;fill()}});
 document.addEventListener('submit',e=>{if(e.target.matches('[data-fam]')){e.preventDefault();ST.cod=$('#cod').value;fill()}});
 document.addEventListener('input',e=>{const t=e.target;
+  if(t.matches('[data-vq]')){ST.vq=t.value;fVisFilas($('#vis-filas'));fVisMapa($('#vis-mapa'));ponerZoom()}
   if(t.id==='t'){ST.pos[ST.ent]=+t.value;fEsc()}
   if(t.dataset.man!==undefined){ST.man[t.dataset.man]=t.type==='checkbox'?t.checked:t.value;fEsc()}
   if(t.id==='pres'){ST.pres=+t.value;recalcular();fPresR();marcarPlan();const co=$('.cort');if(co&&ST.cort>0)moverCortina(co,0);for(const [s,f] of [['#metas',fMetas],['#tabla-plan',fTablaPlan],['#zona-det',fZonaDet]]){const e=$(s);if(e)f(e)}$$('[data-pres]').forEach(b=>b.setAttribute('aria-pressed',Math.abs(ST.pres-b.dataset.pres)<1))}});
@@ -985,7 +996,7 @@ L01 = {
     "cargar": '<div class="pag scroll"><div id="cargar"></div></div>',
     "calidad": '<div class="pag"><h1>Calidad de datos</h1><p class="et" style="max-width:76ch">Lo que corrigió la limpieza en la versión en uso. Se genera solo con cada carga de archivos: así el equipo sabe qué datos se arreglaron, cuáles se rellenaron y qué viviendas hay que verificar en campo. Pulsa un código para verlo en el mapa.</p><div id="calidad"></div></div>',
     "publico": '<div class="a-pub"><section class="card mapa" id="pub-mapa"></section><aside class="card scroll" id="pub-tabla"></aside></div>',
-    "visitas": '<div class="a-vis"><section class="card scroll" id="vis-lista"></section><section class="card mapa" id="vis-mapa"></section><section class="scroll" id="vis-form"></section></div>',
+    "visitas": '<div class="a-vis" id="vis"></div>',
     "familia": '<div class="pag scroll"><div id="familia"></div></div>',
 }
 SHELL01 = f'<header class="top"><div class="marca">{MARCA_SVG}<span>Territorio Previene</span></div><nav data-nav aria-label="Secciones"></nav><div data-rolsel></div></header><nav class="subnav" data-sub aria-label="Pestañas de la sección"></nav><main id="vista"></main><div id="ficha" hidden></div>'
@@ -1018,7 +1029,10 @@ CSS01 = CSS_ROL + """
 .a-al-izq{display:grid;grid-template-rows:1fr auto;gap:14px;min-height:0}.a-al-der{display:grid;grid-template-rows:auto 1fr;gap:14px;min-height:0}
 .pag{padding:20px 24px}
 .a-pub{display:grid;grid-template-columns:1fr 460px;gap:14px;padding:14px;height:100%}
-.a-vis{display:grid;grid-template-columns:420px 1fr 420px;gap:14px;padding:14px;height:100%}
+.a-vis{display:grid;grid-template-columns:420px 1fr;gap:14px;padding:14px;height:100%}.a-vis[data-paso=form]{grid-template-columns:1fr}
+.vis-col .vis-z{margin-bottom:10px}.vis-z input{padding:6px 8px;border:1px solid var(--borde);border-radius:6px;background:var(--superficie);color:var(--texto)}
+.vis-col{display:flex;flex-direction:column;gap:14px;min-height:0}.vis-col>.scroll{flex:1;min-height:0}.vis-sel{display:grid;gap:4px}.vis-sel .btn.prim{margin-top:8px;min-height:44px}.vis-sel-id{font-weight:700;font-size:17px}
+.vis-form{display:grid;grid-template-columns:min(390px,100%);justify-content:center;align-content:start;gap:12px}.vis-form>.btn{justify-self:start}.vis-form .tel{width:auto}
 .a-cond{display:grid;grid-template-rows:auto 1fr;gap:14px;padding:14px;height:100%}.a-cond-g{display:grid;grid-template-columns:1fr 560px;gap:14px;min-height:0}
 .a-esc{display:grid;grid-template-columns:400px 1fr 540px;gap:14px;padding:14px;height:100%}.a-esc-c{display:grid;grid-template-rows:auto 1fr;gap:14px;min-height:0}
 .cajon-bar{display:none}
@@ -1035,7 +1049,7 @@ CSS01 = CSS_ROL + """
 .a-mapa[data-panel=lista]>.col,.a-mapa[data-panel=detalle]>#detalle{transform:none}
 .a-mapa>.col .lista{flex:none}.a-mapa>.col #lista{max-height:none}
 .a-plan-g,.a-cond-g,.a-pub,.a-vis,.a-esc,.a-al,.rev{grid-template-columns:1fr;height:auto}
-.a-cond,.a-esc,.a-pub,.a-vis{height:auto}.a-plan-g>*:first-child,.a-cond-g>.mapa,.a-esc-c>.mapa,.a-pub>.mapa,.a-vis>.mapa{min-height:60vh}
+.a-cond,.a-esc,.a-pub,.a-vis{height:auto}.vis-col>.scroll{flex:none;max-height:60vh}.a-plan-g>*:first-child,.a-cond-g>.mapa,.a-esc-c>.mapa,.a-pub>.mapa,.a-vis>.mapa{min-height:60vh}
 }
 @media (max-width:640px){
 .top .marca span{display:none}.top nav a span{display:none}.rol-btn{padding:6px 10px}

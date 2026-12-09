@@ -31,6 +31,7 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
   - Texto de incendio en Escenarios: «Texto corto, como el lienzo».
 - **S7** Despliegue (2026-12-09): «usa el de radevps2», dominio «previene.radestudio.org» y «haremos con bd separada con postgresql y no sqlite».
 - **S6** Comentario ew15wbyn del lienzo: «Mira como se ve el mapa en tablet y en mobile, debes ajustarlo para que por lo menos esas sidebar laterales se puedan ocultar o alguna otra cosa, no se puede ver siquiera el mapa» (resuelto en el lienzo, PR #11; falta en la app).
+- **S8** Pedido del líder (2026-12-09): «Todo lo que es la vista de campo, no tiene sentido el formuilario abierto, hasta que seleccione uno y un buscador por direccion o algo asi y se voy a llenar o a realizar una visita ahi si me muestre unicamente el formulario para hacerlo, no tiene sentido mostrarlo a la derecha, cuando cierro sesion me muestra una pantalla en blanco»
 
 ## Tasks
 
@@ -46,6 +47,8 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
 | T8 | S5, S3 | Mi vivienda por dirección + clave de la visita: búsqueda por dirección; con clave válida, nivel, medida y qué hacer de esa casa; sin clave, solo su zona. La clave se ve en Campo › Visitas | PR #17 |
 | T9 | S5 | Motor de clima: razón de alerta de incendio en Escenarios con el texto corto del lienzo | PR #15 |
 | T10 | S6 | App adaptable a tablet y celular igual al lienzo (PR #11) | PR #16 |
+| T11 | S8, S1 | Campo › Visitas: lista con buscador por dirección (y código o barrio) + mapa; sin formulario abierto a la derecha; al elegir una vivienda se ve su resumen y el botón «Realizar visita»; solo entonces se muestra únicamente el formulario. Lienzo y app iguales | pendiente |
+| T12 | S8 | Al cerrar sesión no queda la pantalla en blanco: se ve Ciudadanía | pendiente |
 
 ## Log
 
@@ -73,3 +76,4 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
   - Revisión final local de las 10 pestañas: 0 errores de consola. Handoff de gentle-design: implementado, con previewUrl local.
   - Falta: registro DNS A previene → 144.126.148.178 en Cloudflare, que crea el líder.
   - Pendientes menores: dos cargas simultáneas pueden pisarse; el texto de incendio de Condición de hoy sigue largo (solo se cambió Escenarios).
+- **L11** El líder pide rediseñar Campo › Visitas y corregir la pantalla en blanco al cerrar sesión (S8). Se abren T11 y T12. El lienzo se actualiza junto con la app para seguir siendo la referencia.

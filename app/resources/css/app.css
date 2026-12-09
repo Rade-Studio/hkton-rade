@@ -2062,10 +2062,58 @@ button {
 }
 .a-vis {
     display: grid;
-    grid-template-columns: 420px 1fr 420px;
+    grid-template-columns: 420px 1fr;
     gap: 14px;
     padding: 14px;
     height: 100%;
+}
+.a-vis[data-paso='form'] {
+    grid-template-columns: 1fr;
+}
+.vis-col .vis-z {
+    margin-bottom: 10px;
+}
+.vis-z input {
+    padding: 6px 8px;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+    background: var(--superficie);
+    color: var(--texto);
+}
+.vis-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+}
+.vis-col > .scroll {
+    flex: 1;
+    min-height: 0;
+}
+.vis-sel {
+    display: grid;
+    gap: 4px;
+}
+.vis-sel .btn.prim {
+    margin-top: 8px;
+    min-height: 44px;
+}
+.vis-sel-id {
+    font-weight: 700;
+    font-size: 17px;
+}
+.vis-form {
+    display: grid;
+    grid-template-columns: min(390px, 100%);
+    justify-content: center;
+    align-content: start;
+    gap: 12px;
+}
+.vis-form > .btn {
+    justify-self: start;
+}
+.vis-form .tel {
+    width: auto;
 }
 .a-cond {
     display: grid;
@@ -2193,6 +2241,10 @@ button {
     .a-pub,
     .a-vis {
         height: auto;
+    }
+    .vis-col > .scroll {
+        flex: none;
+        max-height: 60vh;
     }
     .a-plan-g > *:first-child,
     .a-cond-g > .mapa,
