@@ -1,6 +1,7 @@
 //! «Condición de hoy» por zona: reglas simples, cada una con su dato, su umbral y su fuente.
 //! No cambia el puntaje de riesgo ni el plan: es una capa aparte para avisar.
 
+use crate::escenario::resumen_open_meteo;
 use crate::fuentes::{Encendidas, IdFuente};
 use crate::lectura::{Punto, SerieNasa, SerieOpenMeteo};
 use serde::Serialize;
@@ -31,6 +32,8 @@ pub struct Parametros {
     pub incendio_lluvia_dia_seco: f64,
     /// Proporción de la lluvia normal del mes por debajo de la cual el mes está «más seco de lo normal».
     pub incendio_deficit: f64,
+    /// En inundación, la zona pasa a atención desde esta fracción de su umbral de lluvia por hora.
+    pub inundacion_atencion_fraccion: f64,
 }
 
 impl Default for Parametros {
@@ -49,6 +52,7 @@ impl Default for Parametros {
             incendio_dias_secos: 10,
             incendio_lluvia_dia_seco: 1.0,
             incendio_deficit: 0.5,
+            inundacion_atencion_fraccion: 0.7,
         }
     }
 }
@@ -117,10 +121,6 @@ fn suma(v: &[Option<f64>]) -> f64 {
     v.iter().flatten().sum()
 }
 
-fn maximo(v: &[Option<f64>]) -> Option<f64> {
-    v.iter().flatten().copied().reduce(f64::max)
-}
-
 fn falta(nombre: &str, encendida: bool) -> String {
     if encendida {
         format!("{nombre} no respondió")
@@ -142,6 +142,101 @@ fn etiqueta_general(n: Nivel) -> &'static str {
     }
 }
 
+/// Resultado de la regla de ladera: el nivel y qué condición se cumplió.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ReglaLadera {
+    pub nivel: Nivel,
+    pub por_lluvia_esperada: bool,
+    pub por_lluvia_pasada: bool,
+    pub por_suelo: bool,
+}
+
+/// Regla de ladera, la misma para la condición de hoy y para los escenarios.
+/// `proxima24`: mayor lluvia esperada en 24 h; `pasada`: lluvia de los últimos 3 días; `suelo`: humedad (m³/m³).
+pub fn regla_ladera(
+    proxima24: f64,
+    pasada: f64,
+    suelo: Option<f64>,
+    p: &Parametros,
+) -> ReglaLadera {
+    let saturado = suelo.is_some_and(|v| v >= p.ladera_suelo_saturado);
+    let alerta_suelo = saturado && pasada >= p.ladera_lluvia_72h_con_suelo_saturado;
+    let por_suelo =
+        saturado && pasada.max(proxima24) >= p.ladera_lluvia_con_suelo_saturado_atencion;
+    let por_lluvia_esperada = proxima24 >= p.ladera_lluvia_24h_atencion;
+    let por_lluvia_pasada = pasada >= p.ladera_lluvia_72h_pasada_atencion;
+    let nivel = if proxima24 >= p.ladera_lluvia_24h_alerta || alerta_suelo {
+        Nivel::Alerta
+    } else if por_lluvia_esperada || por_lluvia_pasada || por_suelo {
+        Nivel::Atencion
+    } else {
+        Nivel::Normal
+    };
+    ReglaLadera {
+        nivel,
+        por_lluvia_esperada,
+        por_lluvia_pasada: por_lluvia_pasada || alerta_suelo,
+        por_suelo,
+    }
+}
+
+/// Las 4 condiciones de incendio que dependen del tiempo; la quinta es «mes más seco de lo normal».
+pub fn condiciones_incendio(
+    tmax: Option<f64>,
+    hr_min: Option<f64>,
+    viento: Option<f64>,
+    dias_secos: u32,
+    p: &Parametros,
+) -> [(bool, String); 4] {
+    let n = |v: Option<f64>| {
+        v.map(|x| format!("{x:.0}"))
+            .unwrap_or_else(|| "sin dato".into())
+    };
+    [
+        (
+            tmax.is_some_and(|v| v >= p.incendio_tmax),
+            format!(
+                "Temperatura máxima {} °C (cuenta desde {:.0} °C)",
+                n(tmax),
+                p.incendio_tmax
+            ),
+        ),
+        (
+            hr_min.is_some_and(|v| v <= p.incendio_hr_min),
+            format!(
+                "Humedad del aire {} % (cuenta si baja de {:.0} %)",
+                n(hr_min),
+                p.incendio_hr_min
+            ),
+        ),
+        (
+            viento.is_some_and(|v| v >= p.incendio_viento),
+            format!(
+                "Viento de hasta {} km/h (cuenta desde {:.0} km/h)",
+                n(viento),
+                p.incendio_viento
+            ),
+        ),
+        (
+            dias_secos >= p.incendio_dias_secos,
+            format!(
+                "{dias_secos} días seguidos sin lluvia (cuenta desde {})",
+                p.incendio_dias_secos
+            ),
+        ),
+    ]
+}
+
+/// Nivel de incendio según cuántas de las 5 condiciones se cumplen.
+pub fn nivel_fuego(puntos: u32) -> (Nivel, &'static str) {
+    match puntos {
+        0 | 1 => (Nivel::Normal, "Bajo"),
+        2 => (Nivel::Atencion, "Moderado"),
+        3 => (Nivel::Alerta, "Alto"),
+        _ => (Nivel::Alerta, "Muy alto"),
+    }
+}
+
 /// Evalúa todas las zonas. `om` va alineado con `puntos`; `None` si Open-Meteo está apagada o falló.
 pub fn evaluar(
     puntos: &[Punto],
@@ -153,11 +248,12 @@ pub fn evaluar(
     puntos
         .iter()
         .enumerate()
-        .map(|(k, punto)| {
+        .filter_map(|(k, punto)| {
             let serie = om.and_then(|s| s.get(k));
             match punto.amenaza {
-                "ladera" => ladera(punto, serie, nasa.map(|n| n.0), encendidas, p),
-                _ => incendio(punto, serie, nasa, encendidas, p),
+                "ladera" => Some(ladera(punto, serie, nasa.map(|n| n.0), encendidas, p)),
+                "incendio" => Some(incendio(punto, serie, nasa, encendidas, p)),
+                _ => None,
             }
         })
         .collect()
@@ -176,30 +272,16 @@ pub fn ladera(
     let mut usadas = Vec::new();
     let mut aviso = None;
 
-    if let Some((s, i)) = om.and_then(|s| s.indice_ahora().map(|i| (s, i))) {
+    if let Some((s, (pasada, proxima24, _, suelo_max))) =
+        om.and_then(|s| resumen_open_meteo(s).map(|r| (s, r)))
+    {
         usadas.push(IdFuente::OpenMeteo);
-        let pasada = suma(&s.lluvia_h[i.saturating_sub(71)..=i]);
-        let fin = (i + 72).min(s.lluvia_h.len().saturating_sub(1));
-        let proxima24 = (i + 1..=fin.saturating_sub(23))
-            .map(|a| suma(&s.lluvia_h[a..a + 24]))
-            .fold(0.0, f64::max);
-        let suelo = s.suelo_h.get(i).copied().flatten();
-        let suelo_max = maximo(&s.suelo_h[i..=fin]);
+        let suelo = s
+            .indice_ahora()
+            .and_then(|i| s.suelo_h.get(i).copied().flatten());
 
-        let alerta_lluvia = proxima24 >= p.ladera_lluvia_24h_alerta;
-        let suelo_sat = suelo_max.is_some_and(|v| v >= p.ladera_suelo_saturado);
-        let alerta_suelo = suelo_sat && pasada >= p.ladera_lluvia_72h_con_suelo_saturado;
-        let lluvia_con_suelo = pasada.max(proxima24) >= p.ladera_lluvia_con_suelo_saturado_atencion;
-        let atencion = proxima24 >= p.ladera_lluvia_24h_atencion
-            || pasada >= p.ladera_lluvia_72h_pasada_atencion
-            || (suelo_sat && lluvia_con_suelo);
-        nivel = if alerta_lluvia || alerta_suelo {
-            Nivel::Alerta
-        } else if atencion {
-            Nivel::Atencion
-        } else {
-            Nivel::Normal
-        };
+        let regla = regla_ladera(proxima24, pasada, suelo_max, p);
+        nivel = regla.nivel;
 
         motivos.push(Motivo {
             texto: format!(
@@ -207,7 +289,7 @@ pub fn ladera(
                 p.ladera_lluvia_24h_alerta
             ),
             fuente: IdFuente::OpenMeteo,
-            cumple: proxima24 >= p.ladera_lluvia_24h_atencion,
+            cumple: regla.por_lluvia_esperada,
             fecha_dato: None,
         });
         motivos.push(Motivo {
@@ -216,7 +298,7 @@ pub fn ladera(
                 p.ladera_lluvia_72h_pasada_atencion
             ),
             fuente: IdFuente::OpenMeteo,
-            cumple: pasada >= p.ladera_lluvia_72h_pasada_atencion || alerta_suelo,
+            cumple: regla.por_lluvia_pasada,
             fecha_dato: None,
         });
         if let Some(v) = suelo.or(suelo_max) {
@@ -229,7 +311,7 @@ pub fn ladera(
                     p.ladera_lluvia_con_suelo_saturado_atencion
                 ),
                 fuente: IdFuente::OpenMeteo,
-                cumple: suelo_sat && lluvia_con_suelo,
+                cumple: regla.por_suelo,
                 fecha_dato: None,
             });
         }
@@ -244,16 +326,7 @@ pub fn ladera(
                     .iter()
                     .filter_map(|&k| s.suelo_h.get(k).copied().flatten())
                     .reduce(f64::max);
-                let n = if lluvia >= p.ladera_lluvia_24h_alerta {
-                    Nivel::Alerta
-                } else if lluvia >= p.ladera_lluvia_24h_atencion
-                    || (suelo_dia.is_some_and(|v| v >= p.ladera_suelo_saturado)
-                        && lluvia >= p.ladera_lluvia_con_suelo_saturado_atencion)
-                {
-                    Nivel::Atencion
-                } else {
-                    Nivel::Normal
-                };
+                let n = regla_ladera(lluvia, 0.0, suelo_dia, p).nivel;
                 let suelo_txt = suelo_dia
                     .map(|v| format!(", suelo {:.0} %", v * 100.0))
                     .unwrap_or_default();
@@ -350,13 +423,13 @@ fn dias_secos(lluvia: &[Option<f64>], hasta: usize, limite: f64) -> u32 {
         .count() as u32
 }
 
-fn nivel_fuego(puntos: u32) -> (Nivel, &'static str) {
-    match puntos {
-        0 | 1 => (Nivel::Normal, "Bajo"),
-        2 => (Nivel::Atencion, "Moderado"),
-        3 => (Nivel::Alerta, "Alto"),
-        _ => (Nivel::Alerta, "Muy alto"),
-    }
+/// Lluvia de los últimos 30 días con dato satelital, la normal para esa época y la fecha del último dato.
+pub fn lluvia_del_mes(n: &SerieNasa, clima: &[f64; 12]) -> Option<(f64, f64, String)> {
+    let u = n.ultimo_valido()?;
+    let desde = u.saturating_sub(29);
+    let llovio = suma(&n.lluvia[desde..=u]);
+    let normal = clima[mes(&n.fechas[u])] * (u - desde + 1) as f64;
+    Some((llovio, normal, fecha_nasa(&n.fechas[u])))
 }
 
 /// Mes (0 = enero) de una fecha `AAAA-MM-DD` o `AAAAMMDD`.
@@ -378,13 +451,7 @@ pub fn incendio(
     let mut aviso = None;
 
     // Mes más seco de lo normal: lluvia de los últimos 30 días satelitales contra el promedio desde 1981.
-    let deficit = nasa.and_then(|(n, clima)| {
-        let u = n.ultimo_valido()?;
-        let desde = u.saturating_sub(29);
-        let llovio = suma(&n.lluvia[desde..=u]);
-        let normal = clima[mes(&n.fechas[u])] * (u - desde + 1) as f64;
-        Some((llovio, normal, fecha_nasa(&n.fechas[u])))
-    });
+    let deficit = nasa.and_then(|(n, clima)| lluvia_del_mes(n, clima));
     let seco_mes = deficit
         .as_ref()
         .is_some_and(|(l, n, _)| *n > 0.0 && *l < p.incendio_deficit * n);
@@ -400,45 +467,7 @@ pub fn incendio(
         });
     }
 
-    let condiciones = |tmax: Option<f64>,
-                       hr: Option<f64>,
-                       viento: Option<f64>,
-                       secos: u32|
-     -> [(bool, String); 4] {
-        [
-            (
-                tmax.is_some_and(|v| v >= p.incendio_tmax),
-                format!(
-                    "Temperatura máxima {:.0} °C (cuenta desde {:.0} °C)",
-                    tmax.unwrap_or(f64::NAN),
-                    p.incendio_tmax
-                ),
-            ),
-            (
-                hr.is_some_and(|v| v <= p.incendio_hr_min),
-                format!(
-                    "Humedad del aire {:.0} % (cuenta si baja de {:.0} %)",
-                    hr.unwrap_or(f64::NAN),
-                    p.incendio_hr_min
-                ),
-            ),
-            (
-                viento.is_some_and(|v| v >= p.incendio_viento),
-                format!(
-                    "Viento de hasta {:.0} km/h (cuenta desde {:.0} km/h)",
-                    viento.unwrap_or(f64::NAN),
-                    p.incendio_viento
-                ),
-            ),
-            (
-                secos >= p.incendio_dias_secos,
-                format!(
-                    "{secos} días seguidos sin lluvia (cuenta desde {})",
-                    p.incendio_dias_secos
-                ),
-            ),
-        ]
-    };
+    let condiciones = |tmax, hr, viento, secos| condiciones_incendio(tmax, hr, viento, secos, p);
 
     let mut puntos_hoy = None;
     if let Some((s, h)) = om.and_then(|s| s.indice_hoy().map(|h| (s, h))) {

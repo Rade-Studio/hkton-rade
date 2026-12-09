@@ -1,10 +1,10 @@
 {
-  "consultado_en": "2026-12-09T16:52:14Z",
+  "consultado_en": "2026-12-09T16:58:04Z",
   "respuesta": {
     "geometry": {
       "coordinates": [
-        -74.833,
-        10.963,
+        -74.821,
+        10.973,
         29.56
       ],
       "type": "Point"
@@ -293,10 +293,10 @@
       }
     },
     "times": {
-      "data": 0.701,
+      "data": 0.52,
       "process": 0.01
     },
     "type": "Feature"
   },
-  "url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=PRECTOTCORR,GWETTOP,T2M_MAX,RH2M,WS2M&community=AG&longitude=-74.8327&latitude=10.9625&start=20261025&end=20261209&format=JSON"
+  "url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=PRECTOTCORR,GWETTOP,T2M_MAX,RH2M,WS2M&community=AG&longitude=-74.8211&latitude=10.9725&start=20261025&end=20261209&format=JSON"
 }

@@ -24,7 +24,7 @@ fn respuesta(nombre: &str) -> Value {
 }
 
 #[test]
-fn las_respuestas_reales_dan_condicion_para_las_siete_zonas() {
+fn las_respuestas_reales_dan_condicion_y_entrada_api_para_las_zonas() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/sample_datos_reto_prevencion");
     let (datos, _) = riesgo::limpiar(riesgo::cargar(&dir).unwrap());
     let pts = puntos(&datos);
@@ -46,6 +46,18 @@ fn las_respuestas_reales_dan_condicion_para_las_siete_zonas() {
         &Parametros::default().con_eventos(&datos),
     );
     assert_eq!(zonas.len(), 7);
+    let seco = clima::escenario::mes_seco(&diario, &clima, &Parametros::default());
+    assert_eq!(
+        seco,
+        Some(false),
+        "noviembre de 2026 llovió más que lo normal"
+    );
+    let api: Vec<_> = om
+        .iter()
+        .filter_map(|s| clima::escenario::clima_api(s, seco, &Parametros::default()))
+        .collect();
+    assert_eq!(api.len(), 14, "entrada API para las 14 zonas");
+    assert!(api.iter().all(|c| c.tmax.is_some() && c.suelo.is_some()));
     for z in &zonas {
         assert_ne!(z.nivel, Nivel::SinDatos, "{}", z.id_zona);
         assert!(!z.dias.is_empty(), "{} trae los próximos días", z.id_zona);

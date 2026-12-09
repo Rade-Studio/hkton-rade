@@ -5,6 +5,7 @@
 //! No modifica el puntaje de riesgo ni el plan.
 
 pub mod condicion;
+pub mod escenario;
 pub mod fuentes;
 pub mod lectura;
 
@@ -16,7 +17,7 @@ pub use lectura::{
 
 use serde::Serialize;
 
-/// Centro de cada zona de ladera o de incendio (promedio de los vértices de su polígono de amenaza media).
+/// Centro de cada zona (inundación, ladera o incendio) (promedio de los vértices de su polígono de amenaza media).
 pub fn puntos(datos: &riesgo::Datos) -> Vec<Punto> {
     datos
         .zonas
@@ -25,7 +26,7 @@ pub fn puntos(datos: &riesgo::Datos) -> Vec<Punto> {
             let amenaza = match z.tipo_amenaza.as_str() {
                 "deslizamiento" => "ladera",
                 "incendio_forestal" => "incendio",
-                _ => return None,
+                _ => "inundacion",
             };
             let anillo = z.poligono_media.as_ref()?;
             let n = anillo.len() as f64;
@@ -55,5 +56,7 @@ pub struct Condicion {
     pub generado_en: String,
     pub fuentes: Vec<Fuente>,
     pub zonas: Vec<CondicionZona>,
+    /// Entrada «API» del simulador de escenarios: el clima de cada zona según las APIs.
+    pub entrada_api: std::collections::BTreeMap<String, escenario::Clima>,
     pub parametros: Parametros,
 }

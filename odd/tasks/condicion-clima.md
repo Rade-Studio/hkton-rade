@@ -15,6 +15,9 @@ Rama `feat/condicion-clima` (motor y guía); el diseño va en `docs/diseno` (PR 
   - Modelo: «Capa aparte: «condición de hoy»»: el puntaje y el plan no cambian.
   - Encender y apagar: «Pantalla «Fuentes de datos»».
   - Orden: «Diseño y motor en paralelo».
+- **S7** «deberia de haber una caja negra (simulador de escenarios) de los datos que saquemos de api contra los datos reales que se carguen por archivos». Decisión: «Simulador «¿qué pasaría si?»»: la entrada se elige (Archivo, API o Manual, por ejemplo «Lluvia 24 h: [ 60 mm ]  Zona: [ZD-01]») y el resultado dice qué zonas se alertan, inmuebles, personas y hogares que reciben mensaje.
+- **S8** «La app en base al modelo diga que escenario puedes suceder en un futuro en base a una inversion de una persona, que puede pasar segun la inversion». Decisión: «Sí, dentro de Plan por zona».
+- **S9** «me diste en todas las propuestas con mapas de punto, como podemos hacer con mapas de calor es viable». Decisión: «Botón «Puntos / Calor»».
 
 ## Tasks
 
@@ -23,6 +26,8 @@ Rama `feat/condicion-clima` (motor y guía); el diseño va en `docs/diseno` (PR 
 | T1 | S1, S2, S6 | `crates/clima`: catálogo de fuentes, lectura de Open-Meteo y NASA POWER, indicadores de ladera e incendio, pruebas con respuestas reales guardadas | f23cf36 |
 | T2 | S1, S2, S4 | CLI `clima`: consulta las APIs, guarda las respuestas crudas con URL y hora, escribe `salidas/condicion.json` | f23cf36 |
 | T3 | S3, S4, S5 | Diseño: pestañas «Condición de hoy» y «Fuentes de datos» con interruptores y la etiqueta «¿De dónde sale?» en las 3 propuestas | |
+| T5 | S7 | `crates/clima`: reglas compartidas entre condición de hoy y escenarios; `simular` con entrada Archivo (estaciones del sample), API (Open-Meteo + NASA) o Manual; inmuebles, personas, críticos y hogares con consentimiento por zona | |
+| T6 | S7, S8, S9 | Diseño: pestaña «Escenarios», presupuesto en Plan por zona y botón «Puntos / Calor» en las 3 propuestas (junto con T3) | |
 | T4 | S2, S3, S4 | Guía para conectarlo en la app (tarea programada, tabla de fuentes, endpoints) y citas de las fuentes | |
 
 ## Log
@@ -39,3 +44,5 @@ Rama `feat/condicion-clima` (motor y guía); el diseño va en `docs/diseno` (PR 
 - **L6** Verificado: 16 pruebas de `clima` y 6 de `riesgo` pasan; clippy sin avisos; consulta real con todo encendido, sin Open-Meteo, sin NASA y sin ambas (avisos correctos en cada caso). Open-Meteo devuelve 3 celdas distintas para las 7 zonas.
 - **L7** Pedido del líder antes de continuar con T3: «antes de continuar me mencionan que deberia de haber una caja negra (simulador de escenarios) de los datos que saquemos de api contra los datos reales que se carguen por archivos»
 - **L8** Pregunta del líder: «La app en base al modelo diga que escenario puedes suceder en un futuro en base a una inversion de una persona, que puede pasar segun la inversion»
+- **L9** Decisiones del líder: S7, S8 y S9. El plan por zona todavía no está en el motor (sus reglas esperan aprobación); el presupuesto se simula en el diseño hasta entonces.
+- **L10** T5 verificado: 23 pruebas de `clima` (reglas, escenarios y respuestas reales con las 14 zonas) y clippy sin avisos. Las reglas de ladera e incendio son las mismas funciones (`regla_ladera`, `condiciones_incendio`, `nivel_fuego`) en la condición de hoy y en el simulador. Archivo del 2026-09-20 13:00: alertas ZI-06 y ZI-07, 118 hogares con mensaje (coincide con la pestaña Alertas del diseño).

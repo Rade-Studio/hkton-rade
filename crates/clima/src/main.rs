@@ -2,11 +2,17 @@
 //! y escribe `salidas/condicion.json`.
 //!
 //! uso: clima [--datos DIR] [--salida DIR] [--sin-open-meteo] [--sin-nasa]
+//!      clima escenario archivo --hora "2026-09-20 13:00"
+//!      clima escenario manual --zona ZD-01 --lluvia-24h 60 [--lluvia-1h N] [--lluvia-72h N] [--suelo 0.42]
+//!                             [--tmax N] [--hr-min N] [--viento N] [--dias-secos N] [--mes-seco]
+//!      clima escenario api          (usa salidas/condicion.json de la última consulta)
 
+use clima::escenario::{self, Clima};
 use clima::{
     Condicion, Encendidas, IdFuente, Parametros, catalogo, centro, evaluar, lectura, puntos,
 };
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -67,7 +73,98 @@ fn consultar(url: &str, crudo: &Path) -> Result<Value, Error> {
     Ok(respuesta)
 }
 
+fn valor<T: std::str::FromStr>(
+    args: &mut impl Iterator<Item = String>,
+    nombre: &str,
+) -> Result<T, Error> {
+    let v = args
+        .next()
+        .ok_or_else(|| format!("falta valor para {nombre}"))?;
+    v.parse()
+        .map_err(|_| format!("valor inválido para {nombre}: {v}").into())
+}
+
+/// `clima escenario <archivo|api|manual> ...`: corre la misma regla con la entrada elegida.
+fn escenario_cli(mut args: impl Iterator<Item = String>) -> Result<(), Error> {
+    let entrada = args
+        .next()
+        .ok_or("falta la entrada: archivo, api o manual")?;
+    let mut dir_datos = PathBuf::from("docs/sample_datos_reto_prevencion");
+    let mut salida = PathBuf::from("salidas");
+    let mut hora = String::from("2026-09-20 13:00");
+    let mut zona: Option<String> = None;
+    let mut c = Clima::default();
+    while let Some(a) = args.next() {
+        match a.as_str() {
+            "--datos" => dir_datos = valor::<String>(&mut args, &a)?.into(),
+            "--salida" => salida = valor::<String>(&mut args, &a)?.into(),
+            "--hora" => hora = valor(&mut args, &a)?,
+            "--zona" => zona = Some(valor(&mut args, &a)?),
+            "--lluvia-1h" => c.lluvia_1h = valor(&mut args, &a)?,
+            "--lluvia-24h" => c.lluvia_24h = valor(&mut args, &a)?,
+            "--lluvia-72h" => c.lluvia_72h_pasada = valor(&mut args, &a)?,
+            "--suelo" => c.suelo = Some(valor(&mut args, &a)?),
+            "--tmax" => c.tmax = Some(valor(&mut args, &a)?),
+            "--hr-min" => c.hr_min = Some(valor(&mut args, &a)?),
+            "--viento" => c.viento = Some(valor(&mut args, &a)?),
+            "--dias-secos" => c.dias_secos = valor(&mut args, &a)?,
+            "--mes-seco" => c.mes_seco = Some(true),
+            otro => return Err(format!("argumento desconocido: {otro}").into()),
+        }
+    }
+    let (datos, _) = riesgo::limpiar(riesgo::cargar(&dir_datos)?);
+    let params = Parametros::default().con_eventos(&datos);
+    let pts = puntos(&datos);
+    let clima: BTreeMap<String, Clima> = match entrada.as_str() {
+        "archivo" => escenario::clima_archivo(&dir_datos, &hora)?,
+        "api" => {
+            let texto = std::fs::read_to_string(salida.join("condicion.json"))
+                .map_err(|e| format!("primero corre `clima` para consultar las APIs ({e})"))?;
+            let v: Value = serde_json::from_str(&texto)?;
+            serde_json::from_value(v["entrada_api"].clone())?
+        }
+        "manual" => match &zona {
+            Some(z) => BTreeMap::from([(z.clone(), c)]),
+            None => pts.iter().map(|p| (p.id_zona.clone(), c.clone())).collect(),
+        },
+        otra => {
+            return Err(format!("entrada desconocida: {otra} (usa archivo, api o manual)").into());
+        }
+    };
+    let resultados = riesgo::puntuar(&datos, &riesgo::Pesos::default());
+    let r = escenario::simular(
+        &pts,
+        &escenario::umbrales(&datos),
+        &clima,
+        &escenario::expuestos(&datos, &resultados),
+        &params,
+    );
+    std::fs::create_dir_all(&salida)?;
+    std::fs::write(
+        salida.join("escenario.json"),
+        serde_json::to_string_pretty(&json!({ "entrada": entrada, "hora": hora, "zonas": r }))?
+            + "\n",
+    )?;
+    for z in &r {
+        println!(
+            "{} {:<9} {:>3} inmuebles {:>4} personas {:>3} hogares con mensaje · {}",
+            z.id_zona,
+            z.etiqueta,
+            z.expuestos.inmuebles,
+            z.expuestos.personas,
+            z.hogares_con_mensaje,
+            z.motivo
+        );
+    }
+    Ok(())
+}
+
 fn main() -> Result<(), Error> {
+    let mut entrada_args = std::env::args().skip(1).peekable();
+    if entrada_args.peek().map(String::as_str) == Some("escenario") {
+        entrada_args.next();
+        return escenario_cli(entrada_args);
+    }
     let mut dir_datos = PathBuf::from("docs/sample_datos_reto_prevencion");
     let mut salida = PathBuf::from("salidas");
     let mut enc = Encendidas::default();
@@ -159,10 +256,20 @@ fn main() -> Result<(), Error> {
         enc,
         &params,
     );
+    let seco = nasa
+        .as_ref()
+        .and_then(|(d, c)| escenario::mes_seco(d, c, &params));
+    let entrada_api: BTreeMap<String, Clima> = om
+        .iter()
+        .flatten()
+        .zip(&pts)
+        .filter_map(|(s, p)| Some((p.id_zona.clone(), escenario::clima_api(s, seco, &params)?)))
+        .collect();
     let condicion = Condicion {
         generado_en: ahora_utc(),
         fuentes,
         zonas,
+        entrada_api,
         parametros: params,
     };
     std::fs::write(
