@@ -1,0 +1,719 @@
+{
+  "generado_en": "2026-12-09T17:00:07Z",
+  "fuentes": [
+    {
+      "id": "sample",
+      "nombre": "Datos del reto",
+      "aporta": "Inmuebles, hogares, zonas de amenaza, emergencias pasadas y lluvia de septiembre de 2026.",
+      "usado_en": "Puntaje de riesgo, plan por zona y alertas de demostración.",
+      "frecuencia": "Se cargan una vez (archivos entregados por el organizador).",
+      "detalle": "Datos sintéticos: no representan un mapa oficial.",
+      "licencia": "Uso académico del hackatón.",
+      "cita": "Hackatón Territorios Inteligentes, sample_datos_reto_prevencion.",
+      "documentacion": "docs/sample_datos_reto_prevencion/README.md",
+      "se_puede_apagar": false,
+      "encendida": true,
+      "ultima_consulta": null,
+      "estado": "ok"
+    },
+    {
+      "id": "open_meteo",
+      "nombre": "Open-Meteo · pronóstico del tiempo",
+      "aporta": "Lluvia hora a hora, humedad del suelo, temperatura, humedad del aire y viento: lo que pasó en los últimos días y lo que se espera los próximos 7.",
+      "usado_en": "Ladera saturada y condición de incendio.",
+      "frecuencia": "Se actualiza cada hora.",
+      "detalle": "Un dato por sector de unos 10 km: describe el sector, no cada calle.",
+      "licencia": "CC BY 4.0. Gratis para uso no comercial; una entidad pública puede instalarlo en su propio servidor (código abierto).",
+      "cita": "Zippenfenig, P. (2023). Open-Meteo.com Weather API. https://open-meteo.com",
+      "documentacion": "https://open-meteo.com/en/docs",
+      "se_puede_apagar": true,
+      "encendida": true,
+      "ultima_consulta": "2026-12-09T17:00:07Z",
+      "estado": "ok"
+    },
+    {
+      "id": "nasa_power",
+      "nombre": "NASA POWER · clima medido por satélite",
+      "aporta": "Lluvia y humedad del suelo medidas por satélite en los últimos días, y la lluvia normal de cada mes desde 1981.",
+      "usado_en": "Comparar el mes actual con lo normal (incendio) y confirmar la humedad del suelo (ladera).",
+      "frecuencia": "Diaria, con 2 a 5 días de retraso.",
+      "detalle": "Un solo dato para toda la ciudad (celda de unos 50 km).",
+      "licencia": "Datos públicos de la NASA; se debe citar la fuente.",
+      "cita": "NASA Langley Research Center, POWER Project, Prediction Of Worldwide Energy Resources. https://power.larc.nasa.gov",
+      "documentacion": "https://power.larc.nasa.gov/docs/services/api/",
+      "se_puede_apagar": true,
+      "encendida": false,
+      "ultima_consulta": null,
+      "estado": "apagada"
+    }
+  ],
+  "zonas": [
+    {
+      "id_zona": "ZD-01",
+      "nombre_zona": "Ladera Alto Bonito",
+      "amenaza": "ladera",
+      "nivel": "normal",
+      "etiqueta": "Normal",
+      "resumen": "Ladera sin lluvia importante ni suelo saturado.",
+      "motivos": [
+        {
+          "texto": "Se esperan hasta 1 mm de lluvia en 24 h en los próximos 3 días (alerta desde 45 mm, la menor lluvia con la que hubo deslizamientos aquí)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        },
+        {
+          "texto": "Llovieron 1 mm en los últimos 3 días (atención desde 40 mm)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        },
+        {
+          "texto": "Humedad del suelo: 17 % de agua, hasta 17 % en 3 días (saturado desde 40 %; solo cuenta si además llueve 10 mm o más)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        }
+      ],
+      "dias": [
+        {
+          "fecha": "2026-12-09",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 18 %"
+        },
+        {
+          "fecha": "2026-12-10",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 17 %"
+        },
+        {
+          "fecha": "2026-12-11",
+          "nivel": "normal",
+          "texto": "1 mm de lluvia, suelo 17 %"
+        },
+        {
+          "fecha": "2026-12-12",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 16 %"
+        },
+        {
+          "fecha": "2026-12-13",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 16 %"
+        },
+        {
+          "fecha": "2026-12-14",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 16 %"
+        },
+        {
+          "fecha": "2026-12-15",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 16 %"
+        }
+      ],
+      "aviso": "Sin confirmación por satélite: NASA POWER está apagada.",
+      "fuentes_usadas": [
+        "open_meteo"
+      ]
+    },
+    {
+      "id_zona": "ZD-02",
+      "nombre_zona": "Ladera Loma Verde",
+      "amenaza": "ladera",
+      "nivel": "normal",
+      "etiqueta": "Normal",
+      "resumen": "Ladera sin lluvia importante ni suelo saturado.",
+      "motivos": [
+        {
+          "texto": "Se esperan hasta 3 mm de lluvia en 24 h en los próximos 3 días (alerta desde 45 mm, la menor lluvia con la que hubo deslizamientos aquí)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        },
+        {
+          "texto": "Llovieron 2 mm en los últimos 3 días (atención desde 40 mm)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        },
+        {
+          "texto": "Humedad del suelo: 46 % de agua, hasta 46 % en 3 días (saturado desde 40 %; solo cuenta si además llueve 10 mm o más)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        }
+      ],
+      "dias": [
+        {
+          "fecha": "2026-12-09",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 46 %"
+        },
+        {
+          "fecha": "2026-12-10",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 45 %"
+        },
+        {
+          "fecha": "2026-12-11",
+          "nivel": "normal",
+          "texto": "3 mm de lluvia, suelo 44 %"
+        },
+        {
+          "fecha": "2026-12-12",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 43 %"
+        },
+        {
+          "fecha": "2026-12-13",
+          "nivel": "normal",
+          "texto": "1 mm de lluvia, suelo 43 %"
+        },
+        {
+          "fecha": "2026-12-14",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 42 %"
+        },
+        {
+          "fecha": "2026-12-15",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 42 %"
+        }
+      ],
+      "aviso": "Sin confirmación por satélite: NASA POWER está apagada.",
+      "fuentes_usadas": [
+        "open_meteo"
+      ]
+    },
+    {
+      "id_zona": "ZD-03",
+      "nombre_zona": "Ladera Los Pinos - La Colina",
+      "amenaza": "ladera",
+      "nivel": "normal",
+      "etiqueta": "Normal",
+      "resumen": "Ladera sin lluvia importante ni suelo saturado.",
+      "motivos": [
+        {
+          "texto": "Se esperan hasta 3 mm de lluvia en 24 h en los próximos 3 días (alerta desde 45 mm, la menor lluvia con la que hubo deslizamientos aquí)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        },
+        {
+          "texto": "Llovieron 2 mm en los últimos 3 días (atención desde 40 mm)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        },
+        {
+          "texto": "Humedad del suelo: 46 % de agua, hasta 46 % en 3 días (saturado desde 40 %; solo cuenta si además llueve 10 mm o más)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        }
+      ],
+      "dias": [
+        {
+          "fecha": "2026-12-09",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 46 %"
+        },
+        {
+          "fecha": "2026-12-10",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 45 %"
+        },
+        {
+          "fecha": "2026-12-11",
+          "nivel": "normal",
+          "texto": "3 mm de lluvia, suelo 44 %"
+        },
+        {
+          "fecha": "2026-12-12",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 43 %"
+        },
+        {
+          "fecha": "2026-12-13",
+          "nivel": "normal",
+          "texto": "1 mm de lluvia, suelo 43 %"
+        },
+        {
+          "fecha": "2026-12-14",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 42 %"
+        },
+        {
+          "fecha": "2026-12-15",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 42 %"
+        }
+      ],
+      "aviso": "Sin confirmación por satélite: NASA POWER está apagada.",
+      "fuentes_usadas": [
+        "open_meteo"
+      ]
+    },
+    {
+      "id_zona": "ZD-04",
+      "nombre_zona": "Ladera Nueva Vida - El Mirador",
+      "amenaza": "ladera",
+      "nivel": "normal",
+      "etiqueta": "Normal",
+      "resumen": "Ladera sin lluvia importante ni suelo saturado.",
+      "motivos": [
+        {
+          "texto": "Se esperan hasta 3 mm de lluvia en 24 h en los próximos 3 días (alerta desde 45 mm, la menor lluvia con la que hubo deslizamientos aquí)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        },
+        {
+          "texto": "Llovieron 2 mm en los últimos 3 días (atención desde 40 mm)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        },
+        {
+          "texto": "Humedad del suelo: 46 % de agua, hasta 46 % en 3 días (saturado desde 40 %; solo cuenta si además llueve 10 mm o más)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        }
+      ],
+      "dias": [
+        {
+          "fecha": "2026-12-09",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 46 %"
+        },
+        {
+          "fecha": "2026-12-10",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 45 %"
+        },
+        {
+          "fecha": "2026-12-11",
+          "nivel": "normal",
+          "texto": "3 mm de lluvia, suelo 44 %"
+        },
+        {
+          "fecha": "2026-12-12",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 43 %"
+        },
+        {
+          "fecha": "2026-12-13",
+          "nivel": "normal",
+          "texto": "1 mm de lluvia, suelo 43 %"
+        },
+        {
+          "fecha": "2026-12-14",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 42 %"
+        },
+        {
+          "fecha": "2026-12-15",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 42 %"
+        }
+      ],
+      "aviso": "Sin confirmación por satélite: NASA POWER está apagada.",
+      "fuentes_usadas": [
+        "open_meteo"
+      ]
+    },
+    {
+      "id_zona": "ZD-05",
+      "nombre_zona": "Ladera Las Palmas",
+      "amenaza": "ladera",
+      "nivel": "normal",
+      "etiqueta": "Normal",
+      "resumen": "Ladera sin lluvia importante ni suelo saturado.",
+      "motivos": [
+        {
+          "texto": "Se esperan hasta 3 mm de lluvia en 24 h en los próximos 3 días (alerta desde 45 mm, la menor lluvia con la que hubo deslizamientos aquí)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        },
+        {
+          "texto": "Llovieron 2 mm en los últimos 3 días (atención desde 40 mm)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        },
+        {
+          "texto": "Humedad del suelo: 46 % de agua, hasta 46 % en 3 días (saturado desde 40 %; solo cuenta si además llueve 10 mm o más)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        }
+      ],
+      "dias": [
+        {
+          "fecha": "2026-12-09",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 46 %"
+        },
+        {
+          "fecha": "2026-12-10",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 45 %"
+        },
+        {
+          "fecha": "2026-12-11",
+          "nivel": "normal",
+          "texto": "3 mm de lluvia, suelo 44 %"
+        },
+        {
+          "fecha": "2026-12-12",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 43 %"
+        },
+        {
+          "fecha": "2026-12-13",
+          "nivel": "normal",
+          "texto": "1 mm de lluvia, suelo 43 %"
+        },
+        {
+          "fecha": "2026-12-14",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 42 %"
+        },
+        {
+          "fecha": "2026-12-15",
+          "nivel": "normal",
+          "texto": "0 mm de lluvia, suelo 42 %"
+        }
+      ],
+      "aviso": "Sin confirmación por satélite: NASA POWER está apagada.",
+      "fuentes_usadas": [
+        "open_meteo"
+      ]
+    },
+    {
+      "id_zona": "ZF-01",
+      "nombre_zona": "Cobertura vegetal Villa Linda",
+      "amenaza": "incendio",
+      "nivel": "normal",
+      "etiqueta": "Bajo",
+      "resumen": "Se cumplen 0 de 5 condiciones que facilitan un incendio de vegetación.",
+      "motivos": [
+        {
+          "texto": "Temperatura máxima 32 °C (cuenta desde 33 °C)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        },
+        {
+          "texto": "Humedad del aire 65 % (cuenta si baja de 45 %)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        },
+        {
+          "texto": "Viento de hasta 18 km/h (cuenta desde 20 km/h)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        },
+        {
+          "texto": "2 días seguidos sin lluvia (cuenta desde 10)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        }
+      ],
+      "dias": [
+        {
+          "fecha": "2026-12-09",
+          "nivel": "normal",
+          "texto": "Bajo: 0 de 5 condiciones"
+        },
+        {
+          "fecha": "2026-12-10",
+          "nivel": "normal",
+          "texto": "Bajo: 0 de 5 condiciones"
+        },
+        {
+          "fecha": "2026-12-11",
+          "nivel": "normal",
+          "texto": "Bajo: 0 de 5 condiciones"
+        },
+        {
+          "fecha": "2026-12-12",
+          "nivel": "normal",
+          "texto": "Bajo: 0 de 5 condiciones"
+        },
+        {
+          "fecha": "2026-12-13",
+          "nivel": "normal",
+          "texto": "Bajo: 0 de 5 condiciones"
+        },
+        {
+          "fecha": "2026-12-14",
+          "nivel": "normal",
+          "texto": "Bajo: 0 de 5 condiciones"
+        },
+        {
+          "fecha": "2026-12-15",
+          "nivel": "normal",
+          "texto": "Bajo: 0 de 5 condiciones"
+        }
+      ],
+      "aviso": "Sin comparar con la lluvia normal del mes: NASA POWER está apagada.",
+      "fuentes_usadas": [
+        "open_meteo"
+      ]
+    },
+    {
+      "id_zona": "ZF-02",
+      "nombre_zona": "Cobertura vegetal Humedal Norte",
+      "amenaza": "incendio",
+      "nivel": "atencion",
+      "etiqueta": "Moderado",
+      "resumen": "Se cumplen 2 de 5 condiciones que facilitan un incendio de vegetación.",
+      "motivos": [
+        {
+          "texto": "Temperatura máxima 30 °C (cuenta desde 33 °C)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        },
+        {
+          "texto": "Humedad del aire 71 % (cuenta si baja de 45 %)",
+          "fuente": "open_meteo",
+          "cumple": false,
+          "fecha_dato": null
+        },
+        {
+          "texto": "Viento de hasta 40 km/h (cuenta desde 20 km/h)",
+          "fuente": "open_meteo",
+          "cumple": true,
+          "fecha_dato": null
+        },
+        {
+          "texto": "25 días seguidos sin lluvia (cuenta desde 10)",
+          "fuente": "open_meteo",
+          "cumple": true,
+          "fecha_dato": null
+        }
+      ],
+      "dias": [
+        {
+          "fecha": "2026-12-09",
+          "nivel": "atencion",
+          "texto": "Moderado: 2 de 5 condiciones"
+        },
+        {
+          "fecha": "2026-12-10",
+          "nivel": "atencion",
+          "texto": "Moderado: 2 de 5 condiciones"
+        },
+        {
+          "fecha": "2026-12-11",
+          "nivel": "atencion",
+          "texto": "Moderado: 2 de 5 condiciones"
+        },
+        {
+          "fecha": "2026-12-12",
+          "nivel": "atencion",
+          "texto": "Moderado: 2 de 5 condiciones"
+        },
+        {
+          "fecha": "2026-12-13",
+          "nivel": "atencion",
+          "texto": "Moderado: 2 de 5 condiciones"
+        },
+        {
+          "fecha": "2026-12-14",
+          "nivel": "atencion",
+          "texto": "Moderado: 2 de 5 condiciones"
+        },
+        {
+          "fecha": "2026-12-15",
+          "nivel": "atencion",
+          "texto": "Moderado: 2 de 5 condiciones"
+        }
+      ],
+      "aviso": "Sin comparar con la lluvia normal del mes: NASA POWER está apagada.",
+      "fuentes_usadas": [
+        "open_meteo"
+      ]
+    }
+  ],
+  "entrada_api": {
+    "ZD-01": {
+      "lluvia_1h": 0.0,
+      "lluvia_24h": 0.9,
+      "lluvia_72h_pasada": 1.3000000000000003,
+      "suelo": 0.172,
+      "tmax": 31.5,
+      "hr_min": 62.0,
+      "viento": 27.7,
+      "dias_secos": 2,
+      "mes_seco": null
+    },
+    "ZD-02": {
+      "lluvia_1h": 0.0,
+      "lluvia_24h": 3.0,
+      "lluvia_72h_pasada": 1.9000000000000001,
+      "suelo": 0.455,
+      "tmax": 31.6,
+      "hr_min": 65.0,
+      "viento": 17.9,
+      "dias_secos": 2,
+      "mes_seco": null
+    },
+    "ZD-03": {
+      "lluvia_1h": 0.0,
+      "lluvia_24h": 3.0,
+      "lluvia_72h_pasada": 1.9000000000000001,
+      "suelo": 0.455,
+      "tmax": 31.6,
+      "hr_min": 65.0,
+      "viento": 17.9,
+      "dias_secos": 2,
+      "mes_seco": null
+    },
+    "ZD-04": {
+      "lluvia_1h": 0.0,
+      "lluvia_24h": 3.0,
+      "lluvia_72h_pasada": 1.9000000000000001,
+      "suelo": 0.455,
+      "tmax": 31.6,
+      "hr_min": 65.0,
+      "viento": 17.9,
+      "dias_secos": 2,
+      "mes_seco": null
+    },
+    "ZD-05": {
+      "lluvia_1h": 0.0,
+      "lluvia_24h": 3.0,
+      "lluvia_72h_pasada": 1.9000000000000001,
+      "suelo": 0.455,
+      "tmax": 31.6,
+      "hr_min": 65.0,
+      "viento": 17.9,
+      "dias_secos": 2,
+      "mes_seco": null
+    },
+    "ZF-01": {
+      "lluvia_1h": 0.0,
+      "lluvia_24h": 3.0,
+      "lluvia_72h_pasada": 1.9000000000000001,
+      "suelo": 0.455,
+      "tmax": 31.6,
+      "hr_min": 65.0,
+      "viento": 17.9,
+      "dias_secos": 2,
+      "mes_seco": null
+    },
+    "ZF-02": {
+      "lluvia_1h": 0.0,
+      "lluvia_24h": 0.8,
+      "lluvia_72h_pasada": 0.7999999999999999,
+      "suelo": 0.171,
+      "tmax": 30.5,
+      "hr_min": 71.0,
+      "viento": 40.1,
+      "dias_secos": 25,
+      "mes_seco": null
+    },
+    "ZI-01": {
+      "lluvia_1h": 0.2,
+      "lluvia_24h": 3.3000000000000003,
+      "lluvia_72h_pasada": 0.9,
+      "suelo": 0.378,
+      "tmax": 33.1,
+      "hr_min": 56.0,
+      "viento": 18.4,
+      "dias_secos": 11,
+      "mes_seco": null
+    },
+    "ZI-02": {
+      "lluvia_1h": 0.0,
+      "lluvia_24h": 1.3,
+      "lluvia_72h_pasada": 0.8,
+      "suelo": 0.205,
+      "tmax": 30.9,
+      "hr_min": 66.0,
+      "viento": 28.6,
+      "dias_secos": 24,
+      "mes_seco": null
+    },
+    "ZI-03": {
+      "lluvia_1h": 0.0,
+      "lluvia_24h": 1.3,
+      "lluvia_72h_pasada": 0.8,
+      "suelo": 0.205,
+      "tmax": 30.9,
+      "hr_min": 66.0,
+      "viento": 28.6,
+      "dias_secos": 24,
+      "mes_seco": null
+    },
+    "ZI-04": {
+      "lluvia_1h": 0.2,
+      "lluvia_24h": 3.3000000000000003,
+      "lluvia_72h_pasada": 0.9,
+      "suelo": 0.378,
+      "tmax": 33.1,
+      "hr_min": 56.0,
+      "viento": 18.4,
+      "dias_secos": 11,
+      "mes_seco": null
+    },
+    "ZI-05": {
+      "lluvia_1h": 0.0,
+      "lluvia_24h": 3.0,
+      "lluvia_72h_pasada": 1.9000000000000001,
+      "suelo": 0.455,
+      "tmax": 31.6,
+      "hr_min": 65.0,
+      "viento": 17.9,
+      "dias_secos": 2,
+      "mes_seco": null
+    },
+    "ZI-06": {
+      "lluvia_1h": 0.0,
+      "lluvia_24h": 0.9,
+      "lluvia_72h_pasada": 1.3000000000000003,
+      "suelo": 0.172,
+      "tmax": 31.5,
+      "hr_min": 62.0,
+      "viento": 27.7,
+      "dias_secos": 2,
+      "mes_seco": null
+    },
+    "ZI-07": {
+      "lluvia_1h": 0.0,
+      "lluvia_24h": 0.8,
+      "lluvia_72h_pasada": 0.7999999999999999,
+      "suelo": 0.171,
+      "tmax": 30.5,
+      "hr_min": 71.0,
+      "viento": 40.1,
+      "dias_secos": 25,
+      "mes_seco": null
+    }
+  },
+  "parametros": {
+    "ladera_lluvia_24h_alerta": 45.0,
+    "ladera_lluvia_24h_atencion": 25.0,
+    "ladera_lluvia_72h_pasada_atencion": 40.0,
+    "ladera_suelo_saturado": 0.4,
+    "ladera_lluvia_con_suelo_saturado_atencion": 10.0,
+    "ladera_lluvia_72h_con_suelo_saturado": 20.0,
+    "ladera_nasa_suelo_humedo": 0.7,
+    "incendio_tmax": 33.0,
+    "incendio_hr_min": 45.0,
+    "incendio_viento": 20.0,
+    "incendio_dias_secos": 10,
+    "incendio_lluvia_dia_seco": 1.0,
+    "incendio_deficit": 0.5,
+    "inundacion_atencion_fraccion": 0.7
+  }
+}

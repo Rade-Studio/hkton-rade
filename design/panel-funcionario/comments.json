@@ -24,13 +24,14 @@
       "excerpt": "Notificaciones ZI-06 Inundación Puerto Nuevo 47 mm/h en EST-04 (umbral 25) · 20 de sept · 13:00 CorreoSMS Alerta general de zona + 52 de 59 hogares con consentimiento · 3 inmuebles críticos ZI-07 Inundación ribereña Las Garzas 47 mm/h en EST-04 (umbral 40) · 20 de sept · 13:00 CorreoSMS Alerta gener",
       "comment": "Solucionale el overflow que tiene en vista mobile y revisa que tambien no pase en tablet",
       "createdAt": "2026-12-09T16:24:32.566Z",
-      "status": "open",
+      "status": "resolved",
       "sentAt": "2026-12-09T16:24:32.578Z",
-      "resolvedAt": null,
+      "resolvedAt": "2026-12-09T16:38:08.690Z",
       "viewport": {
         "width": 390,
         "height": 844
-      }
+      },
+      "resolution": "03 adaptable: en ≤1100 px los paneles flotantes van en columna bajo el mapa; sin desborde verificado a 390, 768 y 1024 px en las 7 pestañas."
     }
   ]
 }

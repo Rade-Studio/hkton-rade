@@ -1,6 +1,6 @@
 {
   "title": "Territorio Previene — app completa",
-  "brief": "App completa con los tres usuarios del reto: Planeación (Mapa, Plan por zona, Alertas, Calidad de datos), Campo (visitas desde el celular) y Ciudadanía (Consulta pública y Mi vivienda con la ficha para la familia). Datos reales del motor; el plan se simula con las reglas propuestas en docs/diseno.md.",
+  "brief": "App completa con los tres usuarios del reto: Planeación (Mapa con Puntos/Calor, Plan por zona con presupuesto, Condición de hoy, Escenarios, Calidad de datos, Fuentes de datos), Campo (visitas desde el celular) y Ciudadanía (Consulta pública y Mi vivienda con la ficha para la familia). Datos reales del motor; el plan se simula con las reglas propuestas en docs/diseno.md.",
   "artboards": [
     {
       "file": "01-mapa-al-centro.html",

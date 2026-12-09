@@ -1,0 +1,153 @@
+{
+  "generado_en": "2026-12-09T17:00:07Z",
+  "fuentes": [
+    {
+      "id": "sample",
+      "nombre": "Datos del reto",
+      "aporta": "Inmuebles, hogares, zonas de amenaza, emergencias pasadas y lluvia de septiembre de 2026.",
+      "usado_en": "Puntaje de riesgo, plan por zona y alertas de demostración.",
+      "frecuencia": "Se cargan una vez (archivos entregados por el organizador).",
+      "detalle": "Datos sintéticos: no representan un mapa oficial.",
+      "licencia": "Uso académico del hackatón.",
+      "cita": "Hackatón Territorios Inteligentes, sample_datos_reto_prevencion.",
+      "documentacion": "docs/sample_datos_reto_prevencion/README.md",
+      "se_puede_apagar": false,
+      "encendida": true,
+      "ultima_consulta": null,
+      "estado": "ok"
+    },
+    {
+      "id": "open_meteo",
+      "nombre": "Open-Meteo · pronóstico del tiempo",
+      "aporta": "Lluvia hora a hora, humedad del suelo, temperatura, humedad del aire y viento: lo que pasó en los últimos días y lo que se espera los próximos 7.",
+      "usado_en": "Ladera saturada y condición de incendio.",
+      "frecuencia": "Se actualiza cada hora.",
+      "detalle": "Un dato por sector de unos 10 km: describe el sector, no cada calle.",
+      "licencia": "CC BY 4.0. Gratis para uso no comercial; una entidad pública puede instalarlo en su propio servidor (código abierto).",
+      "cita": "Zippenfenig, P. (2023). Open-Meteo.com Weather API. https://open-meteo.com",
+      "documentacion": "https://open-meteo.com/en/docs",
+      "se_puede_apagar": true,
+      "encendida": false,
+      "ultima_consulta": null,
+      "estado": "apagada"
+    },
+    {
+      "id": "nasa_power",
+      "nombre": "NASA POWER · clima medido por satélite",
+      "aporta": "Lluvia y humedad del suelo medidas por satélite en los últimos días, y la lluvia normal de cada mes desde 1981.",
+      "usado_en": "Comparar el mes actual con lo normal (incendio) y confirmar la humedad del suelo (ladera).",
+      "frecuencia": "Diaria, con 2 a 5 días de retraso.",
+      "detalle": "Un solo dato para toda la ciudad (celda de unos 50 km).",
+      "licencia": "Datos públicos de la NASA; se debe citar la fuente.",
+      "cita": "NASA Langley Research Center, POWER Project, Prediction Of Worldwide Energy Resources. https://power.larc.nasa.gov",
+      "documentacion": "https://power.larc.nasa.gov/docs/services/api/",
+      "se_puede_apagar": true,
+      "encendida": false,
+      "ultima_consulta": null,
+      "estado": "apagada"
+    }
+  ],
+  "zonas": [
+    {
+      "id_zona": "ZD-01",
+      "nombre_zona": "Ladera Alto Bonito",
+      "amenaza": "ladera",
+      "nivel": "sin_datos",
+      "etiqueta": "Sin datos",
+      "resumen": "No hay datos del clima para esta zona.",
+      "motivos": [],
+      "dias": [],
+      "aviso": "No se puede calcular: Open-Meteo está apagada y NASA POWER está apagada.",
+      "fuentes_usadas": []
+    },
+    {
+      "id_zona": "ZD-02",
+      "nombre_zona": "Ladera Loma Verde",
+      "amenaza": "ladera",
+      "nivel": "sin_datos",
+      "etiqueta": "Sin datos",
+      "resumen": "No hay datos del clima para esta zona.",
+      "motivos": [],
+      "dias": [],
+      "aviso": "No se puede calcular: Open-Meteo está apagada y NASA POWER está apagada.",
+      "fuentes_usadas": []
+    },
+    {
+      "id_zona": "ZD-03",
+      "nombre_zona": "Ladera Los Pinos - La Colina",
+      "amenaza": "ladera",
+      "nivel": "sin_datos",
+      "etiqueta": "Sin datos",
+      "resumen": "No hay datos del clima para esta zona.",
+      "motivos": [],
+      "dias": [],
+      "aviso": "No se puede calcular: Open-Meteo está apagada y NASA POWER está apagada.",
+      "fuentes_usadas": []
+    },
+    {
+      "id_zona": "ZD-04",
+      "nombre_zona": "Ladera Nueva Vida - El Mirador",
+      "amenaza": "ladera",
+      "nivel": "sin_datos",
+      "etiqueta": "Sin datos",
+      "resumen": "No hay datos del clima para esta zona.",
+      "motivos": [],
+      "dias": [],
+      "aviso": "No se puede calcular: Open-Meteo está apagada y NASA POWER está apagada.",
+      "fuentes_usadas": []
+    },
+    {
+      "id_zona": "ZD-05",
+      "nombre_zona": "Ladera Las Palmas",
+      "amenaza": "ladera",
+      "nivel": "sin_datos",
+      "etiqueta": "Sin datos",
+      "resumen": "No hay datos del clima para esta zona.",
+      "motivos": [],
+      "dias": [],
+      "aviso": "No se puede calcular: Open-Meteo está apagada y NASA POWER está apagada.",
+      "fuentes_usadas": []
+    },
+    {
+      "id_zona": "ZF-01",
+      "nombre_zona": "Cobertura vegetal Villa Linda",
+      "amenaza": "incendio",
+      "nivel": "sin_datos",
+      "etiqueta": "Sin datos",
+      "resumen": "No hay datos del clima para esta zona.",
+      "motivos": [],
+      "dias": [],
+      "aviso": "No se puede calcular: Open-Meteo está apagada y NASA POWER está apagada.",
+      "fuentes_usadas": []
+    },
+    {
+      "id_zona": "ZF-02",
+      "nombre_zona": "Cobertura vegetal Humedal Norte",
+      "amenaza": "incendio",
+      "nivel": "sin_datos",
+      "etiqueta": "Sin datos",
+      "resumen": "No hay datos del clima para esta zona.",
+      "motivos": [],
+      "dias": [],
+      "aviso": "No se puede calcular: Open-Meteo está apagada y NASA POWER está apagada.",
+      "fuentes_usadas": []
+    }
+  ],
+  "entrada_api": {},
+  "parametros": {
+    "ladera_lluvia_24h_alerta": 45.0,
+    "ladera_lluvia_24h_atencion": 25.0,
+    "ladera_lluvia_72h_pasada_atencion": 40.0,
+    "ladera_suelo_saturado": 0.4,
+    "ladera_lluvia_con_suelo_saturado_atencion": 10.0,
+    "ladera_lluvia_72h_con_suelo_saturado": 20.0,
+    "ladera_nasa_suelo_humedo": 0.7,
+    "incendio_tmax": 33.0,
+    "incendio_hr_min": 45.0,
+    "incendio_viento": 20.0,
+    "incendio_dias_secos": 10,
+    "incendio_lluvia_dia_seco": 1.0,
+    "incendio_deficit": 0.5,
+    "inundacion_atencion_fraccion": 0.7
+  }
+}
