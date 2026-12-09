@@ -42,7 +42,7 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
 | T5 | S1, S3 | Integración: el frontend consume `/api/panel`; comparación en el navegador contra el lienzo; `handoff` implementado con previewUrl | pendiente |
 | T6 | S4 | Cargar datos real: subir → revisar → publicar con versiones; vuelve a correr el motor sin reiniciar | pendiente |
 | T7 | S1 | Despliegue en Coolify con URL pública | pendiente |
-| T8 | S5, S3 | Mi vivienda por dirección + clave de la visita: búsqueda por dirección; con clave válida, nivel, medida y qué hacer de esa casa; sin clave, solo su zona. La clave se ve en Campo › Visitas | pendiente |
+| T8 | S5, S3 | Mi vivienda por dirección + clave de la visita: búsqueda por dirección; con clave válida, nivel, medida y qué hacer de esa casa; sin clave, solo su zona. La clave se ve en Campo › Visitas | PR #17 |
 | T9 | S5 | Motor de clima: razón de alerta de incendio en Escenarios con el texto corto del lienzo | PR #15 |
 | T10 | S6 | App adaptable a tablet y celular igual al lienzo (PR #11) | PR #16 |
 
@@ -61,3 +61,4 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
 - **L6** T4 unido: Condición de hoy y Escenarios (PR #12, revisión nativa aprobada, lineage review-6a25ef096c5a8f25; reglas desde clima vía GET/POST /api/escenarios) y Calidad, Fuentes, Cargar, Visitas, Público y Mi vivienda (PR #13, riesgo medio). Diferencias con el lienzo: Mi vivienda (por zona, 8,5 %) y el texto de incendio en Escenarios (más largo). El líder decidió S5. Se abren T8, T9 y T10.
 - **L7** T9 verificado: la razón de incendio en Escenarios sale del motor igual al lienzo («Se cumplen 1 de 5 condiciones de incendio: viento 40 km/h»); Condición de hoy sin cambios. Prueba nueva con 6 casos; suites de clima y app en verde.
 - **L8** T10 verificado en Chromium: sin desborde horizontal en 1440, 820 y 390 px; mapa 800×1014 (tablet) y 370×678 (celular), igual al lienzo; Mapa contra el lienzo 0,000–0,025 %; escritorio sin cambios (0,000 %).
+- **L9** T8 verificado: POST /api/vivienda (público), 41 pruebas; ficha con dirección + clave a 0,43 % del lienzo; la clave se ve en Visitas y en la ficha de la familia. Revisión nativa (ítem 2): aprobada, lineage review-a079ddfd12370818. Antes de publicar (T7): sin clave, la respuesta distingue «dirección del registro» de «no encontrada» (oráculo de pertenencia, R1-001); el resumen de zona sale de la vista de planeación y no de la pública (R3-003); el límite de 5 intentos por IP detrás del proxy de Coolify sería compartido por todos (R3-002); la clave depende de APP_KEY (debe ser estable). Otros: dirección repetida en dos zonas da «ambigua» aun completa; 422 por clave larga dice «escribe la dirección»; «N» de Norte se descarta.
