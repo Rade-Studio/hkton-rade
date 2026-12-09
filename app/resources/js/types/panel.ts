@@ -138,8 +138,9 @@ export interface Calidad {
 
 export interface Barrio {
     b: string;
-    n: number;
-    pca: number;
+    /** null en la vista pública si el grupo es menor de 5 o se puede deducir */
+    n: number | null;
+    pca: number | null;
     z: string[];
     loc: string | null;
 }

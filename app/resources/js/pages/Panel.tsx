@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 
+import { SECCIONES_DATOS } from '../components/panel/datos';
 import Condicion from '../components/panel/secciones/Condicion';
 import Escenarios from '../components/panel/secciones/Escenarios';
 import Mapa from '../components/panel/secciones/Mapa';
@@ -20,6 +21,7 @@ interface Props {
 }
 
 export default function Panel({ seccion }: Props) {
+    const Datos = SECCIONES_DATOS[seccion];
     return (
         <>
             <Head title={`${tituloDe(seccion)} — Territorio Previene`} />
@@ -31,6 +33,8 @@ export default function Panel({ seccion }: Props) {
                 <Condicion />
             ) : seccion === 'escenarios' ? (
                 <Escenarios />
+            ) : Datos ? (
+                <Datos />
             ) : (
                 <Pendiente seccion={seccion} />
             )}

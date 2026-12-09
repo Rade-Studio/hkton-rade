@@ -26,6 +26,7 @@ export interface EstadoPanel {
     financ: Financiacion;
     /** fuentes encendidas (se cambian en Fuentes de datos) */
     fon: Record<'open_meteo' | 'nasa_power', boolean>;
+    setFon: (f: Record<'open_meteo' | 'nasa_power', boolean>) => void;
     /** vista común de todos los mapas: [x, y, ancho, alto] */
     vb: number[];
     vb0: number[];
