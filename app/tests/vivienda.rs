@@ -359,6 +359,9 @@ async fn mas_de_30_consultas_por_minuto_responden_429(app: Application) {
             .with_ip([203, 0, 113, 11])
             .json(json!({ "direccion": "Calle 60 # 28-12" }))
     };
+    // El límite devuelve un intento cada 2 s; la primera consulta carga el panel y puede tardar
+    // más que eso, así que el reloj queda quieto para que las 31 caigan en el mismo minuto.
+    app.freeze_time();
     for _ in 0..30 {
         consulta().await.assert_ok();
     }
@@ -401,11 +404,13 @@ fn config() -> PanelConfig {
         datos: None,
         clima: None,
         osm: None,
+        cargas: None,
     }
 }
 
 fn claves(llave: &[u8]) -> Vec<Value> {
-    let panel = Panel::cargar(&config(), llave).unwrap();
+    let c = config();
+    let panel = Panel::de_carpeta(&c, llave, 1, &c.ruta_datos()).unwrap();
     panel.vista(Rol::Planeacion)["inm"]
         .as_array()
         .unwrap()
@@ -414,8 +419,8 @@ fn claves(llave: &[u8]) -> Vec<Value> {
         .collect()
 }
 
-#[test]
-fn la_clave_es_la_misma_con_el_mismo_secreto_y_cambia_con_otro() {
+#[laravel::test]
+async fn la_clave_es_la_misma_con_el_mismo_secreto_y_cambia_con_otro(_app: Application) {
     let a = llave_claves(Some("secreto-a"), "app-key-1");
     assert_eq!(claves(&a), claves(&llave_claves(Some("secreto-a"), "app-key-2")));
     assert_ne!(claves(&a), claves(&llave_claves(Some("secreto-b"), "app-key-1")));

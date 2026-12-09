@@ -106,6 +106,7 @@ fn las_rutas_por_defecto_no_dependen_del_directorio_de_trabajo() {
         datos: None,
         clima: None,
         osm: None,
+        cargas: None,
     };
 
     for ruta in [config.ruta_datos(), config.ruta_clima(), config.ruta_osm()] {
@@ -117,6 +118,7 @@ fn las_rutas_por_defecto_no_dependen_del_directorio_de_trabajo() {
         datos: Some("otra/carpeta".into()),
         clima: None,
         osm: None,
+        cargas: None,
     };
     assert_eq!(propia.ruta_datos(), std::path::Path::new("otra/carpeta"));
 }

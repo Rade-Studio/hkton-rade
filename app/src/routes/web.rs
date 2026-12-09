@@ -1,7 +1,9 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{escenarios, panel, panel_datos, sessions};
+use crate::http::handlers::{
+    carga_publicaciones, cargas, escenarios, panel, panel_datos, sessions, version_activaciones, versiones,
+};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -17,6 +19,10 @@ pub fn routes(route: &mut Router) {
     route.get("/api/panel", panel_datos::show);
     route.get("/api/escenarios", escenarios::index);
     route.post("/api/escenarios", escenarios::store);
+    route.post("/api/cargas", cargas::store);
+    route.post("/api/cargas/{n}/publicar", carga_publicaciones::store);
+    route.get("/api/versiones", versiones::index);
+    route.post("/api/versiones/{v}/activar", version_activaciones::store);
 
     route.get("/{seccion?}", panel::show);
 

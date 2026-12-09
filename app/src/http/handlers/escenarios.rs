@@ -5,7 +5,8 @@ use laravel::validation::{ValidatesRequest, invalid};
 use serde_json::json;
 
 use crate::models::{PanelPolicy, Rol, User};
-use crate::services::escenarios::{Entrada, Escenarios};
+use crate::services::escenarios::Entrada;
+use crate::services::panel::Panel;
 
 #[laravel::query]
 pub struct Consulta {
@@ -61,13 +62,13 @@ pub async fn index(auth: Auth<User>, Query(consulta): Query<Consulta>) -> larave
         return Ok((StatusCode::CONFLICT, Json(json!({ "message": SIN_PRONOSTICO }))).into_response());
     }
 
-    let escenarios = laravel::resolve::<Escenarios>().await?;
+    let escenarios = laravel::resolve::<Panel>().await?.escenarios()?;
     Ok(Json(escenarios.serie(consulta.entrada, consulta.nasa_power)).into_response())
 }
 
 /// «Lo escribo yo»: la misma regla con el clima que escribe el usuario, para una zona o para todas.
 pub async fn store(Valid(escenario): Valid<EscenarioManual>) -> laravel::Result<Response> {
-    let escenarios = laravel::resolve::<Escenarios>().await?;
+    let escenarios = laravel::resolve::<Panel>().await?.escenarios()?;
     let zona = escenario.zona.as_deref().filter(|z| !z.is_empty());
     if let Some(z) = zona
         && !escenarios.tiene_zona(z)

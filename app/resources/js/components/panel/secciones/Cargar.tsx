@@ -3,13 +3,19 @@ import { useState } from 'react';
 
 import { ESPERADOS, fecha } from '../../../lib/datos';
 import { fmt } from '../../../lib/panel';
-import { activarVersion, conSample, leerArchivos, publicarVersion, useCarga, type Carga } from '../datos/carga';
-import { useEstado } from '../estado';
+import {
+    activarVersion,
+    conSample,
+    leerArchivos,
+    publicarVersion,
+    revisar,
+    useCarga,
+    type Carga,
+} from '../datos/carga';
 
 /** Pestaña Cargar datos (fCargar del lienzo): subir → revisar → publicar, y versiones publicadas. */
 export default function Cargar() {
-    const { d } = useEstado();
-    const [c, setC] = useCarga(d);
+    const [c, setC] = useCarga();
     const subir = async (files: File[]) => setC(await leerArchivos(c, files));
 
     return (
@@ -45,6 +51,12 @@ function Pasos({ p }: { p: number }) {
             ))}
         </ol>
     );
+}
+
+/** Corre un pedido al servidor con el botón ocupado; el resultado reemplaza la carga. */
+async function correr(c: Carga, setC: (c: Carga) => void, f: (c: Carga) => Promise<Carga>) {
+    setC({ ...c, ocupado: true });
+    setC({ ...(await f(c)), ocupado: false });
 }
 
 function Subir({ c, setC, subir }: { c: Carga; setC: (c: Carga) => void; subir: (f: File[]) => void }) {
@@ -135,10 +147,11 @@ function Subir({ c, setC, subir }: { c: Carga; setC: (c: Carga) => void; subir: 
                 <button className="btn" onClick={() => setC(conSample(c))}>
                     Probar con los archivos del reto
                 </button>
-                <button className="btn prim" disabled={!listos} onClick={() => setC({ ...c, paso: 2 })}>
+                <button className="btn prim" disabled={!listos || c.ocupado} onClick={() => correr(c, setC, revisar)}>
                     Revisar →
                 </button>
                 {listos ? null : <span className="et">Faltan archivos obligatorios</span>}
+                {c.error && <span className="et">{c.error}</span>}
             </p>
             <Versiones c={c} setC={setC} />
         </>
@@ -146,47 +159,43 @@ function Subir({ c, setC, subir }: { c: Carga; setC: (c: Carga) => void; subir: 
 }
 
 function Revisar({ c, setC }: { c: Carga; setC: (c: Carga) => void }) {
-    const { d } = useEstado();
-    const cal = d.cal,
-        t = cal.tot,
-        v = c.vers.find((x) => x.activa)!;
+    const r = c.rev!,
+        cal = r.cal,
+        nueva = r.nueva,
+        u = r.en_uso;
     return (
         <>
-            {c.propios && (
-                <p className="aviso">
-                    Vista de diseño: el lienzo muestra la limpieza de los archivos del reto. En la app, el motor procesa
-                    los archivos que subiste.
-                </p>
-            )}
             <div className="rev">
+                {cal && (
+                    <section className="card">
+                        <h2 className="h">Lo que corrigió la limpieza</h2>
+                        <p className="num" style={{ marginBottom: 8 }}>
+                            <b>{cal.leidas}</b> filas leídas → <b>{cal.tot.inmuebles}</b> viviendas limpias ·{' '}
+                            {fmt(cal.tot.hogares)} hogares · {fmt(cal.tot.personas)} personas
+                        </p>
+                        <ul className="corr">
+                            {cal.reglas
+                                .filter((r) => r.conteo)
+                                .map((r) => (
+                                    <li key={r.regla}>
+                                        <span className="num g2">{r.conteo}</span>
+                                        <span>
+                                            <b>{r.titulo}</b>
+                                            <br />
+                                            <span className="et">{r.accion}</span>
+                                        </span>
+                                    </li>
+                                ))}
+                        </ul>
+                        <p style={{ marginTop: 8 }}>
+                            <Link href="/calidad" className="limpiar">
+                                Ver el detalle con cada vivienda
+                            </Link>
+                        </p>
+                    </section>
+                )}
                 <section className="card">
-                    <h2 className="h">Lo que corrigió la limpieza</h2>
-                    <p className="num" style={{ marginBottom: 8 }}>
-                        <b>{cal.leidas}</b> filas leídas → <b>{t.inmuebles}</b> viviendas limpias · {fmt(t.hogares)}{' '}
-                        hogares · {fmt(t.personas)} personas
-                    </p>
-                    <ul className="corr">
-                        {cal.reglas
-                            .filter((r) => r.conteo)
-                            .map((r) => (
-                                <li key={r.regla}>
-                                    <span className="num g2">{r.conteo}</span>
-                                    <span>
-                                        <b>{r.titulo}</b>
-                                        <br />
-                                        <span className="et">{r.accion}</span>
-                                    </span>
-                                </li>
-                            ))}
-                    </ul>
-                    <p style={{ marginTop: 8 }}>
-                        <Link href="/calidad" className="limpiar">
-                            Ver el detalle con cada vivienda
-                        </Link>
-                    </p>
-                </section>
-                <section className="card">
-                    <h2 className="h">Qué cambia frente a la versión en uso (v{v.v})</h2>
+                    <h2 className="h">Qué cambia frente a la versión en uso (v{u.v})</h2>
                     <table className="tb">
                         <thead>
                             <tr>
@@ -196,13 +205,23 @@ function Revisar({ c, setC }: { c: Carga; setC: (c: Carga) => void }) {
                             </tr>
                         </thead>
                         <tbody>
-                            <Fila t="Viviendas" a={v.inm} b={t.inmuebles} />
-                            <Fila t="Viviendas críticas" a={v.crit} b={d.meta.antes.crit} />
-                            <Fila t="Personas" a={fmt(t.personas)} b={fmt(t.personas)} />
-                            <Fila t="Zonas de amenaza" a={d.plan.length} b={d.plan.length} />
+                            <Fila t="Viviendas" a={u.viviendas} b={nueva?.viviendas ?? '—'} />
+                            <Fila t="Viviendas críticas" a={u.criticas} b={nueva?.criticas ?? '—'} />
+                            <Fila t="Personas" a={fmt(u.personas)} b={nueva ? fmt(nueva.personas) : '—'} />
+                            <Fila t="Zonas de amenaza" a={u.zonas} b={nueva?.zonas ?? '—'} />
                         </tbody>
                     </table>
-                    <p className="ok-pub">✓ Sin errores que impidan publicar</p>
+                    {r.errores.length ? (
+                        <ul>
+                            {r.errores.map((e) => (
+                                <li key={e} className="pastilla niv-critico">
+                                    {e}
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <p className="ok-pub">✓ Sin errores que impidan publicar</p>
+                    )}
                     <p className="et">
                         Impiden publicar: un archivo obligatorio que falta, columnas que no coinciden o viviendas fuera
                         del territorio que no se pueden corregir.
@@ -213,9 +232,14 @@ function Revisar({ c, setC }: { c: Carga; setC: (c: Carga) => void }) {
                 <button className="btn" onClick={() => setC({ ...c, paso: 1 })}>
                     ← Volver
                 </button>
-                <button className="btn prim" onClick={() => setC(publicarVersion(c, d))}>
-                    Publicar como versión {c.vers.length + 1}
+                <button
+                    className="btn prim"
+                    disabled={r.errores.length > 0 || c.ocupado}
+                    onClick={() => correr(c, setC, publicarVersion)}
+                >
+                    Publicar como versión {Math.max(0, ...c.vers.map((x) => x.v)) + 1}
                 </button>
+                {c.error && <span className="et">{c.error}</span>}
             </p>
         </>
     );
@@ -234,13 +258,13 @@ function Fila({ t, a, b }: { t: string; a: number | string; b: number | string }
 }
 
 function Publicado({ c, setC }: { c: Carga; setC: (c: Carga) => void }) {
-    const v = c.vers.find((x) => x.activa)!;
+    const v = c.vers.find((x) => x.activa);
     return (
         <>
             <div className="publicado">
                 <p className="g2">✓</p>
                 <div>
-                    <h2>Versión {v.v} publicada</h2>
+                    <h2>Versión {v?.v} publicada</h2>
                     <p>
                         El mapa, el plan, los indicadores y Calidad de datos ya usan estos datos. No hizo falta
                         reiniciar el servidor.
@@ -294,7 +318,11 @@ function Versiones({ c, setC }: { c: Carga; setC: (c: Carga) => void }) {
                                     {x.activa ? (
                                         <span className="pastilla med-comunicar">En uso</span>
                                     ) : (
-                                        <button className="btn" onClick={() => setC(activarVersion(c, x.v))}>
+                                        <button
+                                            className="btn"
+                                            disabled={c.ocupado}
+                                            onClick={() => correr(c, setC, (k) => activarVersion(k, x.v))}
+                                        >
                                             Volver a esta versión
                                         </button>
                                     )}

@@ -1,5 +1,9 @@
+pub mod carga_publicaciones;
+pub mod cargas;
 pub mod escenarios;
 pub mod panel;
 pub mod panel_datos;
 pub mod sessions;
+pub mod version_activaciones;
+pub mod versiones;
 pub mod vivienda;

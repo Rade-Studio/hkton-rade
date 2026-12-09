@@ -17,7 +17,7 @@ pub fn configure() -> ApplicationBuilder {
             app.singleton(async |app| {
                 let llave = app.config().section::<LlaveApp>();
                 let llave = llave_claves(llave.clave_visita.as_deref(), &llave.key);
-                Panel::cargar(app.config().section::<PanelConfig>(), &llave)
+                Panel::cargar(app.config().section::<PanelConfig>(), &llave).await
             });
         })
         .with_auth(|auth, _| {

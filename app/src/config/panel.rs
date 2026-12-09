@@ -17,6 +17,10 @@ pub struct PanelConfig {
     /// Calles, agua y costa de OpenStreetMap (ODbL).
     #[env("PANEL_OSM")]
     pub osm: Option<String>,
+
+    /// Dónde quedan las cargas de «Cargar datos» (`{n}/` por carga). Incluye hogares.csv: nunca pública.
+    #[env("PANEL_CARGAS")]
+    pub cargas: Option<String>,
 }
 
 impl PanelConfig {
@@ -30,6 +34,10 @@ impl PanelConfig {
 
     pub fn ruta_osm(&self) -> PathBuf {
         ruta(&self.osm, "../design/panel-funcionario/datos/osm.json")
+    }
+
+    pub fn ruta_cargas(&self) -> PathBuf {
+        ruta(&self.cargas, "storage/app/cargas")
     }
 }
 
