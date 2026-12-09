@@ -1,5 +1,6 @@
+use app::config::panel::PanelConfig;
 use app::models::{Rol, User};
-use app::services::panel::normalizar_direccion;
+use app::services::panel::{Panel, llave_claves, normalizar_direccion};
 use laravel::testing::prelude::*;
 use serde_json::Value;
 
@@ -102,32 +103,6 @@ fn la_direccion_se_normaliza() {
 }
 
 #[laravel::test]
-async fn las_variantes_de_la_direccion_encuentran_la_zona(app: Application) -> laravel::Result<()> {
-    let inm = inmuebles(&app, Rol::Campo).await?;
-    let i = unica(&inm);
-    let dir = i["dir"].as_str().unwrap();
-    let variantes = [
-        dir.to_uppercase(),
-        dir.replace("Calle", "Cl").replace('#', "No."),
-        dir.replace("Calle", "cll").replace(" # ", "#"),
-    ];
-
-    for (k, variante) in variantes.iter().enumerate() {
-        let response = app
-            .post("/api/vivienda")
-            .with_ip([203, 0, 113, k as u8])
-            .json(json!({ "direccion": variante }))
-            .await;
-        response.assert_ok();
-        let r = response.json();
-        assert_eq!(r["estado"], "zona", "{variante}: {r}");
-        assert_eq!(r["zona"]["id"], i["z"]);
-    }
-
-    Ok(())
-}
-
-#[laravel::test]
 async fn con_la_clave_correcta_se_ve_la_vivienda(app: Application) -> laravel::Result<()> {
     let inm = inmuebles(&app, Rol::Planeacion).await?;
     let i = unica(&inm);
@@ -145,66 +120,13 @@ async fn con_la_clave_correcta_se_ve_la_vivienda(app: Application) -> laravel::R
     assert_eq!(r["vivienda"]["p"], i["p"]);
     assert_eq!(r["vivienda"]["me"], i["me"]);
     assert!(r["vivienda"]["medida"].as_str().is_some_and(|m| !m.is_empty()));
-    assert_eq!(r["zona"]["id"], i["z"]);
+    assert_eq!(r["zona"], zona_publica(&app, i["z"].as_str().unwrap()).await);
     assert!(r["que_hacer"]["antes"].as_array().is_some_and(|a| !a.is_empty()));
     assert!(r.get("message").is_none());
     assert!(r["vivienda"].get("cl").is_none());
     sin_datos_personales(&r);
 
     Ok(())
-}
-
-#[laravel::test]
-async fn sin_clave_o_con_clave_errada_solo_se_ve_la_zona(app: Application) -> laravel::Result<()> {
-    let inm = inmuebles(&app, Rol::Campo).await?;
-    let i = unica(&inm);
-
-    let sin_clave = app.post("/api/vivienda").json(json!({ "direccion": i["dir"] })).await;
-    sin_clave.assert_ok();
-    let r = sin_clave.json();
-    assert_eq!(r["estado"], "zona");
-    assert!(r.get("vivienda").is_none() && r.get("message").is_none());
-    for campo in ["nom", "tipo", "pca", "umbral"] {
-        assert!(r["zona"].get(campo).is_some(), "falta {campo}");
-    }
-    assert!(!r.to_string().contains("INM-"));
-    sin_datos_personales(&r);
-
-    let errada = app
-        .post("/api/vivienda")
-        .json(json!({ "direccion": i["dir"], "clave": "ZZZZZZZZ" }))
-        .await;
-    errada.assert_ok();
-    let e = errada.json();
-    assert_eq!(e["estado"], "zona");
-    assert_eq!(e["message"], "La clave no coincide.");
-    assert_eq!(e["zona"], r["zona"]);
-    assert!(e.get("vivienda").is_none() && !e.to_string().contains("INM-"));
-    sin_datos_personales(&e);
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn una_direccion_incompleta_pide_mas_detalle(app: Application) {
-    let response = app.post("/api/vivienda").json(json!({ "direccion": "Calle 60" })).await;
-
-    response.assert_ok();
-    let r = response.json();
-    assert_eq!(r["estado"], "ambigua");
-    assert!(r["message"].as_str().is_some());
-    assert!(!r.to_string().contains("INM-") && r.get("zona").is_none());
-}
-
-#[laravel::test]
-async fn una_direccion_que_no_existe_no_se_encuentra(app: Application) {
-    let response = app
-        .post("/api/vivienda")
-        .json(json!({ "direccion": "Carrera 999 # 1-1" }))
-        .await;
-
-    response.assert_ok();
-    assert_eq!(response.json()["estado"], "no_encontrada");
 }
 
 #[laravel::test]
@@ -215,18 +137,197 @@ async fn la_direccion_es_obligatoria(app: Application) {
         .assert_unprocessable();
 }
 
+async fn zona_publica(app: &Application, id: &str) -> Value {
+    let z = &app.get("/api/panel").await.json()["zonas"][id];
+    json!({ "id": id, "nom": z["nom"], "tipo": z["tipo"], "loc": z["loc"], "pca": z["pca"], "umbral": z["umbral"] })
+}
+
+/// Otra dirección de la misma calle que no está en el registro.
+fn vecina(inm: &[Value], dir: &str) -> String {
+    let calle = dir.split('#').next().unwrap().trim();
+    let otra = format!("{calle} # 999-99");
+    assert!(inm.iter().all(|i| i["dir"] != otra.as_str()));
+    otra
+}
+
+async fn consultar(app: &Application, cuerpo: Value) -> String {
+    let response = app.post("/api/vivienda").json(cuerpo).await;
+    response.assert_ok();
+    response.text()
+}
+
 #[laravel::test]
-async fn mas_de_5_intentos_por_minuto_responden_429(app: Application) {
-    for _ in 0..5 {
-        app.post("/api/vivienda")
-            .json(json!({ "direccion": "Calle 60 # 28-12", "clave": "ZZZZZZZZ" }))
+async fn sin_clave_la_respuesta_no_revela_si_la_direccion_esta_en_el_registro(app: Application) -> laravel::Result<()> {
+    let inm = inmuebles(&app, Rol::Campo).await?;
+    let i = unica(&inm);
+    let dir = i["dir"].as_str().unwrap();
+    let otra = vecina(&inm, dir);
+
+    let registrada = consultar(&app, json!({ "direccion": dir })).await;
+    assert_eq!(registrada, consultar(&app, json!({ "direccion": otra })).await);
+
+    let r: Value = serde_json::from_str(&registrada).unwrap();
+    assert_eq!(r["estado"], "elige_zona");
+    assert_eq!(
+        r["message"],
+        "No pudimos ubicar tu dirección sin la clave. Elige tu zona."
+    );
+    let publicas = app.get("/api/panel").await.json()["zonas"].as_object().unwrap().len();
+    assert_eq!(r["zonas"].as_array().unwrap().len(), publicas);
+    assert!(r["zonas"][0]["id"].is_string() && r["zonas"][0]["nom"].is_string());
+    assert!(r.get("vivienda").is_none() && !registrada.contains("INM-"));
+    sin_datos_personales(&r);
+
+    let errada = consultar(&app, json!({ "direccion": dir, "clave": "ZZZZZZZZ" })).await;
+    assert_eq!(
+        errada,
+        consultar(&app, json!({ "direccion": otra, "clave": "ZZZZZZZZ" })).await
+    );
+    let e: Value = serde_json::from_str(&errada).unwrap();
+    assert_eq!(e["estado"], "elige_zona");
+    assert_eq!(e["message"], "La clave no coincide. Elige tu zona.");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn un_prefijo_de_la_direccion_no_permite_enumerar_el_registro(app: Application) {
+    let prefijo = consultar(&app, json!({ "direccion": "Calle 60" })).await;
+    let inexistente = consultar(&app, json!({ "direccion": "Carrera 999 # 1-1" })).await;
+
+    assert_eq!(prefijo, inexistente);
+    assert!(!prefijo.contains("ambigua") && !prefijo.contains("no_encontrada"));
+}
+
+#[laravel::test]
+async fn al_elegir_la_zona_se_ve_la_de_la_vista_publica(app: Application) -> laravel::Result<()> {
+    let inm = inmuebles(&app, Rol::Campo).await?;
+    let i = unica(&inm);
+    let zona = i["z"].as_str().unwrap();
+    let publica = zona_publica(&app, zona).await;
+
+    let r: Value =
+        serde_json::from_str(&consultar(&app, json!({ "direccion": i["dir"], "zona": zona })).await).unwrap();
+    assert_eq!(r["estado"], "zona");
+    assert_eq!(r["zona"], publica);
+    assert!(r.get("message").is_none() && r.get("vivienda").is_none());
+    assert!(r["que_hacer"]["antes"].as_array().is_some_and(|a| !a.is_empty()));
+    sin_datos_personales(&r);
+
+    let otra = vecina(&inm, i["dir"].as_str().unwrap());
+    let errada = consultar(
+        &app,
+        json!({ "direccion": i["dir"], "clave": "ZZZZZZZZ", "zona": zona }),
+    )
+    .await;
+    assert_eq!(
+        errada,
+        consultar(&app, json!({ "direccion": otra, "clave": "ZZZZZZZZ", "zona": zona })).await
+    );
+    let e: Value = serde_json::from_str(&errada).unwrap();
+    assert_eq!(e["estado"], "zona");
+    assert_eq!(e["message"], "La clave no coincide.");
+    assert_eq!(e["zona"], publica);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn una_zona_desconocida_vuelve_a_pedir_la_zona(app: Application) {
+    let r: Value =
+        serde_json::from_str(&consultar(&app, json!({ "direccion": "Calle 60 # 28-12", "zona": "ZZ-99" })).await)
+            .unwrap();
+
+    assert_eq!(r["estado"], "elige_zona");
+}
+
+#[laravel::test]
+async fn una_direccion_en_dos_zonas_con_la_clave_da_esa_vivienda(app: Application) -> laravel::Result<()> {
+    let inm = inmuebles(&app, Rol::Planeacion).await?;
+    let (i, j) = inm
+        .iter()
+        .find_map(|i| Some((i, inm.iter().find(|j| j["dir"] == i["dir"] && j["z"] != i["z"])?)))
+        .expect("el sample tiene una dirección repetida en dos zonas");
+
+    for casa in [i, j] {
+        let r = app
+            .post("/api/vivienda")
+            .json(json!({ "direccion": casa["dir"], "clave": casa["cl"] }))
             .await
-            .assert_ok();
+            .json();
+        assert_eq!(r["estado"], "vivienda", "{r}");
+        assert_eq!(r["vivienda"]["id"], casa["id"]);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn una_clave_larga_se_reporta_en_la_clave_y_no_en_la_direccion(app: Application) {
+    let response = app
+        .post("/api/vivienda")
+        .json(json!({ "direccion": "Calle 60 # 28-12", "clave": "A".repeat(21) }))
+        .await;
+
+    response.assert_unprocessable();
+    response.assert_invalid(&["clave"]).assert_valid(&["direccion"]);
+    assert_eq!(response.json()["message"], "La clave de la visita tiene 8 caracteres.");
+}
+
+#[laravel::test]
+async fn sin_direccion_se_pide_la_direccion(app: Application) {
+    let response = app.post("/api/vivienda").json(json!({ "clave": "ABCDEFGH" })).await;
+
+    response.assert_invalid(&["direccion"]);
+    assert_eq!(response.json()["message"], "Escribe la dirección de tu vivienda.");
+}
+
+#[test]
+fn la_n_de_norte_no_se_descarta() {
+    assert_eq!(normalizar_direccion("Calle 5 N # 3-2"), "calle 5 norte 3 2");
+    assert_eq!(
+        normalizar_direccion("Calle 5 N # 3-2"),
+        normalizar_direccion("Calle 5 Norte # 3-2")
+    );
+    assert_ne!(
+        normalizar_direccion("Calle 5 N # 3-2"),
+        normalizar_direccion("Calle 5 # 3-2")
+    );
+    assert_eq!(
+        normalizar_direccion("Calle 5 N° 3-2"),
+        normalizar_direccion("Calle 5 # 3-2")
+    );
+    assert_eq!(
+        normalizar_direccion("Calle 5 Nro. 3-2"),
+        normalizar_direccion("Calle 5 # 3-2")
+    );
+}
+
+// Límite de intentos: 5 claves erradas por minuto; las consultas sin clave, 30 por minuto.
+
+const ERRADA: &str = "ZZZZZZZZ";
+
+async fn con_clave(app: &Application, ip: [u8; 4], cliente: Option<&str>) -> u16 {
+    let mut request = app
+        .post("/api/vivienda")
+        .with_ip(ip)
+        .json(json!({ "direccion": "Calle 60 # 28-12", "clave": ERRADA }));
+    if let Some(cliente) = cliente {
+        request = request.header("x-forwarded-for", cliente);
+    }
+    request.await.status().as_u16()
+}
+
+#[laravel::test]
+async fn mas_de_5_claves_erradas_por_minuto_responden_429(app: Application) {
+    for _ in 0..5 {
+        assert_eq!(con_clave(&app, [203, 0, 113, 9], None).await, 200);
     }
 
     let response = app
         .post("/api/vivienda")
-        .json(json!({ "direccion": "Calle 60 # 28-12", "clave": "ZZZZZZZZ" }))
+        .with_ip([203, 0, 113, 9])
+        .json(json!({ "direccion": "Calle 60 # 28-12", "clave": ERRADA }))
         .await;
     response.assert_status(429);
     assert_eq!(
@@ -235,8 +336,119 @@ async fn mas_de_5_intentos_por_minuto_responden_429(app: Application) {
     );
 
     app.travel(2.minutes());
-    app.post("/api/vivienda")
-        .json(json!({ "direccion": "Calle 60 # 28-12" }))
-        .await
-        .assert_ok();
+    assert_eq!(con_clave(&app, [203, 0, 113, 9], None).await, 200);
+}
+
+#[laravel::test]
+async fn las_consultas_sin_clave_no_gastan_los_intentos_de_clave(app: Application) {
+    for _ in 0..10 {
+        app.post("/api/vivienda")
+            .with_ip([203, 0, 113, 10])
+            .json(json!({ "direccion": "Calle 60 # 28-12" }))
+            .await
+            .assert_ok();
+    }
+
+    assert_eq!(con_clave(&app, [203, 0, 113, 10], None).await, 200);
+}
+
+#[laravel::test]
+async fn mas_de_30_consultas_por_minuto_responden_429(app: Application) {
+    let consulta = || {
+        app.post("/api/vivienda")
+            .with_ip([203, 0, 113, 11])
+            .json(json!({ "direccion": "Calle 60 # 28-12" }))
+    };
+    // El límite devuelve un intento cada 2 s; la primera consulta carga el panel y puede tardar
+    // más que eso, así que el reloj queda quieto para que las 31 caigan en el mismo minuto.
+    app.freeze_time();
+    for _ in 0..30 {
+        consulta().await.assert_ok();
+    }
+
+    consulta().await.assert_status(429);
+}
+
+fn detras_del_proxy() -> Application {
+    app::testing::configure()
+        .with_env("TRUSTED_PROXIES", "10.0.0.0/8")
+        .create()
+}
+
+#[laravel::test(app = detras_del_proxy)]
+async fn detras_del_proxy_cada_cliente_tiene_su_limite(app: Application) {
+    for _ in 0..5 {
+        assert_eq!(con_clave(&app, [10, 0, 0, 2], Some("198.51.100.1")).await, 200);
+    }
+    assert_eq!(con_clave(&app, [10, 0, 0, 2], Some("198.51.100.1")).await, 429);
+
+    assert_eq!(con_clave(&app, [10, 0, 0, 2], Some("198.51.100.2")).await, 200);
+}
+
+#[laravel::test(app = detras_del_proxy)]
+async fn un_cliente_que_no_es_el_proxy_no_cambia_su_ip_con_el_encabezado(app: Application) {
+    for k in 0..5 {
+        assert_eq!(
+            con_clave(&app, [203, 0, 113, 12], Some(&format!("198.51.100.{k}"))).await,
+            200
+        );
+    }
+
+    assert_eq!(con_clave(&app, [203, 0, 113, 12], Some("198.51.100.99")).await, 429);
+}
+
+// Clave de la visita estable: sale de CLAVE_VISITA_SECRETO, no de APP_KEY.
+
+fn config() -> PanelConfig {
+    PanelConfig {
+        datos: None,
+        clima: None,
+        osm: None,
+        cargas: None,
+    }
+}
+
+fn claves(llave: &[u8]) -> Vec<Value> {
+    let c = config();
+    let panel = Panel::de_carpeta(&c, llave, 1, &c.ruta_datos()).unwrap();
+    panel.vista(Rol::Planeacion)["inm"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| json!([i["id"], i["cl"]]))
+        .collect()
+}
+
+#[laravel::test]
+async fn la_clave_es_la_misma_con_el_mismo_secreto_y_cambia_con_otro(_app: Application) {
+    let a = llave_claves(Some("secreto-a"), "app-key-1");
+    assert_eq!(claves(&a), claves(&llave_claves(Some("secreto-a"), "app-key-2")));
+    assert_ne!(claves(&a), claves(&llave_claves(Some("secreto-b"), "app-key-1")));
+
+    assert_eq!(
+        claves(&llave_claves(None, "app-key-1")),
+        claves(&llave_claves(None, "app-key-1"))
+    );
+    assert_ne!(
+        claves(&llave_claves(None, "app-key-1")),
+        claves(&llave_claves(None, "app-key-2"))
+    );
+    assert_ne!(claves(&llave_claves(None, "secreto-a")), claves(&a));
+}
+
+fn con_secreto() -> Application {
+    app::testing::configure()
+        .with_env("CLAVE_VISITA_SECRETO", "secreto-de-prueba")
+        .create()
+}
+
+#[laravel::test(app = con_secreto)]
+async fn la_app_firma_las_claves_con_clave_visita_secreto(app: Application) -> laravel::Result<()> {
+    let inm = inmuebles(&app, Rol::Planeacion).await?;
+    let esperadas = claves(&llave_claves(Some("secreto-de-prueba"), "otra"));
+
+    let recibidas: Vec<Value> = inm.iter().map(|i| json!([i["id"], i["cl"]])).collect();
+    assert_eq!(recibidas, esperadas);
+
+    Ok(())
 }

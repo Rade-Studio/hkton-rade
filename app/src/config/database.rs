@@ -1,8 +1,8 @@
 use laravel::config::database::{ConnectionConfig, Database};
 use laravel::config::{self, Env};
 
-// SQLite: un solo archivo, sin servidor aparte. En Coolify vive en un volumen
-// montado en storage/app. Selecciónala con DB_CONNECTION=sqlite.
+// Producción (Coolify) usa PostgreSQL: DB_CONNECTION=postgres (el valor por defecto) y
+// DATABASE_URL=postgres://... En local y en pruebas, DB_CONNECTION=sqlite usa este archivo.
 #[config::section]
 fn database(env: &Env) -> Database {
     let mut database = Database::from_env(env);

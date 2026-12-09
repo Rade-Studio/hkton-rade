@@ -14,7 +14,7 @@ use crate::models::{Rol, VersionDatos};
 use crate::services::escenarios::Escenarios;
 
 pub use armado::{Rutas, armar};
-pub use vivienda::{CLAVE_ERRADA, normalizar_direccion};
+pub use vivienda::{CLAVE_ERRADA, llave_claves, normalizar_direccion};
 
 /// Datos del panel en uso. Publicar o volver a una versión reemplaza la versión entera
 /// (vistas y escenarios) de una vez, sin reiniciar el servidor.
@@ -79,7 +79,12 @@ impl Panel {
             Some(a) => (a.v, PathBuf::from(a.carpeta)),
             None => (1, config.ruta_datos()),
         };
-        let version = calcular(config, secreto, v, &carpeta).map_err(laravel::Error::msg)?;
+        Self::de_carpeta(config, secreto, v, &carpeta)
+    }
+
+    /// Arma el panel desde una carpeta de datos, sin consultar la base de datos.
+    pub fn de_carpeta(config: &PanelConfig, secreto: &[u8], v: i64, carpeta: &Path) -> laravel::Result<Self> {
+        let version = calcular(config, secreto, v, carpeta).map_err(laravel::Error::msg)?;
 
         Ok(Self {
             actual: RwLock::new(Arc::new(version)),
@@ -117,9 +122,10 @@ impl Panel {
         self.actual().vista(rol).clone()
     }
 
-    /// Mi vivienda: zona de la dirección o, con la clave de la visita, la ficha de esa casa.
-    pub fn vivienda(&self, direccion: &str, clave: Option<&str>) -> Value {
-        vivienda::buscar(&self.actual().planeacion, direccion, clave)
+    /// Mi vivienda: la zona elegida o, con la clave de la visita, la ficha de esa casa.
+    pub fn vivienda(&self, direccion: &str, clave: Option<&str>, zona: Option<&str>) -> Value {
+        let a = self.actual();
+        vivienda::buscar(&a.planeacion, &a.publico, direccion, clave, zona)
     }
 
     pub fn escenarios(&self) -> laravel::Result<Arc<Escenarios>> {
