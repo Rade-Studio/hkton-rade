@@ -3,12 +3,13 @@
   "chosen": "01-mapa-al-centro.html",
   "handoffs": {
     "01-mapa-al-centro.html": {
-      "status": "in_progress",
+      "status": "implemented",
       "queued": false,
       "sentAt": "2026-12-09T18:22:39.817Z",
       "startedAt": "2026-12-09T18:22:52.109Z",
-      "implementedAt": null,
-      "note": "Mapa y Plan funcionando con el servidor real y unidos (PR #10): difieren del lienzo 0,03 % y 0,06 % de los píxeles. Privacidad reforzada (PR #9, revisión aprobada). Ahora en paralelo: Condición de hoy + Escenarios (reglas desde el motor de clima) y Calidad, Fuentes, Cargar, Visitas, Público y Mi vivienda."
+      "implementedAt": "2026-12-09T19:57:56.934Z",
+      "note": "Implementado igual al lienzo: las 10 pestañas a ≤0,06 % de los píxeles a 1440 px (Mi vivienda cambia por privacidad: dirección + clave de la visita); tablet y celular ≤0,025 %. Datos y reglas desde el motor; PostgreSQL en producción; desplegado en Coolify (previene.radestudio.org, falta el DNS). Ingresar: planeacion@previene.test / password (solo local).",
+      "previewUrl": "http://127.0.0.1:8000/"
     }
   }
 }
