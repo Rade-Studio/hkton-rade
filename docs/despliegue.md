@@ -31,10 +31,16 @@ Al arrancar, la imagen corre `migrate --force`, luego `db:seed --force` (idempot
 | `CLAVE_VISITA_SECRETO` | 64 caracteres aleatorios. Firma la clave de la visita que reciben las familias; **estable**: si cambia, las claves entregadas dejan de servir | Sí |
 | `TRUSTED_PROXIES` | Redes del proxy de Coolify separadas por coma, por ejemplo `10.0.0.0/8,172.16.0.0/12`, para que el límite de intentos use la IP real del visitante | No |
 | `PANEL_CARGAS` | Carpeta de las cargas de datos dentro del volumen, `/app/storage/app/cargas` (cuando se una la carga de datos) | No |
+| `TELNYX_API_KEY` | API key de Telnyx (avisos por SMS, ver `docs/avisos-sms.md`) | Sí |
+| `TELNYX_FROM` | Número comprado en Telnyx con SMS, en E.164 (`+57…` o `+1…`) | No |
+| `TELNYX_PERFIL` | Id del perfil de mensajería «hkton-rade» (opcional) | No |
+| `TELNYX_DESTINOS_PRUEBA` | 1 a 3 celulares del equipo en E.164, separados por coma. **Los únicos que reciben SMS reales** | Sí |
+| `TELNYX_PUBLIC_KEY` | Llave pública de Telnyx (base64) para verificar la firma del webhook (opcional) | No |
+| `AVISOS_AUTOMATICOS` | `true` (por defecto) o `false`: la revisión de cada hora de Condición de hoy | No |
 
 Las tres `DEMO_CLAVE_*` son obligatorias: en producción el seeder rechaza la clave por defecto `password` y el contenedor no arranca. Cambiarlas y volver a desplegar actualiza las contraseñas.
 
-Las llaves de correo (Resend) y SMS (Telnyx) se agregan como secretas cuando esas funciones estén en `main`.
+Sin `TELNYX_API_KEY`, `TELNYX_FROM` o `TELNYX_DESTINOS_PRUEBA`, los avisos quedan en «modo registro»: se anotan pero no sale ningún SMS. La revisión automática corre cada hora dentro del mismo proceso de la app (no necesita cron). Las llaves de correo (Resend) se agregan como secretas cuando esa función esté en `main`.
 
 ## Cuidado
 
