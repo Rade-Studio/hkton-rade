@@ -17,6 +17,7 @@ Rama `feat/condicion-clima` (motor y guía); el diseño va en `docs/diseno` (PR 
   - Orden: «Diseño y motor en paralelo».
 - **S7** «deberia de haber una caja negra (simulador de escenarios) de los datos que saquemos de api contra los datos reales que se carguen por archivos». Decisión: «Simulador «¿qué pasaría si?»»: la entrada se elige (Archivo, API o Manual, por ejemplo «Lluvia 24 h: [ 60 mm ]  Zona: [ZD-01]») y el resultado dice qué zonas se alertan, inmuebles, personas y hogares que reciben mensaje.
 - **S8** «La app en base al modelo diga que escenario puedes suceder en un futuro en base a una inversion de una persona, que puede pasar segun la inversion». Decisión: «Sí, dentro de Plan por zona».
+- **S10** «no se si incluiste suficiente informacion sobre las api para los datos que deberiamos trabajar para poder entender los planes o si yo seleccione algo diferente». Decisión: «Inundación en Condición de hoy» y «Calendario de lluvias en el Plan».
 - **S9** «me diste en todas las propuestas con mapas de punto, como podemos hacer con mapas de calor es viable». Decisión: «Botón «Puntos / Calor»».
 
 ## Tasks
@@ -28,6 +29,8 @@ Rama `feat/condicion-clima` (motor y guía); el diseño va en `docs/diseno` (PR 
 | T3 | S3, S4, S5 | Diseño: pestañas «Condición de hoy» y «Fuentes de datos» con interruptores y la etiqueta «¿De dónde sale?» en las 3 propuestas | e757f4f (rama docs/diseno, PR #1) |
 | T5 | S7 | `crates/clima`: reglas compartidas entre condición de hoy y escenarios; `simular` con entrada Archivo (estaciones del sample), API (Open-Meteo + NASA) o Manual; inmuebles, personas, críticos y hogares con consentimiento por zona | eb09b71 |
 | T6 | S7, S8, S9 | Diseño: pestaña «Escenarios», presupuesto en Plan por zona y botón «Puntos / Calor» en las 3 propuestas (junto con T3) | e757f4f (rama docs/diseno, PR #1) |
+| T7 | S10 | `crates/clima`: condición de inundación (lluvia por hora esperada en 72 h contra el umbral de cada zona) y temporada mensual de NASA POWER (seca, transición, lluvias) | |
+| T8 | S10 | Diseño: inundación en Condición de hoy y calendario de lluvias con ventana para obras en Plan por zona | |
 | T4 | S2, S3, S4 | Guía para conectarlo en la app (tarea programada, tabla de fuentes, endpoints) y citas de las fuentes | 326ed2c |
 
 ## Log
@@ -50,3 +53,5 @@ Rama `feat/condicion-clima` (motor y guía); el diseño va en `docs/diseno` (PR 
 - **L12** Preguntas del líder durante T3: «Como vamos a realizar el dibujado del mapa? con que libreria o ya laravel react tiene eso?» y «Porque en las imagenes del dise;o me muestras una ciudad con mapas de calor + puntos y en el dise;o de gentle-shell me muestras solo puntos y sin mapa de ciudad»
 - **L13** RDD: assess marcó revisión nativa obligatoria (ítem 5, dependencias y red) más verificador independiente. Ninguno está disponible en esta sesión: «Session Git authority or lifecycle changed» (la sesión de Pi arrancó cuando la carpeta estaba dentro del repo de /home/ahernand). Autoverificación: si una variable de la API llega vacía o corta, el cálculo ya no corta fuera de rango (prueba `series_vacias_o_cortas_no_rompen_el_calculo`); la biblioteca compila sin la función `red`. Pendiente: revisión nativa y verificador desde una sesión nueva abierta en el repo.
 - **L14** Decisiones del líder: «Sí, calles de OpenStreetMap» en el lienzo (hecho en docs/diseno, con atribución ODbL) y «Primero críticos atendidos» para el orden del plan (hecho en el generador del diseño y en docs/diseno.md; el plan aún no está en el motor).
+- **L15** Decisiones del líder: esperar la revisión nativa del PR #2 en una sesión nueva; agregar S10. PR #1 unido a main (assess: riesgo medio, revisión no requerida).
+- **L16** T7 verificado: 27 pruebas (umbral de inundación a favor y en contra, ventana de 72 h, días, fuente apagada, calendario con la climatología real), clippy limpio. Con datos reales del 2026-12-09 las 7 zonas de inundación salen Normal (ZI-05: hasta 2 mm/h, umbral 20). Calendario: ene–mar seca, abr y dic transición, may–nov lluvias. La regla de inundación (`regla_inundacion`) es la misma en condición y escenarios.

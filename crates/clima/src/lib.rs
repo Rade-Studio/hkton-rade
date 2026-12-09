@@ -9,7 +9,7 @@ pub mod escenario;
 pub mod fuentes;
 pub mod lectura;
 
-pub use condicion::{CondicionZona, Dia, Motivo, Nivel, Parametros, evaluar};
+pub use condicion::{CondicionZona, Dia, Mes, Motivo, Nivel, Parametros, evaluar, temporada};
 pub use fuentes::{Encendidas, Fuente, IdFuente, catalogo};
 pub use lectura::{
     Punto, SerieNasa, SerieOpenMeteo, leer_nasa_climatologia, leer_nasa_diario, leer_open_meteo,
@@ -36,6 +36,7 @@ pub fn puntos(datos: &riesgo::Datos) -> Vec<Punto> {
                 amenaza,
                 lon: anillo.iter().map(|c| c.0).sum::<f64>() / n,
                 lat: anillo.iter().map(|c| c.1).sum::<f64>() / n,
+                umbral_lluvia_mm_h: z.umbral_lluvia_mm_h,
             })
         })
         .collect()
@@ -58,5 +59,7 @@ pub struct Condicion {
     pub zonas: Vec<CondicionZona>,
     /// Entrada «API» del simulador de escenarios: el clima de cada zona según las APIs.
     pub entrada_api: std::collections::BTreeMap<String, escenario::Clima>,
+    /// Lluvia normal de cada mes (NASA POWER desde 1981): temporada seca, de transición o de lluvias.
+    pub temporada: Vec<Mes>,
     pub parametros: Parametros,
 }

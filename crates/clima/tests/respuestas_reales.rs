@@ -45,7 +45,7 @@ fn las_respuestas_reales_dan_condicion_y_entrada_api_para_las_zonas() {
         Encendidas::default(),
         &Parametros::default().con_eventos(&datos),
     );
-    assert_eq!(zonas.len(), 7);
+    assert_eq!(zonas.len(), 14, "inundación, ladera e incendio");
     let seco = clima::escenario::mes_seco(&diario, &clima, &Parametros::default());
     assert_eq!(
         seco,
@@ -62,8 +62,16 @@ fn las_respuestas_reales_dan_condicion_y_entrada_api_para_las_zonas() {
         assert_ne!(z.nivel, Nivel::SinDatos, "{}", z.id_zona);
         assert!(!z.dias.is_empty(), "{} trae los próximos días", z.id_zona);
         assert!(
-            z.fuentes_usadas.contains(&IdFuente::OpenMeteo)
-                && z.fuentes_usadas.contains(&IdFuente::NasaPower)
+            z.fuentes_usadas.contains(&IdFuente::OpenMeteo),
+            "{}",
+            z.id_zona
+        );
+        // NASA da lluvia por día: la inundación (lluvia por hora) solo usa Open-Meteo.
+        assert_eq!(
+            z.fuentes_usadas.contains(&IdFuente::NasaPower),
+            z.amenaza != "inundacion",
+            "{}",
+            z.id_zona
         );
         assert!(z.motivos.iter().all(|m| !m.texto.is_empty()));
     }

@@ -9,10 +9,12 @@ pub type Error = Box<dyn std::error::Error + Send + Sync>;
 pub struct Punto {
     pub id_zona: String,
     pub nombre_zona: String,
-    /// `ladera` (zonas de deslizamiento) o `incendio`.
+    /// `inundacion`, `ladera` (zonas de deslizamiento) o `incendio`.
     pub amenaza: &'static str,
     pub lat: f64,
     pub lon: f64,
+    /// Lluvia en una hora desde la que la zona se desborda (GeoJSON); `None` en incendio.
+    pub umbral_lluvia_mm_h: Option<f64>,
 }
 
 /// Variables horarias y diarias que pedimos a Open-Meteo.

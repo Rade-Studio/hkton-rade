@@ -1,4 +1,4 @@
-use clima::condicion::{incendio, ladera};
+use clima::condicion::{incendio, inundacion, ladera};
 use clima::{
     Encendidas, IdFuente, Nivel, Parametros, Punto, SerieNasa, SerieOpenMeteo, catalogo,
     leer_nasa_diario, leer_open_meteo,
@@ -14,6 +14,7 @@ fn punto(amenaza: &'static str) -> Punto {
         amenaza,
         lat: 10.97,
         lon: -74.8,
+        umbral_lluvia_mm_h: Some(25.0),
     }
 }
 
@@ -400,4 +401,78 @@ fn series_vacias_o_cortas_no_rompen_el_calculo() {
         ladera(&punto("ladera"), Some(&s), None, TODAS, &p).nivel,
         Nivel::SinDatos
     );
+}
+
+#[test]
+fn inundacion_desde_el_umbral_de_la_zona_en_las_proximas_72_horas() {
+    let p = Parametros::default();
+    // umbral 25 mm/h: alerta desde 25, atención desde 17,5
+    for (mm, nivel) in [
+        (25.0, Nivel::Alerta),
+        (24.9, Nivel::Atencion),
+        (17.5, Nivel::Atencion),
+        (17.4, Nivel::Normal),
+    ] {
+        let mut s = serie_seca();
+        let i = i_ahora(&s);
+        s.lluvia_h[i + 30] = Some(mm);
+        let c = inundacion(&punto("inundacion"), Some(&s), TODAS, &p);
+        assert_eq!(c.nivel, nivel, "{mm} mm en una hora");
+        assert!(c.motivos[0].texto.contains("desde 25 mm/h"));
+    }
+    let mut s = serie_seca();
+    let i = i_ahora(&s);
+    s.lluvia_h[i + 73] = Some(40.0);
+    assert_eq!(
+        inundacion(&punto("inundacion"), Some(&s), TODAS, &p).nivel,
+        Nivel::Normal,
+        "fuera de las 72 h"
+    );
+    s.lluvia_h[i] = Some(40.0);
+    assert_eq!(
+        inundacion(&punto("inundacion"), Some(&s), TODAS, &p).nivel,
+        Nivel::Normal,
+        "la hora actual ya pasó"
+    );
+}
+
+#[test]
+fn inundacion_dias_y_fuente_apagada() {
+    let p = Parametros::default();
+    let mut s = serie_seca();
+    let h = s.indice_hoy().unwrap();
+    let k = s
+        .horas
+        .iter()
+        .position(|x| x == &format!("{}T15:00", s.dias[h + 2]))
+        .unwrap();
+    s.lluvia_h[k] = Some(30.0);
+    let c = inundacion(&punto("inundacion"), Some(&s), TODAS, &p);
+    assert_eq!(c.dias[2].nivel, Nivel::Alerta);
+    assert_eq!(c.dias[0].nivel, Nivel::Normal);
+    let c = inundacion(
+        &punto("inundacion"),
+        None,
+        Encendidas {
+            open_meteo: false,
+            nasa_power: true,
+        },
+        &p,
+    );
+    assert_eq!(c.nivel, Nivel::SinDatos);
+    assert!(c.aviso.unwrap().contains("Open-Meteo está apagada"));
+}
+
+#[test]
+fn calendario_de_lluvias_con_la_climatologia_real() {
+    // NASA POWER, Barranquilla, mm por día de enero a diciembre.
+    let clima = [
+        0.05, 0.07, 0.2, 1.28, 4.88, 3.69, 3.86, 4.17, 5.59, 7.09, 4.76, 1.19,
+    ];
+    let t = clima::temporada(&clima);
+    let tipo = |m: usize| t[m - 1].tipo;
+    assert_eq!([tipo(1), tipo(2), tipo(3)], ["seca"; 3]);
+    assert_eq!([tipo(4), tipo(12)], ["transicion"; 2]);
+    assert!((5..=11).all(|m| tipo(m) == "lluvias"));
+    assert_eq!(t[9].nombre, "oct");
 }

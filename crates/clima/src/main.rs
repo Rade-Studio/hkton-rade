@@ -265,11 +265,16 @@ fn main() -> Result<(), Error> {
         .zip(&pts)
         .filter_map(|(s, p)| Some((p.id_zona.clone(), escenario::clima_api(s, seco, &params)?)))
         .collect();
+    let temporada = nasa
+        .as_ref()
+        .map(|(_, c)| clima::temporada(c))
+        .unwrap_or_default();
     let condicion = Condicion {
         generado_en: ahora_utc(),
         fuentes,
         zonas,
         entrada_api,
+        temporada,
         parametros: params,
     };
     std::fs::write(

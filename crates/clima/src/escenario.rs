@@ -5,7 +5,8 @@
 //! a cuántos inmuebles y personas afecta y cuántos hogares recibirían mensaje.
 
 use crate::condicion::{
-    Nivel, Parametros, condiciones_incendio, lluvia_del_mes, nivel_fuego, regla_ladera,
+    Nivel, Parametros, condiciones_incendio, lluvia_del_mes, nivel_fuego, regla_inundacion,
+    regla_ladera,
 };
 use crate::lectura::{Error, Punto, SerieNasa, SerieOpenMeteo};
 use serde::{Deserialize, Serialize};
@@ -111,13 +112,7 @@ fn evaluar_zona(
                     "La zona no tiene umbral de lluvia.".into(),
                 );
             };
-            let nivel = if c.lluvia_1h >= u {
-                Nivel::Alerta
-            } else if c.lluvia_1h >= p.inundacion_atencion_fraccion * u {
-                Nivel::Atencion
-            } else {
-                Nivel::Normal
-            };
+            let nivel = regla_inundacion(c.lluvia_1h, u, p);
             let motivo = format!(
                 "Lluvia de {:.0} mm en una hora; esta zona se desborda desde {u:.0} mm/h",
                 c.lluvia_1h

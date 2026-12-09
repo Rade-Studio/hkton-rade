@@ -227,6 +227,143 @@ pub fn condiciones_incendio(
     ]
 }
 
+/// Regla de inundación, la misma para la condición de hoy y para los escenarios:
+/// alerta desde el umbral de lluvia por hora de la zona; atención desde una fracción de ese umbral.
+pub fn regla_inundacion(lluvia_1h: f64, umbral: f64, p: &Parametros) -> Nivel {
+    if lluvia_1h >= umbral {
+        Nivel::Alerta
+    } else if lluvia_1h >= p.inundacion_atencion_fraccion * umbral {
+        Nivel::Atencion
+    } else {
+        Nivel::Normal
+    }
+}
+
+/// `2026-12-10T15:00` → `10/12 15:00`.
+fn hora_corta(h: &str) -> String {
+    if h.len() >= 16 {
+        format!("{}/{} {}", &h[8..10], &h[5..7], &h[11..16])
+    } else {
+        h.to_string()
+    }
+}
+
+/// Inundación: la hora más lluviosa esperada en las próximas 72 h contra el umbral de la zona.
+/// NASA POWER no sirve aquí: da lluvia por día y el desborde depende de la lluvia por hora.
+pub fn inundacion(
+    punto: &Punto,
+    om: Option<&SerieOpenMeteo>,
+    enc: Encendidas,
+    p: &Parametros,
+) -> CondicionZona {
+    let mut c = CondicionZona {
+        id_zona: punto.id_zona.clone(),
+        nombre_zona: punto.nombre_zona.clone(),
+        amenaza: "inundacion",
+        nivel: Nivel::SinDatos,
+        etiqueta: etiqueta_general(Nivel::SinDatos).into(),
+        resumen: "No hay datos del clima para esta zona.".into(),
+        motivos: Vec::new(),
+        dias: Vec::new(),
+        aviso: None,
+        fuentes_usadas: Vec::new(),
+    };
+    let Some(u) = punto.umbral_lluvia_mm_h else {
+        c.aviso = Some("La zona no tiene umbral de lluvia por hora.".into());
+        return c;
+    };
+    let serie = om.and_then(|s| {
+        s.indice_ahora()
+            .filter(|&i| i < s.lluvia_h.len())
+            .map(|i| (s, i))
+    });
+    let Some((s, i)) = serie else {
+        c.aviso = Some(format!(
+            "La inundación necesita la lluvia por hora: {}.",
+            falta("Open-Meteo", enc.open_meteo)
+        ));
+        return c;
+    };
+    let fin = (i + 72).min(s.lluvia_h.len() - 1);
+    let (k, max1h) = (i + 1..=fin)
+        .filter_map(|k| Some((k, s.lluvia_h[k]?)))
+        .fold((i, 0.0), |a, b| if b.1 > a.1 { b } else { a });
+    c.nivel = regla_inundacion(max1h, u, p);
+    c.etiqueta = etiqueta_general(c.nivel).into();
+    c.fuentes_usadas.push(IdFuente::OpenMeteo);
+    let cuando = if max1h > 0.0 {
+        format!(" (el {})", hora_corta(&s.horas[k]))
+    } else {
+        String::new()
+    };
+    c.motivos.push(Motivo {
+        texto: format!(
+            "Se esperan hasta {max1h:.0} mm en una hora en los próximos 3 días{cuando}; esta zona se desborda desde {u:.0} mm/h (atención desde {:.0})",
+            p.inundacion_atencion_fraccion * u
+        ),
+        fuente: IdFuente::OpenMeteo,
+        cumple: max1h >= p.inundacion_atencion_fraccion * u,
+        fecha_dato: None,
+    });
+    c.resumen = match c.nivel {
+        Nivel::Alerta => "Se espera lluvia por encima del umbral: el cauce puede desbordarse.",
+        Nivel::Atencion => "Se espera lluvia cercana al umbral: vigilar el cauce y los sumideros.",
+        _ => "No se espera lluvia cercana al umbral de desborde.",
+    }
+    .into();
+    if let Some(h) = s.indice_hoy() {
+        for d in h..s.dias.len() {
+            let max_dia = (0..s.lluvia_h.len())
+                .filter(|&k| s.horas.get(k).is_some_and(|x| x.starts_with(&s.dias[d])))
+                .filter_map(|k| s.lluvia_h[k])
+                .fold(0.0, f64::max);
+            let n = regla_inundacion(max_dia, u, p);
+            c.dias.push(Dia {
+                fecha: s.dias[d].clone(),
+                nivel: n,
+                texto: format!("hasta {max_dia:.0} mm en una hora"),
+            });
+        }
+    }
+    c
+}
+
+/// Un mes del calendario de lluvias.
+#[derive(Debug, Clone, Serialize)]
+pub struct Mes {
+    /// 1 = enero.
+    pub mes: u8,
+    pub nombre: &'static str,
+    /// Lluvia normal (mm por día) según NASA POWER desde 1981.
+    pub mm_dia: f64,
+    /// `lluvias` (desde el promedio del año), `seca` (menos de un tercio del promedio) o `transicion`.
+    pub tipo: &'static str,
+}
+
+/// Calendario de lluvias: compara cada mes con el promedio del año. Sirve para programar obras en la temporada seca.
+pub fn temporada(clima: &[f64; 12]) -> Vec<Mes> {
+    const NOMBRES: [&str; 12] = [
+        "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic",
+    ];
+    let media = clima.iter().sum::<f64>() / 12.0;
+    clima
+        .iter()
+        .enumerate()
+        .map(|(k, &v)| Mes {
+            mes: k as u8 + 1,
+            nombre: NOMBRES[k],
+            mm_dia: v,
+            tipo: if v >= media {
+                "lluvias"
+            } else if v < media / 3.0 {
+                "seca"
+            } else {
+                "transicion"
+            },
+        })
+        .collect()
+}
+
 /// Nivel de incendio según cuántas de las 5 condiciones se cumplen.
 pub fn nivel_fuego(puntos: u32) -> (Nivel, &'static str) {
     match puntos {
@@ -253,6 +390,7 @@ pub fn evaluar(
             match punto.amenaza {
                 "ladera" => Some(ladera(punto, serie, nasa.map(|n| n.0), encendidas, p)),
                 "incendio" => Some(incendio(punto, serie, nasa, encendidas, p)),
+                "inundacion" => Some(inundacion(punto, serie, encendidas, p)),
                 _ => None,
             }
         })
