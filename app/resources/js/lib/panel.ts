@@ -24,6 +24,7 @@ export const MARCA: Record<string, string> = {
     construccion_nueva: 'Construcción 2026',
     construccion_nueva_sin_visita: '2026 sin visita',
     amenaza_inconsistente_con_poligono: 'Amenaza distinta al polígono',
+    multiamenaza: 'Dos amenazas',
     sin_poblacion: 'Sin población',
 };
 /** Rango de nivel: mayor es mejor (crítico 0 … bajo 3). */

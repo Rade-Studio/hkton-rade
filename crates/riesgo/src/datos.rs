@@ -100,6 +100,10 @@ pub struct Evento {
     pub personas_afectadas: u32,
     pub personas_heridas: u32,
     pub atendido_por: String,
+
+    /// La fecha es posterior al corte del sample (lo llena la limpieza); el evento se conserva.
+    #[serde(skip)]
+    pub posterior_al_corte: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]

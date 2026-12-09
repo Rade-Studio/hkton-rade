@@ -28,6 +28,82 @@ fn limpieza_detecta_todos_los_errores_del_sample() {
 }
 
 #[test]
+fn marca_el_evento_con_fecha_posterior_al_corte_sin_descartarlo() {
+    let (datos, calidad, _) = calcular(&dir_datos(), &Pesos::default()).unwrap();
+    let regla = calidad.regla("evento_posterior_al_corte").unwrap();
+    assert_eq!(regla.conteo, 1);
+    assert_eq!(regla.ids, ["EVT-0133"]);
+    assert_eq!(datos.eventos.len(), 140);
+    let marcados: Vec<&str> = datos
+        .eventos
+        .iter()
+        .filter(|e| e.posterior_al_corte)
+        .map(|e| e.id_evento.as_str())
+        .collect();
+    assert_eq!(marcados, ["EVT-0133"]);
+}
+
+#[test]
+fn detecta_inmuebles_dentro_del_poligono_de_otra_amenaza() {
+    let (datos, calidad, _) = calcular(&dir_datos(), &Pesos::default()).unwrap();
+    // Los polígonos de ZD-04 (deslizamiento) y ZI-05 (inundación) se superponen en ambos sentidos.
+    let deslizamiento_en_inundacion = [
+        "INM-00714",
+        "INM-00715",
+        "INM-00727",
+        "INM-00736",
+        "INM-00738",
+        "INM-00747",
+        "INM-00748",
+        "INM-00750",
+        "INM-00755",
+        "INM-00761",
+        "INM-00771",
+    ];
+    let inundacion_en_deslizamiento = [
+        "INM-00297",
+        "INM-00300",
+        "INM-00314",
+        "INM-00315",
+        "INM-00339",
+        "INM-00340",
+        "INM-00346",
+        "INM-00375",
+    ];
+    let mut ids = calidad.regla("multiamenaza").unwrap().ids.clone();
+    ids.sort();
+    let mut esperados: Vec<&str> = inundacion_en_deslizamiento
+        .iter()
+        .chain(&deslizamiento_en_inundacion)
+        .copied()
+        .collect();
+    esperados.sort();
+    assert_eq!(ids, esperados);
+
+    for i in &datos.inmuebles {
+        let marcado = i.calidad.iter().any(|m| m == "multiamenaza");
+        let zona_esperada = if deslizamiento_en_inundacion.contains(&i.id_inmueble.as_str()) {
+            Some("ZD-04")
+        } else if inundacion_en_deslizamiento.contains(&i.id_inmueble.as_str()) {
+            Some("ZI-05")
+        } else {
+            None
+        };
+        assert_eq!(marcado, zona_esperada.is_some(), "{}", i.id_inmueble);
+        if let Some(z) = zona_esperada {
+            assert_eq!(i.id_zona, z);
+        }
+    }
+    assert_eq!(
+        calidad
+            .regla("amenaza_inconsistente_con_poligono")
+            .unwrap()
+            .conteo,
+        7
+    );
+}
+
+#[test]
 fn totales_tras_limpiar_coinciden_con_el_enunciado() {
     let (datos, calidad, _) = calcular(&dir_datos(), &Pesos::default()).unwrap();
     let t = &calidad.totales;

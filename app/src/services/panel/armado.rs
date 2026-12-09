@@ -23,14 +23,21 @@ pub struct Rutas<'a> {
 const MARGEN: f64 = 30.0;
 const HORA_INICIAL: &str = "2026-09-20 13:00";
 const COMBINACIONES_CLIMA: [&str; 4] = ["11", "01", "10", "00"];
-const MARCAS_PUBLICAS: [&str; 7] = [
+const MARCAS_PUBLICAS: [&str; 8] = [
     "coordenadas_invertidas_corregidas",
     "barrio_normalizado",
     "dato_imputado",
     "construccion_nueva",
     "construccion_nueva_sin_visita",
     "amenaza_inconsistente_con_poligono",
+    "multiamenaza",
     "sin_poblacion",
+];
+/// Reglas que encontramos en los datos y que el organizador no anunció.
+const REGLAS_NO_ANUNCIADAS: [&str; 3] = [
+    "amenaza_inconsistente_con_poligono",
+    "multiamenaza",
+    "evento_posterior_al_corte",
 ];
 
 pub fn armar(rutas: &Rutas) -> Result<Value, Error> {
@@ -354,7 +361,7 @@ fn calidad_json(calidad: &Calidad) -> Result<Value, Error> {
         .map(|r| {
             let mut v = serde_json::to_value(r)?;
             v["titulo"] = json!(titulo_regla(&r.regla));
-            v["nueva"] = json!(r.regla == "amenaza_inconsistente_con_poligono");
+            v["nueva"] = json!(REGLAS_NO_ANUNCIADAS.contains(&r.regla.as_str()));
             Ok(v)
         })
         .collect::<Result<Vec<_>, serde_json::Error>>()?;
@@ -372,6 +379,8 @@ fn titulo_regla(regla: &str) -> &str {
         "construccion_nueva" => "Construcciones de 2026",
         "construccion_nueva_sin_visita" => "Construcciones de 2026 sin visita",
         "amenaza_inconsistente_con_poligono" => "Amenaza distinta a su polígono",
+        "multiamenaza" => "Dentro del polígono de otra amenaza",
+        "evento_posterior_al_corte" => "Evento con fecha posterior al corte",
         "sin_poblacion" => "Inmuebles sin población",
         "hogares_huerfanos" => "Hogares sin inmueble",
         "descuadre_inmueble_hogares" => "Conteos que no cuadran con hogares",
