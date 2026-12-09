@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{panel, panel_datos, sessions};
+use crate::http::handlers::{escenarios, panel, panel_datos, sessions};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -15,6 +15,8 @@ pub fn routes(route: &mut Router) {
 
     // En el grupo web para leer la sesión: el rol decide qué datos salen...
     route.get("/api/panel", panel_datos::show);
+    route.get("/api/escenarios", escenarios::index);
+    route.post("/api/escenarios", escenarios::store);
 
     route.get("/{seccion?}", panel::show);
 
