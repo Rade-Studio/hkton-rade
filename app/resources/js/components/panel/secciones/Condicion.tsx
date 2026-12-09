@@ -3,6 +3,7 @@ import { Fragment } from 'react';
 
 import { AMZ, NIVC, RANK, fDia, fecha } from '../../../lib/clima';
 import type { CondicionZona, Fuente, NivelClima } from '../../../types/panel';
+import { EnviarAviso } from '../avisos/EnviarAviso';
 import { LeyendaClima, PC } from '../clima/PC';
 import { useEstado } from '../estado';
 import { MapaSvg, ZoomCtl } from '../MapaSvg';
@@ -148,6 +149,7 @@ function Lista({ zonas }: { zonas: CondicionZona[] }) {
                             </ol>
                         </>
                     )}
+                    {zona === z.id_zona && <EnviarAviso zona={z.id_zona} />}
                 </article>
             ))}
         </>
