@@ -44,7 +44,7 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
 | T7 | S1 | Despliegue en Coolify con URL pública | pendiente |
 | T8 | S5, S3 | Mi vivienda por dirección + clave de la visita: búsqueda por dirección; con clave válida, nivel, medida y qué hacer de esa casa; sin clave, solo su zona. La clave se ve en Campo › Visitas | pendiente |
 | T9 | S5 | Motor de clima: razón de alerta de incendio en Escenarios con el texto corto del lienzo | pendiente |
-| T10 | S6 | App adaptable a tablet y celular igual al lienzo (PR #11) | pendiente |
+| T10 | S6 | App adaptable a tablet y celular igual al lienzo (PR #11) | (este PR) |
 
 ## Log
 
@@ -60,3 +60,4 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
 - **L5** T3 y primera parte de T5 verificadas: Mapa y Plan portados a React con las mismas clases del lienzo; con el servidor real (910 viviendas, meta 88 → 2, $270,8 mil M) las capturas a 1440×900 difieren 0,03 % (Mapa) y 0,06 % (Plan) del lienzo. Tipografía: el lienzo no carga Instrument Sans y usa la del sistema; se dejó la del sistema por S1. Visitante sin sesión → Ciudadanía, `/api/panel` sin viviendas; Ver como sin permiso → /login; «Ingresar»/«Salir» al final del menú «Ver como» (agregado, el lienzo no tiene login). Corrección: el panel fallaba con los datos recortados de Campo y Ciudadanía. Se quitó la página Welcome del starter. 25 pruebas, types, lint y build limpios. RDD: riesgo medio, revisión no requerida. Correcciones de la revisión de T2 unidas en PR #9 (revisión nativa aprobada, lineage review-75e3bf2b51d38a16); para Coolify hay que definir PANEL_DATOS, PANEL_CLIMA y PANEL_OSM.
 \n
 - **L6** T4 unido: Condición de hoy y Escenarios (PR #12, revisión nativa aprobada, lineage review-6a25ef096c5a8f25; reglas desde clima vía GET/POST /api/escenarios) y Calidad, Fuentes, Cargar, Visitas, Público y Mi vivienda (PR #13, riesgo medio). Diferencias con el lienzo: Mi vivienda (por zona, 8,5 %) y el texto de incendio en Escenarios (más largo). El líder decidió S5. Se abren T8, T9 y T10.
+- **L8** T10 verificado en Chromium: sin desborde horizontal en 1440, 820 y 390 px; mapa 800×1014 (tablet) y 370×678 (celular), igual al lienzo; Mapa contra el lienzo 0,000–0,025 %; escritorio sin cambios (0,000 %).
