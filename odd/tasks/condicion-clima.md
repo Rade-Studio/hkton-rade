@@ -29,7 +29,7 @@ Rama `feat/condicion-clima` (motor y guía); el diseño va en `docs/diseno` (PR 
 | T3 | S3, S4, S5 | Diseño: pestañas «Condición de hoy» y «Fuentes de datos» con interruptores y la etiqueta «¿De dónde sale?» en las 3 propuestas | e757f4f (rama docs/diseno, PR #1) |
 | T5 | S7 | `crates/clima`: reglas compartidas entre condición de hoy y escenarios; `simular` con entrada Archivo (estaciones del sample), API (Open-Meteo + NASA) o Manual; inmuebles, personas, críticos y hogares con consentimiento por zona | eb09b71 |
 | T6 | S7, S8, S9 | Diseño: pestaña «Escenarios», presupuesto en Plan por zona y botón «Puntos / Calor» en las 3 propuestas (junto con T3) | e757f4f (rama docs/diseno, PR #1) |
-| T7 | S10 | `crates/clima`: condición de inundación (lluvia por hora esperada en 72 h contra el umbral de cada zona) y temporada mensual de NASA POWER (seca, transición, lluvias) | |
+| T7 | S10 | `crates/clima`: condición de inundación (lluvia por hora esperada en 72 h contra el umbral de cada zona) y temporada mensual de NASA POWER (seca, transición, lluvias) | 91cf0e3 |
 | T8 | S10 | Diseño: inundación en Condición de hoy y calendario de lluvias con ventana para obras en Plan por zona | |
 | T4 | S2, S3, S4 | Guía para conectarlo en la app (tarea programada, tabla de fuentes, endpoints) y citas de las fuentes | 326ed2c |
 
