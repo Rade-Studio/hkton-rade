@@ -38,3 +38,6 @@ storage/framework/*
 
 # Caché local de herramientas de agentes
 .atl/
+
+# Respuestas crudas de APIs externas (se regeneran con el CLI clima)
+salidas/crudo/
