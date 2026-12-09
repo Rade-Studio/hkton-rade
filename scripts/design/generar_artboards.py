@@ -607,9 +607,13 @@ const TIPO={inundacion:'Inundación',deslizamiento:'Deslizamiento',incendio_fore
 const MED={reubicar:'Reubicar',obra:'Mitigar con obra',mejoramiento:'Mitigar: mejoramiento',vigilar:'Vigilar y controlar ocupación',comunicar:'Comunicar'};
 const COMP=['Amenaza','Vulnerabilidad física','Vulnerabilidad social','Exposición'];
 const MARCA={coordenadas_invertidas_corregidas:'Coordenadas corregidas',barrio_normalizado:'Barrio normalizado',dato_imputado:'Dato imputado',construccion_nueva:'Construcción 2026',construccion_nueva_sin_visita:'2026 sin visita',amenaza_inconsistente_con_poligono:'Amenaza distinta al polígono',sin_poblacion:'Sin población'};
-const ROLES={planeacion:{nom:'Planeación',tabs:[['mapa','Mapa'],['plan','Plan por zona'],['condicion','Condición de hoy'],['escenarios','Escenarios'],['calidad','Calidad de datos'],['fuentes','Fuentes de datos']]},
-campo:{nom:'Campo',tabs:[['visitas','Visitas de campo']]},
-ciudadania:{nom:'Ciudadanía',tabs:[['publico','Consulta pública'],['familia','Mi vivienda']]}};
+const ROLES={planeacion:{nom:'Planeación',desc:'Equipo de prevención: decide zonas, medidas y orden',grupos:[
+    {nom:'Riesgo',ico:'mapa',tabs:[['mapa','Mapa'],['plan','Plan por zona']]},
+    {nom:'Clima',ico:'condicion',tabs:[['condicion','Condición de hoy'],['escenarios','Escenarios']]},
+    {nom:'Datos',ico:'fuentes',tabs:[['cargar','Cargar datos'],['calidad','Calidad de datos'],['fuentes','Fuentes de datos']]}]},
+  campo:{nom:'Campo',desc:'Funcionario que hace las visitas técnicas',grupos:[{nom:'Campo',ico:'plan',tabs:[['visitas','Visitas de campo']]}]},
+  ciudadania:{nom:'Ciudadanía',desc:'Familias y público: solo datos agregados',grupos:[{nom:'Ciudadanía',ico:'publico',tabs:[['publico','Consulta pública'],['familia','Mi vivienda']]}]}};
+const GRUPO_DE={},ULTIMA={};for(const o of Object.values(ROLES)){o.tabs=o.grupos.flatMap(g=>g.tabs);for(const g of o.grupos)for(const [t] of g.tabs)GRUPO_DE[t]=g}
 const ROL_DE={};for(const [r,o] of Object.entries(ROLES))for(const [t] of o.tabs)ROL_DE[t]=r;
 const IDX={};D.inm.forEach((i,k)=>IDX[i.id]=k);
 const PEND=D.op.filter(k=>D.inm[k].v);
@@ -821,11 +825,43 @@ document.addEventListener('pointerdown',e=>{const s=e.target.closest('.mapa-svg'
 document.addEventListener('pointermove',e=>{if(!PAN)return;const dx=e.clientX-PAN.x,dy=e.clientY-PAN.y;if(!PAN.mov&&Math.hypot(dx,dy)<5)return;
   PAN.mov=true;PAN.s.classList.add('moviendo');ST.vb=[PAN.vb[0]-dx*PAN.m.a,PAN.vb[1]-dy*PAN.m.d,PAN.vb[2],PAN.vb[3]];aplicarVista()});
 document.addEventListener('pointerup',()=>{if(PAN&&PAN.mov){PAN.s.classList.remove('moviendo');ST.arrastro=true;setTimeout(()=>{ST.arrastro=false},0)}PAN=null});
-const FILL=[['#kpis',fKpis],['#metas',fMetas],['#filtros',fFiltros],['#lista',fLista],['#mapa',fMapa],['#detalle',fDetalle],['#cortina',fCortina],['#tabla-plan',fTablaPlan],['#zona-det',fZonaDet],['#calidad',fCalidad],['#pub-mapa',fPubMapa],['#pub-tabla',fPubTabla],['#vis-lista',fVisLista],['#vis-form',fVisForm],['#vis-mapa',fVisMapa],['#familia',fFamilia],['#fuentes',fFuentes],['#cond-cab',fCondCab],['#cond-lista',fCondLista],['#cond-mapa',fCondMapa],['#esc-entrada',fEscEntrada],['#presupuesto',fPresupuesto]];
+
+/* ---------- cargar datos: subir, revisar y publicar sin reiniciar ---------- */
+const ESPERADOS=[['inmuebles.csv','Viviendas: ubicación, amenaza, construcción y personas',true,915,'filas'],['hogares.csv','Hogares de cada vivienda (datos protegidos)',true,1220,'filas'],
+  ['zonas_amenaza.geojson','Zonas de amenaza y cauces',true,35,'elementos'],['eventos_historicos.csv','Emergencias pasadas',false,140,'filas'],
+  ['costos_referencia.csv','Costos de las medidas',false,8,'filas'],['estaciones_lluvia.csv','Estaciones de lluvia',false,4,'filas'],['lluvia_horaria_sep2026.csv','Lluvia hora a hora',false,2880,'filas']];
+Object.assign(ST,{carga:{paso:1,arch:{},propios:false,vers:[{v:1,fecha:'2026-12-09T15:00:00',nota:'Datos del reto (organizador)',inm:D.inm.length,crit:D.meta.antes.crit,activa:true}]}});
+const tipoDe=n=>{n=n.toLowerCase();return ESPERADOS.find(([e])=>n===e)?.[0]||ESPERADOS.find(([e])=>n.includes(e.split(/[_.]/)[0]))?.[0]};
+function leerArchivos(files){const C=ST.carga;let pend=files.length;for(const f of files){const t=tipoDe(f.name);if(!t){if(--pend===0)fill();continue}
+  const r=new FileReader();r.onload=()=>{let n;try{n=t.endsWith('.geojson')?JSON.parse(r.result).features.length:r.result.trim().split(/\r?\n/).length-1}catch{n=null}
+    C.arch[t]={nombre:f.name,n,ok:n!=null};C.propios=true;if(--pend===0)fill()};r.readAsText(f)}}
+const pasos=p=>`<ol class="pasos">${['Subir archivos','Revisar la limpieza','Publicar'].map((t,k)=>`<li class="${k+1===p?'act':k+1<p?'hecho':''}"><span>${k+1<p?'✓':k+1}</span>${t}</li>`).join('')}</ol>`;
+function tablaVersiones(){return `<h2 class="h" style="margin-top:18px">Versiones publicadas</h2><table class="tb"><thead><tr><th>Versión</th><th>Publicada</th><th>Origen</th><th>Viviendas</th><th>Críticos</th><th></th></tr></thead><tbody>${ST.carga.vers.slice().reverse().map(x=>`<tr><td><b>v${x.v}</b></td><td>${fecha(x.fecha)}</td><td>${esc(x.nota)}</td><td class="num">${x.inm}</td><td class="num">${x.crit}</td><td>${x.activa?'<span class="pastilla med-comunicar">En uso</span>':`<button class="btn" data-ver="${x.v}">Volver a esta versión</button>`}</td></tr>`).join('')}</tbody></table>`}
+function fCargar(el){const C=ST.carga,obl=ESPERADOS.filter(e=>e[2]),listos=obl.every(e=>C.arch[e[0]]?.ok);
+  let h=`<h1>Cargar datos</h1><p class="et" style="max-width:76ch">Sube archivos nuevos (por ejemplo, después de un censo o de visitas de campo). La app los limpia, te muestra qué corrigió y qué cambia, y solo cuando publicas pasan a usarse en el mapa, el plan y los indicadores. <b>No hay que reiniciar el servidor</b> y siempre puedes volver a la versión anterior.</p>${pasos(C.paso)}`;
+  if(C.paso===1){h+=`<div class="drop" data-drop><p><b>Arrastra aquí los archivos</b> o <label class="btn prim">elígelos<input type="file" multiple accept=".csv,.geojson,.json" data-archivos hidden></label></p><p class="et">CSV con coma y UTF-8, y GeoJSON en WGS84, con las mismas columnas que los archivos del reto. Los opcionales que no subas se mantienen de la versión actual.</p></div>
+    <table class="tb"><thead><tr><th>Archivo</th><th>Qué contiene</th><th></th><th>Estado</th></tr></thead><tbody>${ESPERADOS.map(([n,d,o])=>{const a=C.arch[n];return `<tr><td class="nw"><b>${n}</b></td><td>${d}</td><td>${o?'<span class="pastilla niv-alto">Obligatorio</span>':'<span class="pastilla marca-q">Opcional</span>'}</td><td>${a?(a.ok?`<span class="pastilla med-comunicar">Recibido</span> <span class="et num">${esc(a.nombre)} · ${fmt(a.n)}</span>`:`<span class="pastilla niv-critico">No se pudo leer</span>`):o?'<span class="et">Falta</span>':'<span class="et">Se mantiene el actual</span>'}</td></tr>`}).join('')}</tbody></table>
+    <p class="acciones"><button class="btn" data-acc="sample">Probar con los archivos del reto</button><button class="btn prim" data-acc="revisar"${listos?'':' disabled'}>Revisar →</button>${listos?'':'<span class="et">Faltan archivos obligatorios</span>'}</p>`+tablaVersiones()}
+  else if(C.paso===2){const c=D.cal,t=c.tot,v=C.vers.find(x=>x.activa);
+    h+=`${C.propios?'<p class="aviso">Vista de diseño: el lienzo muestra la limpieza de los archivos del reto. En la app, el motor procesa los archivos que subiste.</p>':''}
+    <div class="rev"><section class="card"><h2 class="h">Lo que corrigió la limpieza</h2><p class="num" style="margin-bottom:8px"><b>${c.leidas}</b> filas leídas → <b>${t.inmuebles}</b> viviendas limpias · ${fmt(t.hogares)} hogares · ${fmt(t.personas)} personas</p>
+      <ul class="corr">${c.reglas.filter(r=>r.conteo).map(r=>`<li><span class="num g2">${r.conteo}</span><span><b>${esc(r.titulo)}</b><br><span class="et">${esc(r.accion)}</span></span></li>`).join('')}</ul><p style="margin-top:8px"><a href="#calidad" class="limpiar">Ver el detalle con cada vivienda</a></p></section>
+    <section class="card"><h2 class="h">Qué cambia frente a la versión en uso (v${v.v})</h2><table class="tb"><thead><tr><th></th><th>En uso</th><th>Nueva</th></tr></thead><tbody>
+      <tr><td>Viviendas</td><td class="num">${v.inm}</td><td class="num"><b>${t.inmuebles}</b></td></tr><tr><td>Viviendas críticas</td><td class="num">${v.crit}</td><td class="num"><b>${D.meta.antes.crit}</b></td></tr>
+      <tr><td>Personas</td><td class="num">${fmt(t.personas)}</td><td class="num"><b>${fmt(t.personas)}</b></td></tr><tr><td>Zonas de amenaza</td><td class="num">${D.plan.length}</td><td class="num"><b>${D.plan.length}</b></td></tr></tbody></table>
+      <p class="ok-pub">✓ Sin errores que impidan publicar</p><p class="et">Impiden publicar: un archivo obligatorio que falta, columnas que no coinciden o viviendas fuera del territorio que no se pueden corregir.</p></section></div>
+    <p class="acciones"><button class="btn" data-acc="volver">← Volver</button><button class="btn prim" data-acc="publicar">Publicar como versión ${C.vers.length+1}</button></p>`}
+  else{const v=C.vers.find(x=>x.activa);h+=`<div class="publicado"><p class="g2">✓</p><div><h2>Versión ${v.v} publicada</h2><p>El mapa, el plan, los indicadores y Calidad de datos ya usan estos datos. No hizo falta reiniciar el servidor.</p></div></div>
+    <p class="acciones"><a class="btn prim" href="#mapa">Ver el mapa</a><button class="btn" data-acc="nueva">Cargar otros archivos</button></p>`+tablaVersiones()}
+  el.innerHTML=h}
+const FILL=[['#kpis',fKpis],['#metas',fMetas],['#filtros',fFiltros],['#lista',fLista],['#mapa',fMapa],['#detalle',fDetalle],['#cortina',fCortina],['#tabla-plan',fTablaPlan],['#zona-det',fZonaDet],['#calidad',fCalidad],['#pub-mapa',fPubMapa],['#pub-tabla',fPubTabla],['#vis-lista',fVisLista],['#vis-form',fVisForm],['#vis-mapa',fVisMapa],['#familia',fFamilia],['#fuentes',fFuentes],['#cond-cab',fCondCab],['#cond-lista',fCondLista],['#cond-mapa',fCondMapa],['#esc-entrada',fEscEntrada],['#presupuesto',fPresupuesto],['#cargar',fCargar]];
 function fill(){for(const [s,f] of FILL){const e=$(s);if(e)f(e)}if($('#esc-resumen')||$('#esc-mapa'))fEsc();ponerZoom()}
-function fNav(){const rol=ROL_DE[ST.tab],tabs=ROLES[rol].tabs;
-  $$('[data-nav]').forEach(n=>n.innerHTML=tabs.map(([k,t])=>`<a href="#${k}"${ST.tab===k?' aria-current="page"':''}>${(window.ICO&&ICO[k])||''}<span>${t}</span></a>`).join(''));
-  $$('[data-rolsel]').forEach(n=>n.innerHTML=`<div class="rol" role="group" aria-label="Ver como">${Object.entries(ROLES).map(([r,o])=>`<button data-rol="${r}" aria-pressed="${r===rol}">${o.nom}</button>`).join('')}</div>`)}
+function fNav(){const rol=ROL_DE[ST.tab],R=ROLES[rol],g=GRUPO_DE[ST.tab],uno=R.grupos.length===1;ULTIMA[g.nom]=ST.tab;
+  const enlace=([k,t],ico)=>`<a href="#${k}"${ST.tab===k?' aria-current="page"':''}>${ico?(ICO[ico]||''):''}<span>${t}</span></a>`;
+  $$('[data-nav]').forEach(n=>n.innerHTML=uno?g.tabs.map(x=>enlace(x,'')).join(''):R.grupos.map(x=>`<a href="#${ULTIMA[x.nom]||x.tabs[0][0]}"${x===g?' aria-current="page"':''}>${ICO[x.ico]||''}<span>${x.nom}</span></a>`).join(''));
+  $$('[data-sub]').forEach(n=>{n.hidden=uno;n.innerHTML=uno?'':g.tabs.map(x=>enlace(x,'')).join('')});
+  $$('[data-rolsel]').forEach(n=>n.innerHTML=`<div class="rolsel"><button class="rol-btn" data-rolmenu aria-haspopup="menu" aria-expanded="false"><span class="et">Ver como</span> <b>${R.nom}</b> <span aria-hidden="true">▾</span></button>
+    <div class="rol-menu" role="menu" hidden>${Object.entries(ROLES).map(([r,o])=>`<button role="menuitemradio" aria-checked="${r===rol}" data-rol="${r}"><b>${o.nom}</b><small>${o.desc}</small></button>`).join('')}</div></div>`)}
 function render(){if(ST.timer){clearInterval(ST.timer);ST.timer=null}const v=$('#vista');v.innerHTML=L[ST.tab];v.dataset.tab=ST.tab;fNav();const tl=$('#timeline');if(tl)fTimeline(tl);fill()}
 function ruta(){const h=location.hash.slice(1);ST.tab=L[h]?h:'mapa';render()}
 addEventListener('hashchange',ruta);
@@ -839,10 +875,17 @@ document.addEventListener('click',e=>{const t=e.target;
   const cp=t.closest('[data-capa]');if(cp){ST.capa=cp.dataset.capa;fill();return}
   const ps=t.closest('[data-pres]');if(ps){ST.pres=+ps.dataset.pres;ST.cort=0;recalcular();fill();return}
   const ir=t.closest('[data-ir]');if(ir){ST.sel=+ir.dataset.ir;ST.f={t:'',l:'',b:'',z:''};location.hash='mapa';return}
+  const rm=t.closest('[data-rolmenu]');if(rm){const m=rm.nextElementSibling,ab=m.hidden;m.hidden=!ab;rm.setAttribute('aria-expanded',ab);if(ab)m.querySelector('[aria-checked=true]').focus();return}
+  if(!t.closest('.rol-menu'))$$('.rol-menu').forEach(m=>{m.hidden=true;m.previousElementSibling.setAttribute('aria-expanded','false')});
   const ro=t.closest('[data-rol]');if(ro){location.hash=ROLES[ro.dataset.rol].tabs[0][0];return}
+  const vr=t.closest('[data-ver]');if(vr){ST.carga.vers.forEach(x=>x.activa=x.v===+vr.dataset.ver);fill();return}
   const vk=t.closest('[data-vk]');if(vk){ST.vsel=+vk.dataset.vk;fill();return}
   const ac=t.closest('[data-acc]');if(ac){const a=ac.dataset.acc;
     if(a==='limpiar'){ST.f={t:'',l:'',b:'',z:''};fill()}
+    else if(a==='sample'){for(const [n,,,c] of ESPERADOS)ST.carga.arch[n]={nombre:n,n:c,ok:true};ST.carga.propios=false;fill()}
+    else if(a==='revisar'){ST.carga.paso=2;fill()}else if(a==='volver'){ST.carga.paso=1;fill()}
+    else if(a==='publicar'){const C=ST.carga;C.vers.forEach(x=>x.activa=false);C.vers.push({v:C.vers.length+1,fecha:new Date().toISOString(),nota:C.propios?'Archivos subidos por Planeación':'Datos del reto (prueba de carga)',inm:D.cal.tot.inmuebles,crit:D.meta.antes.crit,activa:true});C.paso=3;C.arch={};fill()}
+    else if(a==='nueva'){ST.carga.paso=1;fill()}
     else if(a==='ficha')ficha(ST.sel);else if(a==='guardar'){ST.hechas.add(ST.vsel);const nx=pendientes().find(k=>!ST.hechas.has(k));fill();const b=$('[data-acc=guardar]');if(b)b.focus()}
     else if(a==='buscar'){ST.cod=$('#cod').value;fill()}else if(a==='imprimir')print();else if(a==='cerrar')$('#ficha').hidden=true;
     else if(a==='play'){if(ST.timer){clearInterval(ST.timer);ST.timer=null;ac.textContent='▶';ac.setAttribute('aria-label','Reproducir');return}
@@ -858,8 +901,11 @@ document.addEventListener('pointerdown',e=>{const l=e.target.closest('.linea-c')
   l.addEventListener('pointermove',mv);l.addEventListener('pointerup',fin);l.addEventListener('pointercancel',fin)});
 document.addEventListener('keydown',e=>{const a=e.target.closest&&e.target.closest('.asa');if(a){const k={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5,PageDown:-20,PageUp:20}[e.key],c=a.closest('.cort');
   if(k!=null){e.preventDefault();moverCortina(c,ST.cort+k)}else if(e.key==='Home'){e.preventDefault();moverCortina(c,0)}else if(e.key==='End'){e.preventDefault();moverCortina(c,100)}}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ficha').hidden)$('#ficha').hidden=true;if(e.key==='Enter'&&e.target.matches('tr[tabindex]'))e.target.click()});
-document.addEventListener('change',e=>{const s=e.target.closest('select[data-f]');if(s){ST.f[s.dataset.f]=s.value;fill()}const v=e.target.closest('select[data-vz]');if(v){ST.vz=v.value;const p=pendientes();if(p.length&&!p.includes(ST.vsel))ST.vsel=p[0];fill()}});
+document.addEventListener('dragover',e=>{const z=e.target.closest('[data-drop]');if(z){e.preventDefault();z.classList.add('encima')}});
+document.addEventListener('dragleave',e=>{const z=e.target.closest('[data-drop]');if(z)z.classList.remove('encima')});
+document.addEventListener('drop',e=>{const z=e.target.closest('[data-drop]');if(z){e.preventDefault();z.classList.remove('encima');leerArchivos([...e.dataTransfer.files])}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('.rol-menu').forEach(m=>m.hidden=true);if(e.key==='Escape'&&!$('#ficha').hidden)$('#ficha').hidden=true;if(e.key==='Enter'&&e.target.matches('tr[tabindex]'))e.target.click()});
+document.addEventListener('change',e=>{if(e.target.matches('[data-archivos]'))leerArchivos([...e.target.files]);const s=e.target.closest('select[data-f]');if(s){ST.f[s.dataset.f]=s.value;fill()}const v=e.target.closest('select[data-vz]');if(v){ST.vz=v.value;const p=pendientes();if(p.length&&!p.includes(ST.vsel))ST.vsel=p[0];fill()}});
 document.addEventListener('submit',e=>{if(e.target.matches('[data-fam]')){e.preventDefault();ST.cod=$('#cod').value;fill()}});
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='t'){ST.t=+t.value;fEsc()}
@@ -895,17 +941,35 @@ L01 = {
     "condicion": '<div class="a-cond"><section class="card" id="cond-cab"></section><div class="a-cond-g"><section class="card mapa" id="cond-mapa"></section><section class="scroll cz-lista" id="cond-lista"></section></div></div>',
     "escenarios": '<div class="a-esc"><aside class="card scroll" id="esc-entrada"></aside><div class="a-esc-c"><section class="card" id="esc-resumen"></section><section class="card mapa" id="esc-mapa"></section></div><section class="card scroll" id="esc-tabla"></section></div>',
     "fuentes": '<div class="pag scroll"><h1>Fuentes de datos</h1><div id="fuentes"></div></div>',
-    "calidad": '<div class="pag"><h1>Calidad de datos</h1><p class="et">Cada error del sample, cómo se detectó y qué se hizo. Pulsa un id para verlo en el mapa.</p><div id="calidad"></div></div>',
+    "cargar": '<div class="pag scroll"><div id="cargar"></div></div>',
+    "calidad": '<div class="pag"><h1>Calidad de datos</h1><p class="et" style="max-width:76ch">Lo que corrigió la limpieza en la versión en uso. Se genera solo con cada carga de archivos: así el equipo sabe qué datos se arreglaron, cuáles se rellenaron y qué viviendas hay que verificar en campo. Pulsa un código para verlo en el mapa.</p><div id="calidad"></div></div>',
     "publico": '<div class="a-pub"><section class="card mapa" id="pub-mapa"></section><aside class="card scroll" id="pub-tabla"></aside></div>',
     "visitas": '<div class="a-vis"><section class="card scroll" id="vis-lista"></section><section class="card mapa" id="vis-mapa"></section><section class="scroll" id="vis-form"></section></div>',
     "familia": '<div class="pag scroll"><div id="familia"></div></div>',
 }
-SHELL01 = f'<header class="top"><div class="marca">{MARCA_SVG}<span>Territorio Previene</span></div><nav data-nav aria-label="Secciones"></nav><div data-rolsel></div></header><main id="vista"></main><div id="ficha" hidden></div>'
+SHELL01 = f'<header class="top"><div class="marca">{MARCA_SVG}<span>Territorio Previene</span></div><nav data-nav aria-label="Secciones"></nav><div data-rolsel></div></header><nav class="subnav" data-sub aria-label="Pestañas de la sección"></nav><main id="vista"></main><div id="ficha" hidden></div>'
 CSS01 = CSS_ROL + """
 .top{height:56px;display:flex;align-items:center;gap:28px;padding:0 24px;background:var(--superficie);border-bottom:1px solid var(--borde)}
-.top nav{display:flex;gap:2px;flex:1}.top nav a{color:var(--texto-suave);text-decoration:none;padding:17px 12px;border-bottom:2px solid transparent;font-weight:500}
-.top nav a svg{display:none}.top nav a[aria-current]{color:var(--texto);border-color:var(--texto)}
-#vista{height:calc(100vh - 56px);overflow:auto}.scroll{overflow:auto}.h100{height:100%}
+.top nav{display:flex;gap:4px;flex:1}.top nav a{display:flex;align-items:center;gap:8px;color:var(--texto-suave);text-decoration:none;padding:17px 14px;border-bottom:2px solid transparent;font-weight:600;font-size:15px}
+.top nav a svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.top nav a[aria-current]{color:var(--texto);border-color:var(--texto)}
+.subnav{height:44px;display:flex;gap:4px;align-items:center;padding:0 24px;background:var(--fondo);border-bottom:1px solid var(--borde)}
+.subnav a{padding:6px 14px;border-radius:999px;color:var(--texto-suave);text-decoration:none;font-weight:500}.subnav a:hover{background:var(--hover)}
+.subnav a[aria-current]{background:var(--texto);color:var(--superficie)}
+#vista{height:calc(100vh - 100px);overflow:auto}.subnav[hidden]+#vista{height:calc(100vh - 56px)}
+.rolsel{position:relative}.rol-btn{border:1px solid var(--borde);background:var(--superficie);border-radius:999px;padding:6px 14px;display:flex;gap:6px;align-items:center}
+.rol-menu{position:absolute;right:0;top:calc(100% + 6px);background:var(--superficie);border:1px solid var(--borde);border-radius:10px;box-shadow:var(--sombra-panel);padding:6px;width:300px;z-index:30;display:grid;gap:2px}
+.rol-menu[hidden]{display:none}.rol-menu button{text-align:left;border:0;background:none;border-radius:8px;padding:8px 10px;display:grid;gap:2px}
+.rol-menu button small{color:var(--texto-suave);font-size:12px}.rol-menu button:hover,.rol-menu button[aria-checked=true]{background:var(--hover)}
+.pasos{list-style:none;margin:16px 0;padding:0;display:flex;gap:8px;flex-wrap:wrap}.pasos li{display:flex;gap:8px;align-items:center;color:var(--texto-suave);font-weight:600;padding:6px 14px 6px 6px;border-radius:999px;background:var(--hover)}
+.pasos li span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--borde);color:var(--texto)}
+.pasos li.act{color:var(--texto);background:#2563EB1F}.pasos li.act span{background:var(--color-foco);color:#fff}.pasos li.hecho span{background:var(--color-medida-comunicar);color:#fff}
+.drop{border:2px dashed var(--borde);border-radius:12px;padding:22px;text-align:center;background:var(--superficie);margin-bottom:14px;display:grid;gap:6px}.drop.encima{border-color:var(--color-foco);background:#2563EB0F}
+.drop label.btn{display:inline-block;cursor:pointer}
+.acciones{display:flex;gap:10px;align-items:center;margin-top:14px}.btn:disabled{opacity:.45;cursor:not-allowed}
+.rev{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}.corr{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.corr li{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:start}.g2{font-size:22px;font-weight:700}
+.ok-pub{color:var(--t-comunicar);font-weight:700;margin:12px 0 4px}
+.publicado{display:flex;gap:16px;align-items:center;background:#0596691A;border:1px solid #05966955;border-radius:12px;padding:16px 20px}.publicado .g2{font-size:34px;color:var(--color-medida-comunicar)}.scroll{overflow:auto}.h100{height:100%}
 .a-mapa{display:grid;grid-template-columns:380px 1fr 360px;gap:14px;padding:14px;height:100%}
 .col{display:flex;flex-direction:column;gap:12px;min-height:0}.lista{display:flex;flex-direction:column;min-height:0;flex:1}
 .a-plan{display:grid;gap:14px;padding:14px}.a-plan-g{display:grid;grid-template-columns:1fr 420px;gap:14px;height:440px}
