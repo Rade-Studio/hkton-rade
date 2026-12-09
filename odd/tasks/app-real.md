@@ -29,6 +29,7 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
 - **S5** Decisiones del líder (2026-12-09), tras las pestañas de T4:
   - Mi vivienda: «Realmente estabamos pensando por direccion, pero no se que recomiendas tu» → «Dirección + clave de la visita». Con dirección y clave la familia ve su casa (nivel, medida, qué hacer). Solo con dirección ve el riesgo de su zona.
   - Texto de incendio en Escenarios: «Texto corto, como el lienzo».
+- **S7** Despliegue (2026-12-09): «usa el de radevps2», dominio «previene.radestudio.org» y «haremos con bd separada con postgresql y no sqlite».
 - **S6** Comentario ew15wbyn del lienzo: «Mira como se ve el mapa en tablet y en mobile, debes ajustarlo para que por lo menos esas sidebar laterales se puedan ocultar o alguna otra cosa, no se puede ver siquiera el mapa» (resuelto en el lienzo, PR #11; falta en la app).
 
 ## Tasks
@@ -38,10 +39,10 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
 | T1 | S1, S2.6, S2.7 | Motor `crates/riesgo/src/plan.rs`: medida por inmueble, puntaje y nivel con plan, plan por zona, orden, costos, meta y presupuesto, portados de `generar_artboards.py:99-224` y `:830-838`; pruebas que reproducen las cifras del lienzo (88 → 2 críticos, ZI-05 y ZI-01 primeros) | 2954f73, 18f4653 |
 | T2 | S1, S2, S3 | Backend `app/`: estado en memoria con `riesgo` (y `clima` sin `red`), `GET /api/panel` con la misma forma de datos que `DATA` del lienzo según el rol, roles `planeacion`/`campo`/`publico` con sesión y políticas, seeder; el rol público solo recibe agregados | fd8e544 |
 | T3 | S1 | Frontend: tokens de `design/system.md` en `app.css`, cascarón (barra, menú en grupos, «Ver como»), mapa SVG con OSM (Puntos / Calor, zoom, cortina), pestañas Mapa y Plan, contra un fixture extraído de `DATA` | ea62690…acd2a4e (PR feat/app-frontend) |
-| T4 | S1, S4 | Frontend: pestañas Condición de hoy, Escenarios, Cargar, Calidad, Fuentes, Campo (visitas) y Ciudadanía (público, familia) | pendiente |
-| T5 | S1, S3 | Integración: el frontend consume `/api/panel`; comparación en el navegador contra el lienzo; `handoff` implementado con previewUrl | pendiente |
-| T6 | S4 | Cargar datos real: subir → revisar → publicar con versiones; vuelve a correr el motor sin reiniciar | pendiente |
-| T7 | S1 | Despliegue en Coolify con URL pública | pendiente |
+| T4 | S1, S4 | Frontend: pestañas Condición de hoy, Escenarios, Cargar, Calidad, Fuentes, Campo (visitas) y Ciudadanía (público, familia) | PR #12, PR #13 |
+| T5 | S1, S3 | Integración: el frontend consume `/api/panel`; comparación en el navegador contra el lienzo; `handoff` implementado con previewUrl | PR #10, handoff implementado |
+| T6 | S4 | Cargar datos real: subir → revisar → publicar con versiones; vuelve a correr el motor sin reiniciar | PR #20, PR #21 |
+| T7 | S1 | Despliegue en Coolify con URL pública | PR #19 + Coolify (falta DNS) |
 | T8 | S5, S3 | Mi vivienda por dirección + clave de la visita: búsqueda por dirección; con clave válida, nivel, medida y qué hacer de esa casa; sin clave, solo su zona. La clave se ve en Campo › Visitas | PR #17 |
 | T9 | S5 | Motor de clima: razón de alerta de incendio en Escenarios con el texto corto del lienzo | PR #15 |
 | T10 | S6 | App adaptable a tablet y celular igual al lienzo (PR #11) | PR #16 |
@@ -62,3 +63,13 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
 - **L7** T9 verificado: la razón de incendio en Escenarios sale del motor igual al lienzo («Se cumplen 1 de 5 condiciones de incendio: viento 40 km/h»); Condición de hoy sin cambios. Prueba nueva con 6 casos; suites de clima y app en verde.
 - **L8** T10 verificado en Chromium: sin desborde horizontal en 1440, 820 y 390 px; mapa 800×1014 (tablet) y 370×678 (celular), igual al lienzo; Mapa contra el lienzo 0,000–0,025 %; escritorio sin cambios (0,000 %).
 - **L9** T8 verificado: POST /api/vivienda (público), 41 pruebas; ficha con dirección + clave a 0,43 % del lienzo; la clave se ve en Visitas y en la ficha de la familia. Revisión nativa (ítem 2): aprobada, lineage review-a079ddfd12370818. Antes de publicar (T7): sin clave, la respuesta distingue «dirección del registro» de «no encontrada» (oráculo de pertenencia, R1-001); el resumen de zona sale de la vista de planeación y no de la pública (R3-003); el límite de 5 intentos por IP detrás del proxy de Coolify sería compartido por todos (R3-002); la clave depende de APP_KEY (debe ser estable). Otros: dirección repetida en dos zonas da «ambigua» aun completa; 422 por clave larga dice «escribe la dirección»; «N» de Norte se descarta.
+- **L10** Estado al cierre (2026-12-09):
+  - Unidos a main: PRs #7–#21. Revisión nativa aprobada en todos los de riesgo alto: #8, #9, #12, #17, #18, #19, #20 y #21.
+  - T6 Cargar datos funciona con versiones y sin reiniciar. Ajustes en PR #21: respaldo al reto, borrado de cargas no publicadas, publicar idempotente y spawn_blocking.
+  - Mi vivienda sin clave: la familia elige su zona (PR #18), porque las calles del sample cruzan 4–11 zonas.
+  - PostgreSQL en producción (PR #19).
+  - Coolify «RADE / territorio-previene»: app con Dockerfile desde main, PostgreSQL 17 separado, volumen /app/storage/app y variables secretas en Coolify. Las claves demo están en ~/.config/coolify-rade/previene-produccion.env.
+  - Verificado con --resolve en el servidor: /up 200; visitante sin `inm`; planeación con 910 viviendas y meta 88 → 2; versión v1 activa.
+  - Revisión final local de las 10 pestañas: 0 errores de consola. Handoff de gentle-design: implementado, con previewUrl local.
+  - Falta: registro DNS A previene → 144.126.148.178 en Cloudflare, que crea el líder.
+  - Pendientes menores: dos cargas simultáneas pueden pisarse; el texto de incendio de Condición de hoy sigue largo (solo se cambió Escenarios).
