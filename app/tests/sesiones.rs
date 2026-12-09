@@ -64,3 +64,44 @@ async fn el_seeder_crea_un_usuario_por_rol(app: Application) -> laravel::Result<
 
     Ok(())
 }
+
+// Sin `refresh_database`, que no corre en producción; el seeder falla antes de tocar la base...
+fn app_en_produccion() -> Application {
+    app::configure()
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_envs([("APP_ENV", "production"), ("DEMO_CLAVE_CAMPO", "clave-de-campo")])
+        .create()
+}
+
+#[laravel::test(app = app_en_produccion)]
+async fn en_produccion_el_seeder_exige_claves_propias() {
+    let error = app::seeders::database().await.unwrap_err();
+
+    assert!(
+        error.to_string().contains("DEMO_CLAVE_PLANEACION"),
+        "mensaje inesperado: {error}"
+    );
+    assert!(error.to_string().contains("producción"), "mensaje inesperado: {error}");
+}
+
+fn app_en_produccion_con_claves() -> Application {
+    app::configure()
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_envs([
+            ("APP_ENV", "production"),
+            ("DEMO_CLAVE_PLANEACION", "clave-de-planeacion"),
+            ("DEMO_CLAVE_CAMPO", "password"),
+            ("DEMO_CLAVE_PUBLICO", "clave-publica"),
+        ])
+        .create()
+}
+
+#[laravel::test(app = app_en_produccion_con_claves)]
+async fn en_produccion_password_tampoco_vale() {
+    let error = app::seeders::database().await.unwrap_err();
+
+    assert!(
+        error.to_string().contains("DEMO_CLAVE_CAMPO"),
+        "mensaje inesperado: {error}"
+    );
+}
