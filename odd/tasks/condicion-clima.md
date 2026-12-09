@@ -20,8 +20,8 @@ Rama `feat/condicion-clima` (motor y guía); el diseño va en `docs/diseno` (PR 
 
 | ID | Specs | Ruta | Commit |
 |---|---|---|---|
-| T1 | S1, S2, S6 | `crates/clima`: catálogo de fuentes, lectura de Open-Meteo y NASA POWER, indicadores de ladera e incendio, pruebas con respuestas reales guardadas | (ver T2) |
-| T2 | S1, S2, S4 | CLI `clima`: consulta las APIs, guarda las respuestas crudas con URL y hora, escribe `salidas/condicion.json` | |
+| T1 | S1, S2, S6 | `crates/clima`: catálogo de fuentes, lectura de Open-Meteo y NASA POWER, indicadores de ladera e incendio, pruebas con respuestas reales guardadas | f23cf36 |
+| T2 | S1, S2, S4 | CLI `clima`: consulta las APIs, guarda las respuestas crudas con URL y hora, escribe `salidas/condicion.json` | f23cf36 |
 | T3 | S3, S4, S5 | Diseño: pestañas «Condición de hoy» y «Fuentes de datos» con interruptores y la etiqueta «¿De dónde sale?» en las 3 propuestas | |
 | T4 | S2, S3, S4 | Guía para conectarlo en la app (tarea programada, tabla de fuentes, endpoints) y citas de las fuentes | |
 
