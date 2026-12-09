@@ -1,0 +1,223 @@
+import { Link, router, usePage } from '@inertiajs/react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+
+import { Estado, type EstadoPanel } from '../components/panel/estado';
+import { Modal, type Abierto } from '../components/panel/Modal';
+import { SIN_FILTROS, ROLES, grupoDe, rolDe, type Icono, type Rol, type Seccion } from '../lib/panel';
+import { financiar } from '../lib/presupuesto';
+import type { PanelDatos } from '../types/panel';
+
+const ICO: Record<Icono, ReactNode> = {
+    mapa: <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14" />,
+    plan: <path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" />,
+    condicion: <path d="M12 3v2M5.6 5.6l1.4 1.4M3 12h2M16 9a4 4 0 0 0-7.5 2M8 20h9a4 4 0 0 0 0-8h-1a5 5 0 0 0-8.9 3" />,
+    fuentes: (
+        <path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
+    ),
+    publico: (
+        <path d="M16 20v-2a4 4 0 0 0-8 0v2M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6M21 20v-1.5a3 3 0 0 0-3-3M3 20v-1.5a3 3 0 0 1 3-3" />
+    ),
+};
+
+/** Última pestaña visitada de cada grupo del menú (ULTIMA del lienzo). */
+const ULTIMA: Record<string, Seccion> = {};
+
+/** Pide los datos del panel para el rol; en desarrollo, si falla, usa el fixture extraído del lienzo. */
+async function cargarDatos(rol: Rol): Promise<PanelDatos> {
+    try {
+        const r = await fetch(`/api/panel?ver=${rol}`, { headers: { Accept: 'application/json' } });
+        if (!r.ok) throw new Error(`GET /api/panel: ${r.status}`);
+        return (await r.json()) as PanelDatos;
+    } catch (e) {
+        if (!import.meta.env.DEV) throw e;
+        const { default: url } = await import('../fixtures/panel.json?url');
+        return (await (await fetch(url)).json()) as PanelDatos;
+    }
+}
+
+/** Cascarón del lienzo 01 «Mapa al centro»: barra superior, menú en grupos, sub-pestañas y «Ver como». */
+export default function PanelLayout({ children }: { children: ReactNode }) {
+    const seccion = usePage<{ seccion: Seccion }>().props.seccion;
+    const rol = rolDe(seccion);
+    const [datos, setDatos] = useState<{ rol: Rol; d: PanelDatos } | null>(null);
+    const [error, setError] = useState(false);
+
+    useEffect(() => {
+        let vivo = true;
+        cargarDatos(rol).then(
+            (d) => vivo && setDatos({ rol, d }),
+            () => vivo && setError(true),
+        );
+        return () => {
+            vivo = false;
+        };
+    }, [rol]);
+
+    return (
+        <>
+            <header className="top">
+                <div className="marca">
+                    <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+                        <path className="esc" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" />
+                        <path className="chk" d="M8 12.5l2.6 2.6L16 9.8" strokeWidth="2" fill="none" />
+                    </svg>
+                    <span>Territorio Previene</span>
+                </div>
+                <Nav seccion={seccion} />
+                <div>
+                    <VerComo rol={rol} />
+                </div>
+            </header>
+            <SubNav seccion={seccion} />
+            <main id="vista" data-tab={seccion}>
+                {datos ? (
+                    <Proveedor key={datos.rol} d={datos.d}>
+                        {children}
+                    </Proveedor>
+                ) : error ? (
+                    <p className="vacio pag">No se pudieron cargar los datos del panel.</p>
+                ) : null}
+            </main>
+        </>
+    );
+}
+
+function enlace(s: Seccion, t: string, actual: Seccion) {
+    return (
+        <Link key={s} href={`/${s}`} aria-current={actual === s ? 'page' : undefined}>
+            <span>{t}</span>
+        </Link>
+    );
+}
+
+function Nav({ seccion }: { seccion: Seccion }) {
+    const R = ROLES[rolDe(seccion)],
+        g = grupoDe(seccion);
+    ULTIMA[g.nom] = seccion;
+    return (
+        <nav aria-label="Secciones">
+            {R.grupos.length === 1
+                ? g.tabs.map(([s, t]) => enlace(s, t, seccion))
+                : R.grupos.map((x) => (
+                      <Link
+                          key={x.nom}
+                          href={`/${ULTIMA[x.nom] || x.tabs[0][0]}`}
+                          aria-current={x === g ? 'page' : undefined}
+                      >
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                              {ICO[x.ico]}
+                          </svg>
+                          <span>{x.nom}</span>
+                      </Link>
+                  ))}
+        </nav>
+    );
+}
+
+function SubNav({ seccion }: { seccion: Seccion }) {
+    const R = ROLES[rolDe(seccion)],
+        uno = R.grupos.length === 1;
+    return (
+        <nav className="subnav" aria-label="Pestañas de la sección" hidden={uno}>
+            {uno ? null : grupoDe(seccion).tabs.map(([s, t]) => enlace(s, t, seccion))}
+        </nav>
+    );
+}
+
+function VerComo({ rol }: { rol: Rol }) {
+    const [abierto, setAbierto] = useState(false);
+    const caja = useRef<HTMLDivElement>(null);
+    const menu = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!abierto) return;
+        menu.current?.querySelector<HTMLElement>('[aria-checked=true]')?.focus();
+        const fuera = (e: MouseEvent) => {
+            if (!caja.current?.contains(e.target as Node)) setAbierto(false);
+        };
+        const esc = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setAbierto(false);
+        };
+        document.addEventListener('click', fuera);
+        document.addEventListener('keydown', esc);
+        return () => {
+            document.removeEventListener('click', fuera);
+            document.removeEventListener('keydown', esc);
+        };
+    }, [abierto]);
+
+    return (
+        <div className="rolsel" ref={caja}>
+            <button
+                className="rol-btn"
+                aria-haspopup="menu"
+                aria-expanded={abierto}
+                onClick={() => setAbierto(!abierto)}
+            >
+                <span className="et">Ver como</span> <b>{ROLES[rol].nom}</b> <span aria-hidden="true">▾</span>
+            </button>
+            <div className="rol-menu" role="menu" hidden={!abierto} ref={menu}>
+                {(Object.keys(ROLES) as Rol[]).map((r) => (
+                    <button
+                        key={r}
+                        role="menuitemradio"
+                        aria-checked={r === rol}
+                        onClick={() => {
+                            setAbierto(false);
+                            router.visit(`/${ROLES[r].grupos[0].tabs[0][0]}`);
+                        }}
+                    >
+                        <b>{ROLES[r].nom}</b>
+                        <small>{ROLES[r].desc}</small>
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+function Proveedor({ d, children }: { d: PanelDatos; children: ReactNode }) {
+    const vb0 = useMemo(() => d.vb.split(' ').map(Number), [d.vb]);
+    const [sel, setSel] = useState<number | null>(d.op[0] ?? null);
+    const [zona, setZona] = useState(d.plan[0]?.z ?? Object.keys(d.zonas)[0] ?? '');
+    const [f, setF] = useState(SIN_FILTROS);
+    const [capa, setCapa] = useState<'puntos' | 'calor'>('puntos');
+    const [cort, setCort] = useState(50);
+    const [pres, setPres] = useState(d.meta.costo);
+    const [vb, setVb] = useState(vb0);
+    const [abierto, setAbierto] = useState<Abierto>(null);
+    const arrastro = useRef(false);
+    const fon = useMemo(() => ({ open_meteo: true, nasa_power: true }), []);
+    const financ = useMemo(() => financiar(d.plan, pres), [d.plan, pres]);
+    const cerrar = useCallback(() => setAbierto(null), []);
+
+    const e: EstadoPanel = {
+        d,
+        sel,
+        setSel,
+        zona,
+        setZona,
+        f,
+        setF,
+        capa,
+        setCapa,
+        cort,
+        setCort,
+        pres,
+        setPres,
+        financ,
+        fon,
+        vb,
+        vb0,
+        setVb,
+        arrastro,
+        abrirFicha: (k) => setAbierto({ tipo: 'ficha', k }),
+        abrirOrigen: (x) => setAbierto({ tipo: 'origen', f: x }),
+    };
+    return (
+        <Estado value={e}>
+            {children}
+            <Modal d={d} abierto={abierto} fon={fon} cerrar={cerrar} />
+        </Estado>
+    );
+}
