@@ -30,7 +30,7 @@ Rama `feat/condicion-clima` (motor y guía); el diseño va en `docs/diseno` (PR 
 | T5 | S7 | `crates/clima`: reglas compartidas entre condición de hoy y escenarios; `simular` con entrada Archivo (estaciones del sample), API (Open-Meteo + NASA) o Manual; inmuebles, personas, críticos y hogares con consentimiento por zona | eb09b71 |
 | T6 | S7, S8, S9 | Diseño: pestaña «Escenarios», presupuesto en Plan por zona y botón «Puntos / Calor» en las 3 propuestas (junto con T3) | e757f4f (rama docs/diseno, PR #1) |
 | T7 | S10 | `crates/clima`: condición de inundación (lluvia por hora esperada en 72 h contra el umbral de cada zona) y temporada mensual de NASA POWER (seca, transición, lluvias) | 91cf0e3 |
-| T8 | S10 | Diseño: inundación en Condición de hoy y calendario de lluvias con ventana para obras en Plan por zona | |
+| T8 | S10 | Diseño: inundación en Condición de hoy y calendario de lluvias con ventana para obras en Plan por zona | PR #3 (unido a main) |
 | T4 | S2, S3, S4 | Guía para conectarlo en la app (tarea programada, tabla de fuentes, endpoints) y citas de las fuentes | 326ed2c |
 
 ## Log
@@ -55,3 +55,4 @@ Rama `feat/condicion-clima` (motor y guía); el diseño va en `docs/diseno` (PR 
 - **L14** Decisiones del líder: «Sí, calles de OpenStreetMap» en el lienzo (hecho en docs/diseno, con atribución ODbL) y «Primero críticos atendidos» para el orden del plan (hecho en el generador del diseño y en docs/diseno.md; el plan aún no está en el motor).
 - **L15** Decisiones del líder: esperar la revisión nativa del PR #2 en una sesión nueva; agregar S10. PR #1 unido a main (assess: riesgo medio, revisión no requerida).
 - **L16** T7 verificado: 27 pruebas (umbral de inundación a favor y en contra, ventana de 72 h, días, fuente apagada, calendario con la climatología real), clippy limpio. Con datos reales del 2026-12-09 las 7 zonas de inundación salen Normal (ZI-05: hasta 2 mm/h, umbral 20). Calendario: ene–mar seca, abr y dic transición, may–nov lluvias. La regla de inundación (`regla_inundacion`) es la misma en condición y escenarios.
+- **L17** T8 verificado en el navegador (10 pestañas sin errores, NASA apagada) y unido a main en PR #3 (assess: riesgo medio, revisión no requerida).
