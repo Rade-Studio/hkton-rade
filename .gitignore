@@ -1,0 +1,37 @@
+# Material del organizador: no se publica (solo los datos sintéticos)
+docs/*.docx
+docs/~$*
+~$*
+
+# Engram: solo se versiona la identidad del proyecto
+.engram/*
+!.engram/config.json
+
+# Secretos
+.env
+.env.*
+!.env.example
+*.pem
+*-tokens.txt
+
+# Rust
+target/
+
+# Frontend
+node_modules/
+public/build/
+public/hot
+bootstrap/ssr/
+
+# Laravel Rust runtime
+storage/app/*
+storage/logs/*
+storage/framework/*
+*.sqlite
+*.sqlite-*
+
+# Sistema / editores
+.DS_Store
+.idea/
+.vscode/
+*.swp
