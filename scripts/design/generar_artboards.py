@@ -902,6 +902,10 @@ function fNav(){const rol=ROL_DE[ST.tab],R=ROLES[rol],g=GRUPO_DE[ST.tab],uno=R.g
 function render(){if(ST.timer){clearInterval(ST.timer);ST.timer=null}const v=$('#vista');v.innerHTML=L[ST.tab];v.dataset.tab=ST.tab;fNav();const tl=$('#timeline');if(tl)fTimeline(tl);fill()}
 function ruta(){const h=location.hash.slice(1);ST.tab=L[h]?h:'mapa';render()}
 addEventListener('hashchange',ruta);
+document.addEventListener('click',e=>{const a=$('.a-mapa');if(!a)return;const b=e.target.closest('[data-cajon]');
+  const poner=p=>{a.dataset.panel=p;a.querySelectorAll('[data-cajon]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.cajon===p)))};
+  if(b){poner(a.dataset.panel===b.dataset.cajon?'':b.dataset.cajon);return}
+  if(matchMedia('(max-width:1199px)').matches&&e.target.closest('#lista')&&!e.target.closest('select,input'))setTimeout(()=>poner('detalle'),0)});
 document.addEventListener('click',e=>{const t=e.target;
   if(ST.arrastro){ST.arrastro=false;return}
   const zb=t.closest('[data-zoom]');if(zb){const [x,y,w,h]=ST.vb,k=zb.dataset.zoom;if(k==='todo'){ST.vb=VB0.slice();aplicarVista()}else zoomEn(k==='in'?0.67:1.5,x+w/2,y+h/2);return}
@@ -973,7 +977,7 @@ CSS_ROL = """
 # ------------------------------------------------------------------ dirección 01: barra superior, densa, clara
 
 L01 = {
-    "mapa": '<div class="a-mapa"><aside class="col"><section id="kpis" class="kpis"></section><section class="card"><h2 class="h">Filtros</h2><div id="filtros" class="filtros"></div></section><section class="card lista"><h2 class="h">Priorización</h2><div id="lista" class="scroll"></div></section></aside><section class="card mapa" id="mapa"></section><aside class="card scroll" id="detalle" aria-live="polite"></aside></div>',
+    "mapa": '<div class="a-mapa" data-panel=""><div class="cajon-bar" role="toolbar" aria-label="Paneles"><button type="button" class="cajon-btn" data-cajon="lista" aria-pressed="false">☰ Lista y filtros</button><button type="button" class="cajon-btn" data-cajon="detalle" aria-pressed="false">Detalle del inmueble</button></div><aside class="col"><section id="kpis" class="kpis"></section><section class="card"><h2 class="h">Filtros</h2><div id="filtros" class="filtros"></div></section><section class="card lista"><h2 class="h">Priorización</h2><div id="lista" class="scroll"></div></section></aside><section class="card mapa" id="mapa"></section><aside class="card scroll" id="detalle" aria-live="polite"></aside></div>',
     "plan": '<div class="a-plan"><section class="card" id="presupuesto"></section><section id="metas" class="metas"></section><div class="a-plan-g"><section class="card" style="padding:0"><div id="cortina" class="h100"></div></section><aside class="card scroll" id="zona-det"></aside></div><section class="card" id="calendario"></section><section class="card"><h2 class="h">Orden de intervención · primero las zonas con más inmuebles críticos; en empate, más personas vulnerables</h2><div id="tabla-plan"></div></section></div>',
     "condicion": '<div class="a-cond"><section class="card" id="cond-cab"></section><div class="a-cond-g"><section class="card mapa" id="cond-mapa"></section><section class="scroll cz-lista" id="cond-lista"></section></div></div>',
     "escenarios": '<div class="a-esc"><aside class="card scroll" id="esc-entrada"></aside><div class="a-esc-c"><section class="card" id="esc-resumen"></section><section class="card mapa" id="esc-mapa"></section></div><section class="card scroll" id="esc-tabla"></section></div>',
@@ -1017,6 +1021,27 @@ CSS01 = CSS_ROL + """
 .a-vis{display:grid;grid-template-columns:420px 1fr 420px;gap:14px;padding:14px;height:100%}
 .a-cond{display:grid;grid-template-rows:auto 1fr;gap:14px;padding:14px;height:100%}.a-cond-g{display:grid;grid-template-columns:1fr 560px;gap:14px;min-height:0}
 .a-esc{display:grid;grid-template-columns:400px 1fr 540px;gap:14px;padding:14px;height:100%}.a-esc-c{display:grid;grid-template-rows:auto 1fr;gap:14px;min-height:0}
+.cajon-bar{display:none}
+@media (max-width:1199px){
+.top{gap:12px;padding:0 12px}.top nav{overflow-x:auto;scrollbar-width:none}.top nav a{padding:17px 10px;white-space:nowrap}
+.subnav{padding:0 12px;overflow-x:auto}.subnav a{white-space:nowrap}
+.a-mapa{display:flex;flex-direction:column;position:relative;padding:10px;gap:10px}
+.a-mapa>.mapa{flex:1;min-height:0}
+.cajon-bar{display:flex;gap:8px}.cajon-btn{border:1px solid var(--borde);background:var(--superficie);border-radius:999px;padding:7px 14px;font-weight:600;color:var(--texto);box-shadow:var(--sombra-sm)}
+.cajon-btn[aria-pressed=true]{background:var(--texto);color:var(--superficie);border-color:var(--texto)}
+.a-mapa>.col,.a-mapa>#detalle{position:absolute;top:56px;bottom:10px;width:min(380px,calc(100% - 20px));z-index:20;background:var(--fondo);box-shadow:var(--sombra-panel);border-radius:var(--radio);overflow:auto;transition:transform .25s ease;padding:10px}
+.a-mapa>.col{left:10px;transform:translateX(calc(-100% - 20px))}
+.a-mapa>#detalle{right:10px;transform:translateX(calc(100% + 20px));background:var(--superficie)}
+.a-mapa[data-panel=lista]>.col,.a-mapa[data-panel=detalle]>#detalle{transform:none}
+.a-mapa>.col .lista{flex:none}.a-mapa>.col #lista{max-height:none}
+.a-plan-g,.a-cond-g,.a-pub,.a-vis,.a-esc,.a-al,.rev{grid-template-columns:1fr;height:auto}
+.a-cond,.a-esc,.a-pub,.a-vis{height:auto}.a-plan-g>*:first-child,.a-cond-g>.mapa,.a-esc-c>.mapa,.a-pub>.mapa,.a-vis>.mapa{min-height:60vh}
+}
+@media (max-width:640px){
+.top .marca span{display:none}.top nav a span{display:none}.rol-btn{padding:6px 10px}
+.a-mapa>.col,.a-mapa>#detalle{width:calc(100% - 20px)}
+.pag{padding:14px}
+}
 """
 
 DIRECCIONES = [
