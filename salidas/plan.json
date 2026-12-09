@@ -1,0 +1,480 @@
+{
+  "plan": [
+    {
+      "z": "ZI-05",
+      "tipo": "inundacion",
+      "med": "obra",
+      "mez": {
+        "reubicar": 6,
+        "obra": 35,
+        "mejoramiento": 4,
+        "vigilar": 1,
+        "comunicar": 39
+      },
+      "obra": {
+        "nombre": "Canalización de cauce",
+        "cant": 2132.0,
+        "unidad": "m",
+        "costo": 38377.108515653425
+      },
+      "costo": 39299.5,
+      "ncrub": 45,
+      "creub": 6075.0,
+      "ca": 13,
+      "cd": 0,
+      "pa": 106,
+      "pd": 0,
+      "va": 38,
+      "vd": 0,
+      "pprot": 294,
+      "beneficio": 2970.4999999999995,
+      "ratio": 0.07558628317529656,
+      "regla": "6 reubicaciones: viviendas críticas en amenaza alta, sitio no mitigable y vivienda frágil; canalización de cauce (2.132 m): la amenaza domina en 35 inmuebles críticos o altos; 4 mejoramientos: domina la fragilidad de la vivienda; 1 visitas de control de ocupación (construcciones 2026 o informales sin visita).",
+      "orden": 1
+    },
+    {
+      "z": "ZI-01",
+      "tipo": "inundacion",
+      "med": "obra",
+      "mez": {
+        "reubicar": 10,
+        "obra": 30,
+        "mejoramiento": 3,
+        "vigilar": 1,
+        "comunicar": 51
+      },
+      "obra": {
+        "nombre": "Canalización de cauce",
+        "cant": 2113.0,
+        "unidad": "m",
+        "costo": 38033.113950986386
+      },
+      "costo": 39467.5,
+      "ncrub": 43,
+      "creub": 5805.0,
+      "ca": 13,
+      "cd": 0,
+      "pa": 117,
+      "pd": 0,
+      "va": 37,
+      "vd": 0,
+      "pprot": 294,
+      "beneficio": 3892.0,
+      "ratio": 0.09861287274078145,
+      "regla": "10 reubicaciones: viviendas críticas en amenaza alta, sitio no mitigable y vivienda frágil; canalización de cauce (2.113 m): la amenaza domina en 30 inmuebles críticos o altos; 3 mejoramientos: domina la fragilidad de la vivienda; 1 visitas de control de ocupación (construcciones 2026 o informales sin visita).",
+      "orden": 2
+    },
+    {
+      "z": "ZD-01",
+      "tipo": "deslizamiento",
+      "med": "obra",
+      "mez": {
+        "reubicar": 7,
+        "obra": 16,
+        "mejoramiento": 3,
+        "vigilar": 3,
+        "comunicar": 41
+      },
+      "obra": {
+        "nombre": "Muro de contención y drenaje",
+        "cant": 476.0,
+        "unidad": "m",
+        "costo": 1834.410100431461
+      },
+      "costo": 2864.5,
+      "ncrub": 26,
+      "creub": 3510.0,
+      "ca": 12,
+      "cd": 1,
+      "pa": 104,
+      "pd": 9,
+      "va": 37,
+      "vd": 5,
+      "pprot": 154,
+      "beneficio": 2560.4999999999995,
+      "ratio": 0.8938857272315724,
+      "regla": "7 reubicaciones: viviendas críticas en amenaza alta, sitio no mitigable y vivienda frágil; muro de contención y drenaje (476 m): la amenaza domina en 16 inmuebles críticos o altos; 3 mejoramientos: domina la fragilidad de la vivienda; 3 visitas de control de ocupación (construcciones 2026 o informales sin visita).",
+      "orden": 3
+    },
+    {
+      "z": "ZI-07",
+      "tipo": "inundacion",
+      "med": "obra",
+      "mez": {
+        "reubicar": 6,
+        "obra": 20,
+        "mejoramiento": 3,
+        "vigilar": 1,
+        "comunicar": 30
+      },
+      "obra": {
+        "nombre": "Canalización de cauce",
+        "cant": 1559.0,
+        "unidad": "m",
+        "costo": 28055.4227526483
+      },
+      "costo": 28949.8,
+      "ncrub": 29,
+      "creub": 3915.0,
+      "ca": 9,
+      "cd": 0,
+      "pa": 80,
+      "pd": 0,
+      "va": 29,
+      "vd": 0,
+      "pprot": 174,
+      "beneficio": 2502.6000000000004,
+      "ratio": 0.08644627442787317,
+      "regla": "6 reubicaciones: viviendas críticas en amenaza alta, sitio no mitigable y vivienda frágil; canalización de cauce (1.559 m): la amenaza domina en 20 inmuebles críticos o altos; 3 mejoramientos: domina la fragilidad de la vivienda; 1 visitas de control de ocupación (construcciones 2026 o informales sin visita).",
+      "orden": 4
+    },
+    {
+      "z": "ZI-04",
+      "tipo": "inundacion",
+      "med": "obra",
+      "mez": {
+        "reubicar": 5,
+        "obra": 26,
+        "mejoramiento": 4,
+        "vigilar": 1,
+        "comunicar": 54
+      },
+      "obra": {
+        "nombre": "Canalización de cauce",
+        "cant": 2136.0,
+        "unidad": "m",
+        "costo": 38450.63173239986
+      },
+      "costo": 39238.0,
+      "ncrub": 35,
+      "creub": 4725.0,
+      "ca": 9,
+      "cd": 0,
+      "pa": 79,
+      "pd": 0,
+      "va": 25,
+      "vd": 0,
+      "pprot": 215,
+      "beneficio": 2171.6,
+      "ratio": 0.055344334854176544,
+      "regla": "5 reubicaciones: viviendas críticas en amenaza alta, sitio no mitigable y vivienda frágil; canalización de cauce (2.136 m): la amenaza domina en 26 inmuebles críticos o altos; 4 mejoramientos: domina la fragilidad de la vivienda; 1 visitas de control de ocupación (construcciones 2026 o informales sin visita).",
+      "orden": 5
+    },
+    {
+      "z": "ZD-03",
+      "tipo": "deslizamiento",
+      "med": "obra",
+      "mez": {
+        "reubicar": 2,
+        "obra": 14,
+        "mejoramiento": 8,
+        "vigilar": 3,
+        "comunicar": 53
+      },
+      "obra": {
+        "nombre": "Muro de contención y drenaje",
+        "cant": 564.0,
+        "unidad": "m",
+        "costo": 2171.840582216531
+      },
+      "costo": 2666.9,
+      "ncrub": 24,
+      "creub": 3240.0,
+      "ca": 6,
+      "cd": 0,
+      "pa": 35,
+      "pd": 0,
+      "va": 16,
+      "vd": 0,
+      "pprot": 124,
+      "beneficio": 1157.6,
+      "ratio": 0.43406355240786987,
+      "regla": "2 reubicaciones: viviendas críticas en amenaza alta, sitio no mitigable y vivienda frágil; muro de contención y drenaje (564 m): la amenaza domina en 14 inmuebles críticos o altos; 8 mejoramientos: domina la fragilidad de la vivienda; 3 visitas de control de ocupación (construcciones 2026 o informales sin visita).",
+      "orden": 6
+    },
+    {
+      "z": "ZI-02",
+      "tipo": "inundacion",
+      "med": "obra",
+      "mez": {
+        "reubicar": 4,
+        "obra": 8,
+        "mejoramiento": 5,
+        "vigilar": 2,
+        "comunicar": 36
+      },
+      "obra": {
+        "nombre": "Canalización de cauce",
+        "cant": 2195.0,
+        "unidad": "m",
+        "costo": 39509.62745160301
+      },
+      "costo": 40190.3,
+      "ncrub": 17,
+      "creub": 2295.0,
+      "ca": 5,
+      "cd": 0,
+      "pa": 30,
+      "pd": 0,
+      "va": 12,
+      "vd": 0,
+      "pprot": 101,
+      "beneficio": 1346.1,
+      "ratio": 0.033493133431693654,
+      "regla": "4 reubicaciones: viviendas críticas en amenaza alta, sitio no mitigable y vivienda frágil; canalización de cauce (2.195 m): la amenaza domina en 8 inmuebles críticos o altos; 5 mejoramientos: domina la fragilidad de la vivienda; 2 visitas de control de ocupación (construcciones 2026 o informales sin visita).",
+      "orden": 7
+    },
+    {
+      "z": "ZI-03",
+      "tipo": "inundacion",
+      "med": "obra",
+      "mez": {
+        "reubicar": 2,
+        "obra": 16,
+        "mejoramiento": 4,
+        "vigilar": 1,
+        "comunicar": 27
+      },
+      "obra": {
+        "nombre": "Canalización de cauce",
+        "cant": 1860.0,
+        "unidad": "m",
+        "costo": 33486.9364347775
+      },
+      "costo": 33869.3,
+      "ncrub": 22,
+      "creub": 2970.0,
+      "ca": 5,
+      "cd": 0,
+      "pa": 39,
+      "pd": 0,
+      "va": 11,
+      "vd": 0,
+      "pprot": 145,
+      "beneficio": 1129.6999999999998,
+      "ratio": 0.033354703299565434,
+      "regla": "2 reubicaciones: viviendas críticas en amenaza alta, sitio no mitigable y vivienda frágil; canalización de cauce (1.860 m): la amenaza domina en 16 inmuebles críticos o altos; 4 mejoramientos: domina la fragilidad de la vivienda; 1 visitas de control de ocupación (construcciones 2026 o informales sin visita).",
+      "orden": 8
+    },
+    {
+      "z": "ZD-04",
+      "tipo": "deslizamiento",
+      "med": "obra",
+      "mez": {
+        "reubicar": 2,
+        "obra": 12,
+        "mejoramiento": 9,
+        "vigilar": 3,
+        "comunicar": 44
+      },
+      "obra": {
+        "nombre": "Muro de contención y drenaje",
+        "cant": 501.0,
+        "unidad": "m",
+        "costo": 1930.337968075229
+      },
+      "costo": 2453.4,
+      "ncrub": 23,
+      "creub": 3105.0,
+      "ca": 4,
+      "cd": 0,
+      "pa": 31,
+      "pd": 0,
+      "va": 9,
+      "vd": 0,
+      "pprot": 128,
+      "beneficio": 1302.6999999999998,
+      "ratio": 0.530980023115551,
+      "regla": "2 reubicaciones: viviendas críticas en amenaza alta, sitio no mitigable y vivienda frágil; muro de contención y drenaje (501 m): la amenaza domina en 12 inmuebles críticos o altos; 9 mejoramientos: domina la fragilidad de la vivienda; 3 visitas de control de ocupación (construcciones 2026 o informales sin visita).",
+      "orden": 9
+    },
+    {
+      "z": "ZD-02",
+      "tipo": "deslizamiento",
+      "med": "obra",
+      "mez": {
+        "reubicar": 2,
+        "obra": 7,
+        "mejoramiento": 7,
+        "vigilar": 5,
+        "comunicar": 54
+      },
+      "obra": {
+        "nombre": "Muro de contención y drenaje",
+        "cant": 527.0,
+        "unidad": "m",
+        "costo": 2027.1073082340415
+      },
+      "costo": 2494.9,
+      "ncrub": 16,
+      "creub": 2160.0,
+      "ca": 4,
+      "cd": 0,
+      "pa": 23,
+      "pd": 0,
+      "va": 6,
+      "vd": 0,
+      "pprot": 82,
+      "beneficio": 657.2,
+      "ratio": 0.2634218790112658,
+      "regla": "2 reubicaciones: viviendas críticas en amenaza alta, sitio no mitigable y vivienda frágil; muro de contención y drenaje (527 m): la amenaza domina en 7 inmuebles críticos o altos; 7 mejoramientos: domina la fragilidad de la vivienda; 5 visitas de control de ocupación (construcciones 2026 o informales sin visita).",
+      "orden": 10
+    },
+    {
+      "z": "ZF-01",
+      "tipo": "incendio_forestal",
+      "med": "obra",
+      "mez": {
+        "reubicar": 1,
+        "obra": 8,
+        "mejoramiento": 1,
+        "vigilar": 0,
+        "comunicar": 40
+      },
+      "obra": {
+        "nombre": "Franja cortafuego",
+        "cant": 51.6,
+        "unidad": "ha",
+        "costo": 232.36788164062494
+      },
+      "costo": 395.4,
+      "ncrub": 10,
+      "creub": 1350.0,
+      "ca": 3,
+      "cd": 1,
+      "pa": 23,
+      "pd": 10,
+      "va": 8,
+      "vd": 2,
+      "pprot": 42,
+      "beneficio": 334.0,
+      "ratio": 0.8447828352015551,
+      "regla": "1 reubicaciones: viviendas críticas en amenaza alta, sitio no mitigable y vivienda frágil; franja cortafuego (51.6 ha): la amenaza domina en 8 inmuebles críticos o altos; 1 mejoramientos: domina la fragilidad de la vivienda.",
+      "orden": 11
+    },
+    {
+      "z": "ZI-06",
+      "tipo": "inundacion",
+      "med": "obra",
+      "mez": {
+        "reubicar": 1,
+        "obra": 22,
+        "mejoramiento": 0,
+        "vigilar": 0,
+        "comunicar": 22
+      },
+      "obra": {
+        "nombre": "Canalización de cauce",
+        "cant": 2026.0,
+        "unidad": "m",
+        "costo": 36464.52121478673
+      },
+      "costo": 36599.5,
+      "ncrub": 23,
+      "creub": 3105.0,
+      "ca": 3,
+      "cd": 0,
+      "pa": 29,
+      "pd": 0,
+      "va": 7,
+      "vd": 0,
+      "pprot": 129,
+      "beneficio": 982.5,
+      "ratio": 0.026844613464589696,
+      "regla": "1 reubicaciones: viviendas críticas en amenaza alta, sitio no mitigable y vivienda frágil; canalización de cauce (2.026 m): la amenaza domina en 22 inmuebles críticos o altos.",
+      "orden": 12
+    },
+    {
+      "z": "ZF-02",
+      "tipo": "incendio_forestal",
+      "med": "obra",
+      "mez": {
+        "reubicar": 0,
+        "obra": 6,
+        "mejoramiento": 3,
+        "vigilar": 0,
+        "comunicar": 31
+      },
+      "obra": {
+        "nombre": "Franja cortafuego",
+        "cant": 67.5,
+        "unidad": "ha",
+        "costo": 303.6201367675781
+      },
+      "costo": 387.6,
+      "ncrub": 9,
+      "creub": 1215.0,
+      "ca": 1,
+      "cd": 0,
+      "pa": 5,
+      "pd": 0,
+      "va": 3,
+      "vd": 0,
+      "pprot": 51,
+      "beneficio": 295.8,
+      "ratio": 0.7631182488781934,
+      "regla": "Franja cortafuego (67.5 ha): la amenaza domina en 6 inmuebles críticos o altos; 3 mejoramientos: domina la fragilidad de la vivienda.",
+      "orden": 13
+    },
+    {
+      "z": "ZD-05",
+      "tipo": "deslizamiento",
+      "med": "obra",
+      "mez": {
+        "reubicar": 1,
+        "obra": 6,
+        "mejoramiento": 3,
+        "vigilar": 1,
+        "comunicar": 34
+      },
+      "obra": {
+        "nombre": "Muro de contención y drenaje",
+        "cant": 439.0,
+        "unidad": "m",
+        "costo": 1688.8353539339266
+      },
+      "costo": 1908.2,
+      "ncrub": 10,
+      "creub": 1350.0,
+      "ca": 1,
+      "cd": 0,
+      "pa": 10,
+      "pd": 0,
+      "va": 2,
+      "vd": 0,
+      "pprot": 35,
+      "beneficio": 468.99999999999994,
+      "ratio": 0.24578325110456734,
+      "regla": "1 reubicaciones: viviendas críticas en amenaza alta, sitio no mitigable y vivienda frágil; muro de contención y drenaje (439 m): la amenaza domina en 6 inmuebles críticos o altos; 3 mejoramientos: domina la fragilidad de la vivienda; 1 visitas de control de ocupación (construcciones 2026 o informales sin visita).",
+      "orden": 14
+    }
+  ],
+  "meta": {
+    "antes": {
+      "crit": 88,
+      "pcrit": 711,
+      "m5": 138,
+      "ma": 85,
+      "di": 17,
+      "alto": 244,
+      "palto": 1433
+    },
+    "despues": {
+      "crit": 2,
+      "pcrit": 19,
+      "m5": 3,
+      "ma": 3,
+      "di": 1,
+      "alto": 46,
+      "palto": 383
+    },
+    "costo": 270784.8,
+    "medidas": {
+      "comunicar": 556,
+      "mejoramiento": 57,
+      "obra": 226,
+      "reubicar": 49,
+      "vigilar": 22
+    }
+  }
+}

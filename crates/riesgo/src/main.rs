@@ -1,6 +1,6 @@
 //! CLI: `riesgo --datos <dir> --salida <dir>`
 
-use riesgo::{Pesos, calcular, salidas};
+use riesgo::{Pesos, calcular, planear, salidas};
 use std::path::PathBuf;
 
 fn main() -> Result<(), riesgo::Error> {
@@ -20,8 +20,9 @@ fn main() -> Result<(), riesgo::Error> {
     }
 
     let pesos = Pesos::default();
-    let (d, calidad, resultados) = calcular(&datos, &pesos)?;
-    let ind = salidas::escribir_todo(&salida, &d, &calidad, &resultados, &pesos)?;
+    let (d, calidad, mut resultados) = calcular(&datos, &pesos)?;
+    let plan = planear(&d, &mut resultados, &pesos);
+    let ind = salidas::escribir_todo(&salida, &d, &calidad, &resultados, &plan, &pesos)?;
 
     println!("Calidad de datos ({} filas leídas):", calidad.filas_leidas);
     for r in &calidad.reglas {

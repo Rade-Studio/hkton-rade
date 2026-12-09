@@ -249,7 +249,7 @@ fn valor_estado(e: &str) -> f64 {
 }
 
 impl Pesos {
-    fn nivel_amenaza(&self, n: &str) -> f64 {
+    pub(crate) fn nivel_amenaza(&self, n: &str) -> f64 {
         match n {
             "alta" => self.nivel_alta,
             "media" => self.nivel_media,
@@ -257,7 +257,7 @@ impl Pesos {
         }
     }
 
-    fn intensidad(&self, v: &Variables) -> f64 {
+    pub(crate) fn intensidad(&self, v: &Variables) -> f64 {
         let Some(x) = v.medida_sitio else {
             return 0.5 * (1.0 + self.intensidad_min);
         };

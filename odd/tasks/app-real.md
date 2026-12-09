@@ -31,7 +31,7 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
 
 | ID | Specs | Ruta | Commit |
 |---|---|---|---|
-| T1 | S1, S2.6, S2.7 | Motor `crates/riesgo/src/plan.rs`: medida por inmueble, puntaje y nivel con plan, plan por zona, orden, costos, meta y presupuesto, portados de `generar_artboards.py:99-224` y `:830-838`; pruebas que reproducen las cifras del lienzo (88 → 2 críticos, ZI-05 y ZI-01 primeros) | pendiente |
+| T1 | S1, S2.6, S2.7 | Motor `crates/riesgo/src/plan.rs`: medida por inmueble, puntaje y nivel con plan, plan por zona, orden, costos, meta y presupuesto, portados de `generar_artboards.py:99-224` y `:830-838`; pruebas que reproducen las cifras del lienzo (88 → 2 críticos, ZI-05 y ZI-01 primeros) | 2954f73, 18f4653 |
 | T2 | S1, S2, S3 | Backend `app/`: estado en memoria con `riesgo` (y `clima` sin `red`), `GET /api/panel` con la misma forma de datos que `DATA` del lienzo según el rol, roles `planeacion`/`campo`/`publico` con sesión y políticas, seeder; el rol público solo recibe agregados | pendiente |
 | T3 | S1 | Frontend: tokens de `design/system.md` en `app.css`, cascarón (barra, menú en grupos, «Ver como»), mapa SVG con OSM (Puntos / Calor, zoom, cortina), pestañas Mapa y Plan, contra un fixture extraído de `DATA` | pendiente |
 | T4 | S1, S4 | Frontend: pestañas Condición de hoy, Escenarios, Cargar, Calidad, Fuentes, Campo (visitas) y Ciudadanía (público, familia) | pendiente |
@@ -48,3 +48,4 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
   - El lienzo dibuja el mapa en SVG con OSM y calcula el plan en Python dentro del generador.
   - Decisión, por S1 («no quiero ver nada diferente»): se conserva el mapa SVG del lienzo en vez de MapLibre.
   - Contrato entre backend y frontend: la forma de `DATA` del lienzo.
+- **L3** T1 verificado: 11 pruebas del motor (5 del plan contra `tests/esperado_lienzo.json`, extraído del lienzo), clippy y fmt limpios. Coinciden las 910 medidas, todos los campos del plan y la meta: 88 → 2 críticos, orden ZI-05, ZI-01, ZD-01; con 5 000 millones se financian ZD-01, ZF-01 y ZF-02 (3 647,5 M) y los críticos bajan 88 → 74. Única diferencia encontrada: el generador redondea como Python (empate al par, 26,25 → 26,2); el plan copia ese redondeo. API: `planear(&Datos, &mut [Resultado], &Pesos) -> Plan`, `presupuesto(&Plan, &[Resultado], monto) -> EfectoPresupuesto`; `escribir_todo` recibe `&Plan`. RDD: riesgo medio, revisión no requerida.
