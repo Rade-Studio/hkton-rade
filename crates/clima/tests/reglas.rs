@@ -390,8 +390,8 @@ fn series_vacias_o_cortas_no_rompen_el_calculo() {
     let p = Parametros::default();
     assert_eq!(
         ladera(&punto("ladera"), Some(&s), None, TODAS, &p).nivel,
-        Nivel::SinDatos,
-        "sin suelo no hay resumen"
+        Nivel::Normal,
+        "sin humedad del suelo se calcula con la lluvia"
     );
     let _ = incendio(&punto("incendio"), Some(&s), None, TODAS, &p);
     assert!(clima::escenario::clima_api(&s, None, &p).is_none());
