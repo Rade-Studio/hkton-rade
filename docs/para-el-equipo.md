@@ -65,3 +65,15 @@ Trabaja con los JSON de `salidas/` como datos de ejemplo desde el primer minuto.
 - Nunca subas `.env`, llaves ni tokens.
 - Vista pública: solo agregados. Mensajes a hogares: solo con `acepta_notificaciones = True`.
 - Decisiones importantes → memoria compartida (`engram save ... --project hkton-rade`).
+
+## 6. Despliegue en Coolify (dev1)
+
+Imagen verificada en local: build de unos 4 minutos, 191 MB, migra al arrancar, `/up` y `/` responden 200.
+
+1. Nueva aplicación desde el repo `Rade-Studio/hkton-rade`, rama `main`, build pack **Dockerfile** (raíz del repo), puerto **8000**.
+2. Volumen persistente en `/app/storage/app` (ahí vive la base SQLite).
+3. Variables de entorno:
+   - `APP_KEY` = salida de `laravel key:generate --show` (o `base64:` + 32 bytes aleatorios en base64).
+   - `APP_URL` = la URL pública exacta (por ejemplo `https://previene.radestudio.org`). **Sin esto todo responde 400**, porque en producción Laravel solo atiende el host de `APP_URL`.
+   - Correo y SMS cuando existan las llaves: `MAIL_MAILER=resend`, `RESEND_API_KEY`, `MAIL_FROM_ADDRESS`, `SMS_SENDER=telnyx`, `SMS_FROM`, `TELNYX_KEY`.
+4. Health check: `/up`.

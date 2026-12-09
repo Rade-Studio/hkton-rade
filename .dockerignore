@@ -1,0 +1,11 @@
+.git
+**/target
+**/node_modules
+app/public/build
+app/storage/app/*
+app/storage/logs/*
+**/.env
+docs/*.docx
+salidas
+.engram
+.atl
