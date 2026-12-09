@@ -1,4 +1,5 @@
 mod armado;
+mod vivienda;
 
 use serde_json::{Map, Value, json};
 
@@ -6,6 +7,7 @@ use crate::config::panel::PanelConfig;
 use crate::models::Rol;
 
 pub use armado::{Rutas, armar};
+pub use vivienda::{CLAVE_ERRADA, normalizar_direccion};
 
 /// Datos del panel calculados una vez al arrancar, con la vista de cada rol ya recortada.
 pub struct Panel {
@@ -15,8 +17,8 @@ pub struct Panel {
 }
 
 const CLAVES_CAMPO: [&str; 9] = ["vb", "base", "inm", "od", "op", "zonas", "fil", "umbrales", "fichas"];
-const CAMPOS_INMUEBLE_CAMPO: [&str; 15] = [
-    "id", "x", "y", "n", "p", "pr", "z", "t", "b", "l", "v", "q", "dir", "me", "mo",
+const CAMPOS_INMUEBLE_CAMPO: [&str; 16] = [
+    "id", "x", "y", "n", "p", "pr", "z", "t", "b", "l", "v", "q", "dir", "me", "mo", "cl",
 ];
 const CLAVES_PUBLICO: [&str; 8] = ["vb", "base", "zonas", "barrios", "fichas", "pca", "fil", "umbrales"];
 const CAMPOS_ZONA_PUBLICO: [&str; 14] = [
@@ -26,15 +28,18 @@ const CAMPOS_ZONA_PUBLICO: [&str; 14] = [
 const MINIMO_PUBLICO: u64 = 5;
 
 impl Panel {
-    pub fn cargar(config: &PanelConfig) -> laravel::Result<Self> {
+    /// `secreto` firma la clave de la visita de cada vivienda (la llave de la app).
+    pub fn cargar(config: &PanelConfig, secreto: &[u8]) -> laravel::Result<Self> {
         let (datos, clima, osm) = (config.ruta_datos(), config.ruta_clima(), config.ruta_osm());
         let rutas = Rutas {
             datos: &datos,
             clima: &clima,
             osm: &osm,
         };
-        let completo =
+        let mut completo =
             armar(&rutas).map_err(|e| laravel::Error::msg(format!("no se pudieron armar los datos del panel: {e}")))?;
+
+        vivienda::agregar_claves(&mut completo, secreto);
 
         Ok(Self::desde(completo))
     }
@@ -53,6 +58,11 @@ impl Panel {
             Rol::Campo => &self.campo,
             Rol::Publico => &self.publico,
         }
+    }
+
+    /// Mi vivienda: zona de la dirección o, con la clave de la visita, la ficha de esa casa.
+    pub fn vivienda(&self, direccion: &str, clave: Option<&str>) -> Value {
+        vivienda::buscar(&self.planeacion, direccion, clave)
     }
 }
 

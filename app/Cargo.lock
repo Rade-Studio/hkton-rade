@@ -129,11 +129,13 @@ version = "0.1.0"
 dependencies = [
  "clima",
  "csv",
+ "hmac",
  "laravel-rust",
  "mimalloc",
  "riesgo",
  "serde",
  "serde_json",
+ "sha2",
  "thiserror",
  "tokio",
  "tracing",

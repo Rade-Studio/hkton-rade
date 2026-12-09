@@ -53,3 +53,10 @@ pub struct UsuariosDemo {
     #[env("DEMO_CLAVE_PUBLICO", default = "password")]
     pub publico: String,
 }
+
+/// Llave de la app: firma la clave de la visita de cada vivienda.
+#[derive(Debug, Clone, Section)]
+pub struct LlaveApp {
+    #[env("APP_KEY")]
+    pub key: String,
+}

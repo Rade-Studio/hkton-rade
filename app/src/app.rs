@@ -1,7 +1,7 @@
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
 
-use crate::config::panel::PanelConfig;
+use crate::config::panel::{LlaveApp, PanelConfig};
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
 use crate::models::User;
 use crate::routes;
@@ -14,7 +14,10 @@ pub fn configure() -> ApplicationBuilder {
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_services(|app| {
-            app.singleton(async |app| Panel::cargar(app.config().section::<PanelConfig>()));
+            app.singleton(async |app| {
+                let llave = app.config().section::<LlaveApp>().key.clone();
+                Panel::cargar(app.config().section::<PanelConfig>(), llave.as_bytes())
+            });
         })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
