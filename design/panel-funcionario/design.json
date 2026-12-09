@@ -1,25 +1,11 @@
 {
   "title": "Territorio Previene — app completa",
-  "brief": "App completa con los tres usuarios del reto: Planeación (Mapa con Puntos/Calor, Plan por zona con presupuesto, Condición de hoy, Escenarios, Calidad de datos, Fuentes de datos), Campo (visitas desde el celular) y Ciudadanía (Consulta pública y Mi vivienda con la ficha para la familia). Datos reales del motor; el plan se simula con las reglas propuestas en docs/diseno.md.",
+  "brief": "Propuesta elegida (Mapa al centro). App completa con los tres usuarios del reto: Planeación (Mapa con Puntos/Calor, Plan por zona con presupuesto, Condición de hoy, Escenarios, Calidad de datos, Fuentes de datos), Campo (visitas desde el celular) y Ciudadanía (Consulta pública y Mi vivienda con la ficha para la familia). Datos reales del motor; el plan se simula con las reglas propuestas en docs/diseno.md.",
   "artboards": [
     {
       "file": "01-mapa-al-centro.html",
       "title": "Mapa al centro",
-      "tradeoff": "Barra superior y tres columnas: todo a la vista y denso; pide pantalla de 1440 px o más",
-      "width": 1440,
-      "height": 900
-    },
-    {
-      "file": "02-zonas-primero.html",
-      "title": "Informe primero",
-      "tradeoff": "Menú lateral y tablas primero, como un informe de oficina; el mapa acompaña y queda más pequeño",
-      "width": 1440,
-      "height": 900
-    },
-    {
-      "file": "03-sala-de-monitoreo.html",
-      "title": "Sala de monitoreo",
-      "tradeoff": "Mapa a pantalla completa con paneles flotantes y tema oscuro: impacta en la demo; peor para leer tablas largas e imprimir",
+      "tradeoff": "Elegida por el líder: barra superior y tres columnas, todo a la vista; pide pantalla de 1440 px o más",
       "width": 1440,
       "height": 900
     }

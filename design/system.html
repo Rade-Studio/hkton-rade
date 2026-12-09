@@ -203,6 +203,15 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 .zoom{position:absolute;right:10px;top:54px;display:grid;gap:4px;z-index:3}
 .zoom button{width:34px;height:34px;border-radius:8px;border:1px solid var(--borde);background:var(--superficie);color:var(--texto);font-size:18px;font-weight:700;line-height:1;box-shadow:var(--sombra-sm)}
 .cort .zoom{top:52px}
+/* plan según presupuesto */
+.pres-x{grid-column:1/-1;border-top:1px solid var(--borde);padding-top:10px;display:grid;gap:4px}
+.plan .z-fin{fill:#05966933!important;stroke:#059669!important;stroke-width:2!important}
+.plan .z-nofin{fill:#94A3B826!important;stroke:#94A3B8!important;stroke-dasharray:4 3}
+.plan .p.mejora{stroke:#059669;stroke-width:2.5}
+.ley-plan{position:absolute;right:10px;bottom:10px;max-width:calc(100% - 20px);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;background:var(--superficie);padding:6px 10px;border-radius:var(--radio);box-shadow:var(--sombra-panel);font-size:12px;z-index:3}
+.lp::before{content:"";display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.lp.fin::before{background:#05966933;border:2px solid #059669}.lp.nofin::before{background:#94A3B826;border:1px dashed #94A3B8}
+.lp.mej::before{width:10px;border-radius:50%;background:var(--color-riesgo-medio);border:2px solid #059669}
 /* ficha */
 #ficha{position:fixed;inset:0;background:rgb(15 23 42 / .55);display:grid;place-items:center;z-index:20;padding:20px}
 #ficha[hidden]{display:none}
