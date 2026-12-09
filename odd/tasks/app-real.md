@@ -26,6 +26,10 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
   - El plan se ordena primero por críticos atendidos.
   - La carga de datos se revisa antes de publicar, sin reiniciar.
   - Escenarios tiene las entradas Estaciones propias, Historial guardado, Pronóstico 72 h y Lo escribo yo (condicion-clima S11).
+- **S5** Decisiones del líder (2026-12-09), tras las pestañas de T4:
+  - Mi vivienda: «Realmente estabamos pensando por direccion, pero no se que recomiendas tu» → «Dirección + clave de la visita». Con dirección y clave la familia ve su casa (nivel, medida, qué hacer). Solo con dirección ve el riesgo de su zona.
+  - Texto de incendio en Escenarios: «Texto corto, como el lienzo».
+- **S6** Comentario ew15wbyn del lienzo: «Mira como se ve el mapa en tablet y en mobile, debes ajustarlo para que por lo menos esas sidebar laterales se puedan ocultar o alguna otra cosa, no se puede ver siquiera el mapa» (resuelto en el lienzo, PR #11; falta en la app).
 
 ## Tasks
 
@@ -38,6 +42,9 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
 | T5 | S1, S3 | Integración: el frontend consume `/api/panel`; comparación en el navegador contra el lienzo; `handoff` implementado con previewUrl | pendiente |
 | T6 | S4 | Cargar datos real: subir → revisar → publicar con versiones; vuelve a correr el motor sin reiniciar | pendiente |
 | T7 | S1 | Despliegue en Coolify con URL pública | pendiente |
+| T8 | S5, S3 | Mi vivienda por dirección + clave de la visita: búsqueda por dirección; con clave válida, nivel, medida y qué hacer de esa casa; sin clave, solo su zona. La clave se ve en Campo › Visitas | pendiente |
+| T9 | S5 | Motor de clima: razón de alerta de incendio en Escenarios con el texto corto del lienzo | pendiente |
+| T10 | S6 | App adaptable a tablet y celular igual al lienzo (PR #11) | pendiente |
 
 ## Log
 
@@ -51,3 +58,5 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
 - **L3** T1 verificado: 11 pruebas del motor (5 del plan contra `tests/esperado_lienzo.json`, extraído del lienzo), clippy y fmt limpios. Coinciden las 910 medidas, todos los campos del plan y la meta: 88 → 2 críticos, orden ZI-05, ZI-01, ZD-01; con 5 000 millones se financian ZD-01, ZF-01 y ZF-02 (3 647,5 M) y los críticos bajan 88 → 74. Única diferencia encontrada: el generador redondea como Python (empate al par, 26,25 → 26,2); el plan copia ese redondeo. API: `planear(&Datos, &mut [Resultado], &Pesos) -> Plan`, `presupuesto(&Plan, &[Resultado], monto) -> EfectoPresupuesto`; `escribir_todo` recibe `&Plan`. RDD: riesgo medio, revisión no requerida.
 - **L4** T2 verificado: 19 pruebas de la app (con DB_CONNECTION=sqlite), clippy y fmt limpios; /api/panel de planeación coincide con DATA del lienzo en las 18 claves, incluido el plan. Revisión nativa (ítem 2, seguridad): aprobada, lineage review-25c3226f926eb50e. Pendiente antes de publicar (T7): R1-001 el seeder usa la clave «password» por defecto (exigir DEMO_CLAVE_* fuera de local); R1-002 en público, el conteo por zona menos el barrio publicado revela el barrio oculto (<5 viviendas); R3-001 las rutas por defecto dependen del directorio de trabajo. Otros: errores de la consulta del usuario tumban todas las páginas, faltan pruebas del límite de intentos y de /version. CI con Postgres ya fallaba antes (solo hay feature sqlite).
 - **L5** T3 y primera parte de T5 verificadas: Mapa y Plan portados a React con las mismas clases del lienzo; con el servidor real (910 viviendas, meta 88 → 2, $270,8 mil M) las capturas a 1440×900 difieren 0,03 % (Mapa) y 0,06 % (Plan) del lienzo. Tipografía: el lienzo no carga Instrument Sans y usa la del sistema; se dejó la del sistema por S1. Visitante sin sesión → Ciudadanía, `/api/panel` sin viviendas; Ver como sin permiso → /login; «Ingresar»/«Salir» al final del menú «Ver como» (agregado, el lienzo no tiene login). Corrección: el panel fallaba con los datos recortados de Campo y Ciudadanía. Se quitó la página Welcome del starter. 25 pruebas, types, lint y build limpios. RDD: riesgo medio, revisión no requerida. Correcciones de la revisión de T2 unidas en PR #9 (revisión nativa aprobada, lineage review-75e3bf2b51d38a16); para Coolify hay que definir PANEL_DATOS, PANEL_CLIMA y PANEL_OSM.
+\n
+- **L6** T4 unido: Condición de hoy y Escenarios (PR #12, revisión nativa aprobada, lineage review-6a25ef096c5a8f25; reglas desde clima vía GET/POST /api/escenarios) y Calidad, Fuentes, Cargar, Visitas, Público y Mi vivienda (PR #13, riesgo medio). Diferencias con el lienzo: Mi vivienda (por zona, 8,5 %) y el texto de incendio en Escenarios (más largo). El líder decidió S5. Se abren T8, T9 y T10.
