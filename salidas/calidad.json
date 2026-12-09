@@ -195,6 +195,42 @@
       ]
     },
     {
+      "regla": "multiamenaza",
+      "descripcion": "El inmueble cae dentro del polígono de otra zona con un tipo de amenaza distinto (no anunciado por el organizador).",
+      "accion": "Se conserva su zona y su amenaza; se marca para revisar las dos amenazas en campo.",
+      "conteo": 19,
+      "ids": [
+        "INM-00297",
+        "INM-00300",
+        "INM-00314",
+        "INM-00315",
+        "INM-00339",
+        "INM-00340",
+        "INM-00346",
+        "INM-00375",
+        "INM-00714",
+        "INM-00715",
+        "INM-00727",
+        "INM-00736",
+        "INM-00738",
+        "INM-00747",
+        "INM-00748",
+        "INM-00750",
+        "INM-00755",
+        "INM-00761",
+        "INM-00771"
+      ]
+    },
+    {
+      "regla": "evento_posterior_al_corte",
+      "descripcion": "Evento histórico con fecha posterior al corte de los datos (no anunciado por el organizador).",
+      "accion": "Se conserva en el historial de la zona y se marca para verificar la fecha con el organizador.",
+      "conteo": 1,
+      "ids": [
+        "EVT-0133"
+      ]
+    },
+    {
       "regla": "sin_poblacion",
       "descripcion": "Inmuebles sin hogares ni personas (comerciales).",
       "accion": "Se calculan con exposición de bienes, no de personas.",

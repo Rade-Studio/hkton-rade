@@ -6,6 +6,9 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// Año de corte: el diccionario define 2026 como "construcción nueva detectada este año".
 pub const ANIO_CONSTRUCCION_NUEVA: u32 = 2026;
+/// Corte de los datos del reto: fecha en que se entregó el sample (inicio de la hackatón).
+/// El README no declara una fecha de corte; un evento posterior no pudo haber ocurrido aún.
+pub const FECHA_CORTE: &str = "2026-12-09";
 /// Margen en grados alrededor del GeoJSON para aceptar una coordenada como del territorio.
 const MARGEN_TERRITORIO_GRADOS: f64 = 0.1;
 
@@ -63,6 +66,8 @@ pub fn limpiar(mut datos: Datos) -> (Datos, Calidad) {
     ];
     reglas.extend(marcar_construcciones_nuevas(&mut datos.inmuebles));
     reglas.push(verificar_amenaza_geometrica(&mut datos));
+    reglas.push(marcar_multiamenaza(&mut datos));
+    reglas.push(marcar_eventos_posteriores_al_corte(&mut datos));
     reglas.push(marcar_sin_poblacion(&mut datos.inmuebles));
     reglas.extend(verificar_hogares(&datos));
 
@@ -335,6 +340,48 @@ fn verificar_amenaza_geometrica(datos: &mut Datos) -> ReglaCalidad {
         "amenaza_inconsistente_con_poligono",
         "nivel_amenaza declarado distinto del polígono del GeoJSON donde cae el punto (no anunciado por el organizador).",
         "Se conserva el nivel declarado, se registra el geométrico y se marca para verificación en campo.",
+        ids,
+    )
+}
+
+/// Inmuebles que caen dentro del polígono (alta o media) de una zona con otro tipo de amenaza.
+/// El modelo evalúa una sola amenaza por inmueble, así que solo se marcan para revisión.
+fn marcar_multiamenaza(datos: &mut Datos) -> ReglaCalidad {
+    let mut ids = Vec::new();
+    for i in &mut datos.inmuebles {
+        let otra_amenaza = datos.zonas.values().any(|z| {
+            z.id_zona != i.id_zona
+                && z.tipo_amenaza != i.tipo_amenaza
+                && [&z.poligono_alta, &z.poligono_media].into_iter().any(|p| {
+                    p.as_ref()
+                        .is_some_and(|a| punto_en_poligono(i.longitud, i.latitud, a))
+                })
+        });
+        if otra_amenaza {
+            i.marcar("multiamenaza");
+            ids.push(i.id_inmueble.clone());
+        }
+    }
+    regla(
+        "multiamenaza",
+        "El inmueble cae dentro del polígono de otra zona con un tipo de amenaza distinto (no anunciado por el organizador).",
+        "Se conserva su zona y su amenaza; se marca para revisar las dos amenazas en campo.",
+        ids,
+    )
+}
+
+fn marcar_eventos_posteriores_al_corte(datos: &mut Datos) -> ReglaCalidad {
+    let mut ids = Vec::new();
+    for e in &mut datos.eventos {
+        if e.fecha.as_str() > FECHA_CORTE {
+            e.posterior_al_corte = true;
+            ids.push(e.id_evento.clone());
+        }
+    }
+    regla(
+        "evento_posterior_al_corte",
+        "Evento histórico con fecha posterior al corte de los datos (no anunciado por el organizador).",
+        "Se conserva en el historial de la zona y se marca para verificar la fecha con el organizador.",
         ids,
     )
 }
