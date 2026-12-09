@@ -1,8 +1,9 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use app::config::panel::PanelConfig;
-use app::models::{Rol, User};
+use app::models::{Rol, User, VersionDatos};
 use laravel::http::client::Attachment;
+use laravel::model::create;
 use laravel::testing::TestRequest;
 use laravel::testing::prelude::*;
 use serde_json::Value;
@@ -150,10 +151,15 @@ async fn sin_un_obligatorio_no_se_puede_publicar(app: Application) -> laravel::R
     assert!(revision["nueva"].is_null());
 
     let n = revision["n"].as_u64().unwrap();
+    let cargas = app.config().section::<PanelConfig>().ruta_cargas();
+    assert!(
+        !cargas.join(n.to_string()).exists(),
+        "la carga rechazada no deja datos personales"
+    );
     app.post(format!("/api/cargas/{n}/publicar"))
         .acting_as(&user)
         .await
-        .assert_unprocessable();
+        .assert_not_found();
     app.assert_database_count("versiones_datos", 0).await;
     assert_eq!(viviendas_en_el_panel(&app, &user).await, 910);
 
@@ -200,7 +206,8 @@ async fn una_ruta_en_el_nombre_no_sale_de_la_carpeta_de_la_carga(app: Applicatio
 
     if response.status() == StatusCode::OK {
         let n = response.json()["n"].as_u64().unwrap();
-        assert!(cargas.join(n.to_string()).join("inmuebles.csv").is_file());
+        assert_ne!(response.json()["errores"], json!([]));
+        assert!(!cargas.join(n.to_string()).exists());
     } else {
         response.assert_invalid(&["archivos"]);
     }
@@ -231,5 +238,109 @@ async fn solo_planeacion_carga_publica_y_activa(app: Application) -> laravel::Re
 
     let cargas = app.config().section::<PanelConfig>().ruta_cargas();
     assert!(!cargas.exists());
+    Ok(())
+}
+
+async fn subir_muestra(app: &Application, user: &User) -> u64 {
+    let response = app
+        .post("/api/cargas")
+        .acting_as(user)
+        .form([("muestra", "true")])
+        .await;
+    response.assert_ok();
+    response.json()["n"].as_u64().unwrap()
+}
+
+#[laravel::test(app = app_con_cargas)]
+async fn una_carga_nueva_borra_las_no_publicadas_y_conserva_las_publicadas(app: Application) -> laravel::Result<()> {
+    let user = User::factory().con_rol(Rol::Planeacion).create().await?;
+    let cargas = app.config().section::<PanelConfig>().ruta_cargas();
+
+    let primera = subir_muestra(&app, &user).await;
+    let publicada = subir_muestra(&app, &user).await;
+    assert!(!cargas.join(primera.to_string()).exists());
+    app.post(format!("/api/cargas/{publicada}/publicar"))
+        .acting_as(&user)
+        .await
+        .assert_created();
+
+    let tercera = subir_muestra(&app, &user).await;
+    assert!(cargas.join(publicada.to_string()).is_dir());
+    assert!(cargas.join(tercera.to_string()).is_dir());
+
+    borrar_cargas(&app);
+    Ok(())
+}
+
+#[laravel::test(app = app_con_cargas)]
+async fn publicar_dos_veces_devuelve_la_misma_version(app: Application) -> laravel::Result<()> {
+    let user = User::factory().con_rol(Rol::Planeacion).create().await?;
+    let n = subir_muestra(&app, &user).await;
+
+    let primera = app.post(format!("/api/cargas/{n}/publicar")).acting_as(&user).await;
+    primera.assert_created();
+    let segunda = app.post(format!("/api/cargas/{n}/publicar")).acting_as(&user).await;
+    segunda.assert_ok();
+    assert_eq!(segunda.json()["v"], primera.json()["v"]);
+    app.assert_database_count("versiones_datos", 2).await;
+
+    borrar_cargas(&app);
+    Ok(())
+}
+
+#[laravel::test(app = app_con_cargas)]
+async fn si_no_hay_escenarios_la_revision_lo_dice_y_no_se_publica(app: Application) -> laravel::Result<()> {
+    let user = User::factory().con_rol(Rol::Planeacion).create().await?;
+    let csv = std::fs::read_to_string(format!("{}/{RETO}/estaciones_lluvia.csv", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let estaciones = format!("{}EST-99,Estación sin lecturas,10.95,-74.80,ZI-01\n", csv);
+
+    let response = app
+        .post("/api/cargas")
+        .acting_as(&user)
+        .attach("archivos[]", reto("inmuebles.csv"))
+        .attach("archivos[]", reto("hogares.csv"))
+        .attach("archivos[]", reto("zonas_amenaza.geojson"))
+        .attach(
+            "archivos[]",
+            Attachment::from_data(estaciones.into_bytes(), "estaciones_lluvia.csv"),
+        )
+        .await;
+    response.assert_ok();
+    let errores = response.json()["errores"].clone();
+    assert!(
+        errores
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e.as_str().unwrap().contains("escenarios")),
+        "{errores}"
+    );
+
+    let n = response.json()["n"].as_u64().unwrap();
+    app.post(format!("/api/cargas/{n}/publicar"))
+        .acting_as(&user)
+        .await
+        .assert_not_found();
+    app.assert_database_count("versiones_datos", 0).await;
+
+    borrar_cargas(&app);
+    Ok(())
+}
+
+#[laravel::test(app = app_con_cargas)]
+async fn si_falta_la_carpeta_de_la_version_activa_arranca_con_el_sample(app: Application) -> laravel::Result<()> {
+    let user = User::factory().con_rol(Rol::Planeacion).create().await?;
+    create!(VersionDatos {
+        v: 2,
+        origen: "Archivos subidos por Planeación".to_owned(),
+        viviendas: 909,
+        criticas: 88,
+        activa: true,
+        carpeta: "/no/existe/tp-carga".to_owned(),
+    })
+    .await?;
+
+    assert_eq!(viviendas_en_el_panel(&app, &user).await, 910);
+
     Ok(())
 }

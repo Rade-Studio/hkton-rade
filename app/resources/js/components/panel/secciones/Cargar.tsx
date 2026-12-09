@@ -56,7 +56,13 @@ function Pasos({ p }: { p: number }) {
 /** Corre un pedido al servidor con el botón ocupado; el resultado reemplaza la carga. */
 async function correr(c: Carga, setC: (c: Carga) => void, f: (c: Carga) => Promise<Carga>) {
     setC({ ...c, ocupado: true });
-    setC({ ...(await f(c)), ocupado: false });
+    let r: Carga;
+    try {
+        r = await f(c);
+    } catch {
+        r = { ...c, error: 'No se pudo conectar con el servidor. Intenta de nuevo.' };
+    }
+    setC({ ...r, ocupado: false });
 }
 
 function Subir({ c, setC, subir }: { c: Carga; setC: (c: Carga) => void; subir: (f: File[]) => void }) {

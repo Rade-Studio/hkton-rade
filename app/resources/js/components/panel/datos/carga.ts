@@ -91,7 +91,7 @@ function poner(c: Carga) {
 
 /** Lee los archivos en el navegador: cuenta filas (CSV) o elementos (GeoJSON) como en el lienzo. */
 export async function leerArchivos(c: Carga, files: File[]): Promise<Carga> {
-    const arch = { ...c.arch };
+    const arch = c.muestra ? {} : { ...c.arch };
     let propios = c.propios;
     for (const f of files) {
         const t = tipoDe(f.name);
@@ -108,7 +108,7 @@ export async function leerArchivos(c: Carga, files: File[]): Promise<Carga> {
         arch[t] = { nombre: f.name, n, ok: n != null, file: f };
         propios = true;
     }
-    return { ...c, arch, propios };
+    return { ...c, arch, propios, muestra: false };
 }
 
 export const conSample = (c: Carga): Carga => ({
@@ -148,9 +148,13 @@ function avisar() {
     alCambiarDatos.forEach((f) => f());
 }
 
+/** Si falla, deja la lista que había y la vuelve a pedir la próxima vez que se abra Cargar. */
 async function versiones(): Promise<Version[]> {
-    const r = await fetch('/api/versiones', { headers: { Accept: 'application/json' } });
-    if (!r.ok) return carga.vers;
+    const r = await fetch('/api/versiones', { headers: { Accept: 'application/json' } }).catch(() => null);
+    if (!r?.ok) {
+        pedidas = false;
+        return carga.vers;
+    }
     const filas = (await r.json()) as {
         v: number;
         created_at: string;
