@@ -38,5 +38,6 @@ Las llaves de correo (Resend) y SMS (Telnyx) se agregan como secretas cuando esa
 
 ## Cuidado
 
-- La clave de la visita de cada vivienda se firma con `APP_KEY`: si la rotas, todas las claves entregadas a las familias dejan de valer y también se cierran las sesiones.
+- La clave de la visita de cada vivienda se firma con `CLAVE_VISITA_SECRETO` (o, si no está definida, con una llave derivada de `APP_KEY`): si cambias ese secreto, todas las claves entregadas a las familias dejan de valer. Rotar `APP_KEY` cierra las sesiones.
+- Al arrancar, el seeder vuelve a poner las contraseñas de los usuarios de demostración según `DEMO_CLAVE_*`; si faltan en producción, el contenedor no arranca.
 - Nunca pongas secretos en el repositorio ni en el `Dockerfile`; solo en Coolify.
