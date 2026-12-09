@@ -11,7 +11,8 @@ export interface ZonaVivienda {
 }
 
 export type RespuestaVivienda =
-    | { estado: 'ambigua' | 'no_encontrada' | 'error'; message: string }
+    | { estado: 'error'; message: string }
+    | { estado: 'elige_zona'; message: string; zonas: { id: string; nom: string }[] }
     | {
           estado: 'zona';
           zona: ZonaVivienda;
@@ -36,19 +37,16 @@ export type RespuestaVivienda =
 
 const FALLA = 'No pudimos consultar tu vivienda. Intenta de nuevo en un momento.';
 
-export async function buscarVivienda(direccion: string, clave: string): Promise<RespuestaVivienda> {
+export async function buscarVivienda(direccion: string, clave: string, zona?: string): Promise<RespuestaVivienda> {
     try {
         const r = await fetch('/api/vivienda', {
             method: 'POST',
             headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-            body: JSON.stringify({ direccion, clave: clave.trim() || null }),
+            body: JSON.stringify({ direccion, clave: clave.trim() || null, zona: zona ?? null }),
         });
         const cuerpo = (await r.json()) as RespuestaVivienda & { message?: string };
         if (r.ok) return cuerpo;
-        return {
-            estado: 'error',
-            message: r.status === 422 ? 'Escribe la dirección de tu vivienda.' : cuerpo.message || FALLA,
-        };
+        return { estado: 'error', message: cuerpo.message || FALLA };
     } catch {
         return { estado: 'error', message: FALLA };
     }

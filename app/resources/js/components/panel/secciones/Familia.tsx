@@ -57,13 +57,39 @@ export default function Familia() {
                         Ver mi ficha
                     </button>
                 </form>
-                {r && <Resultado r={r} />}
+                {r && (
+                    <Resultado
+                        r={r}
+                        elegir={async (zona) => {
+                            setBuscando(true);
+                            setR(await buscarVivienda(dir, clave, zona));
+                            setBuscando(false);
+                        }}
+                    />
+                )}
             </div>
         </div>
     );
 }
 
-function Resultado({ r }: { r: RespuestaVivienda }) {
+function Resultado({ r, elegir }: { r: RespuestaVivienda; elegir: (zona: string) => void }) {
+    if (r.estado === 'elige_zona') {
+        return (
+            <div role="status">
+                <p className="vacio">{r.message}</p>
+                <select aria-label="Tu zona" defaultValue="" onChange={(e) => e.target.value && elegir(e.target.value)}>
+                    <option value="" disabled>
+                        Elige tu zona
+                    </option>
+                    {r.zonas.map((z) => (
+                        <option key={z.id} value={z.id}>
+                            {z.id} · {z.nom}
+                        </option>
+                    ))}
+                </select>
+            </div>
+        );
+    }
     if (r.estado !== 'zona' && r.estado !== 'vivienda') {
         return (
             <p className="vacio" role="status">
