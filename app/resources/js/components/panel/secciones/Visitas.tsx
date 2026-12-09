@@ -148,6 +148,11 @@ function Formulario({ k, hecha, guardar }: { k: number; hecha: boolean; guardar:
                 <p className="et">
                     {i.dir} · {i.b}
                 </p>
+                {i.cl && (
+                    <p className="et">
+                        Clave para la familia: <b className="num">{i.cl}</b>
+                    </p>
+                )}
                 <p style={{ marginTop: 6 }}>
                     <PN n={i.n} />{' '}
                     <span className="num et">

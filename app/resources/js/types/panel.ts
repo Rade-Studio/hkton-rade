@@ -47,6 +47,8 @@ export interface Inmueble {
     pp: number;
     np: Nivel;
     dir: string;
+    /** clave de la visita para la familia (solo planeación y campo) */
+    cl?: string;
 }
 
 export interface Zona {

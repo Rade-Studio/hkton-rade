@@ -17,8 +17,13 @@ async fn planeacion_recibe_los_mismos_datos_que_el_lienzo(app: Application) -> l
     let esperado = data_del_lienzo();
     assert_eq!(esperado.as_object().map(|d| d.len()), Some(18));
     assert_eq!(esperado["inm"].as_array().map(Vec::len), Some(910));
+    let mut real = response.json();
+    for i in real["inm"].as_array_mut().unwrap() {
+        // La clave de la visita (S5) no existe en el lienzo...
+        assert!(i.as_object_mut().unwrap().remove("cl").is_some());
+    }
     let mut diferencias = Vec::new();
-    comparar("DATA", &esperado, &response.json(), &mut diferencias);
+    comparar("DATA", &esperado, &real, &mut diferencias);
 
     assert!(
         diferencias.is_empty(),
