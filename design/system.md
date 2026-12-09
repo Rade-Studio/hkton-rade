@@ -92,6 +92,13 @@ Textos oscuros de las pastillas (contraste AA sobre su fondo tenue), barras de c
 | `--estacion` | `#0EA5E9` | `design/panel-funcionario` |
 | `--estacion-texto` | `#BAE6FD` | `design/panel-funcionario` |
 | `--estacion-borde` | `#E0F2FE` | `design/panel-funcionario` |
+| `--oscuro-texto-alto` | `#FDBA74` | `design/panel-funcionario` (pastilla «Alto» en tema oscuro) |
+| `--oscuro-texto-medio` | `#FCD34D` | `design/panel-funcionario` (pastilla «Medio» en tema oscuro) |
+| `--oscuro-texto-bajo` | `#5EEAD4` | `design/panel-funcionario` (pastilla «Bajo» en tema oscuro) |
+| `--oscuro-texto-reubicar` | `#C4B5FD` | `design/panel-funcionario` |
+| `--oscuro-texto-mitigar` | `#93C5FD` | `design/panel-funcionario` |
+| `--oscuro-texto-comunicar` | `#6EE7B7` | `design/panel-funcionario` |
+| `--oscuro-foco` | `#60A5FA` | `design/panel-funcionario` (anillo de foco en tema oscuro) |
 | `--serie-est-01` | `#38BDF8` | `design/panel-funcionario` |
 | `--serie-est-02` | `#A78BFA` | `design/panel-funcionario` |
 | `--serie-est-03` | `#34D399` | `design/panel-funcionario` |

@@ -729,6 +729,56 @@ CSS02 = CSS_ROL + """
 .b-al{display:grid;grid-template-columns:420px 1fr;gap:14px;height:480px}
 .b-pub{display:grid;grid-template-columns:520px 1fr;gap:14px;height:640px}
 .b-vis{display:grid;grid-template-columns:1fr 430px;gap:14px;height:720px}
+
+/* tablet: el menú lateral pasa arriba y las columnas se apilan */
+@media (max-width:1100px){
+ .b{grid-template-columns:1fr;grid-template-rows:auto 1fr;height:100vh}
+ .side{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 16px;border-right:0;border-bottom:1px solid var(--borde)}
+ .vnav{display:flex;gap:2px;order:3;flex:1 1 100%;min-width:0;overflow-x:auto}.vnav a{white-space:nowrap;padding:8px 10px}
+ .side-pie{margin:0 0 0 auto}.side-pie .et{display:none}
+ .side .rol{display:inline-flex;border-radius:999px}.side .rol button{border-radius:999px}
+ #vista{height:auto;min-height:0}
+ .pag{padding:18px 20px}
+ .ph{flex-direction:column;align-items:stretch;gap:12px}
+ .kpis.k3{grid-template-columns:1fr 1fr 2fr}
+ .filtros.fila{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .metas{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .b-mapa,.b-plan,.b-al-top,.b-al,.b-pub,.b-vis{grid-template-columns:minmax(0,1fr);height:auto}
+ .b-mapa>.card{max-height:520px}
+ .b-der{grid-template-rows:340px auto}
+ .b-plan #cortina{height:420px}
+ #alerta-mapa,#pub-mapa{height:420px}
+ #pub-tabla{max-height:none}
+ .tel{width:100%;max-width:420px}
+ [data-tab=plan] .tb th:last-child,[data-tab=plan] .tb td.regla{display:none}
+}
+/* celular */
+@media (max-width:640px){
+ .side{gap:10px;padding:8px 12px}.marca span{display:none}
+ .vnav a svg{display:none}.vnav a{font-size:13px;padding:8px}
+ .side .rol button{padding:5px 9px;font-size:12px}
+ .pag{padding:14px 12px;gap:12px}
+ h1{font-size:20px}
+ .kpis.k3{grid-template-columns:1fr 1fr}.kpis.k3 .kpi.ancho{grid-column:1/-1}
+ .g{font-size:24px}.meta .g{font-size:20px}
+ .filtros.fila{grid-template-columns:minmax(0,1fr)}
+ .metas{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .card{padding:12px}
+ .b-der{grid-template-rows:280px auto}
+ .b-plan #cortina{height:340px}
+ .lab{font-size:11px;padding:3px 8px;max-width:45%}
+ #alerta-mapa,#pub-mapa{height:320px}
+ .res-g{grid-template-columns:1fr 1fr}
+ .tl{grid-template-columns:minmax(0,1fr)}.tl-ley{grid-column:1}.play{width:44px}
+ .cal-tot{flex-wrap:wrap;gap:12px}.cal-grid{grid-template-columns:minmax(0,1fr)}
+ .cmp{grid-template-columns:minmax(0,1fr) auto}.cmp .barra{grid-column:1/-1;grid-row:auto}
+ .comps{grid-template-columns:minmax(0,1fr)}
+ .vis-res{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .tel{border-width:0;border-radius:var(--radio);box-shadow:none}
+ .fam-b{grid-template-columns:minmax(0,1fr)}
+ .hoja{padding:20px 18px}
+ .leyenda{font-size:11px}
+}
 """
 
 # ------------------------------------------------------------------ dirección 03: mapa a pantalla completa, oscura
@@ -774,6 +824,8 @@ CSS03 = CSS_ROL + """
 .btn.prim{background:#E2E8F0;color:#020617;border-color:#E2E8F0}
 """
 
+JS_ARRIBA = "\nconst arriba=()=>setTimeout(()=>{$('#vista').scrollTop=0;scrollTo(0,0)},0);addEventListener('hashchange',arriba);addEventListener('load',arriba);arriba();"
+
 DIRECCIONES = [
     ("01-mapa-al-centro.html", "Mapa al centro", L01, SHELL01, CSS01,
      "Barra superior y tres columnas: todo a la vista y denso; pide pantalla de 1440 px o más"),
@@ -784,9 +836,9 @@ DIRECCIONES = [
 ]
 
 
-def documento(titulo, layout, shell, css, tema):
+def documento(titulo, layout, shell, css, tema, extra=""):
     datos = json.dumps(DATA, ensure_ascii=False, separators=(",", ":"))
-    js = ICONOS + "const L=" + json.dumps(layout, ensure_ascii=False) + ";" + JS_APP.replace("__DATA__", datos)
+    js = ICONOS + "const L=" + json.dumps(layout, ensure_ascii=False) + ";" + JS_APP.replace("__DATA__", datos) + extra
     return f"""<!doctype html>
 <html lang="es" data-tema="{tema}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -832,7 +884,8 @@ DESTINO.mkdir(parents=True, exist_ok=True)
 (RAIZ / "design" / "system.html").write_text(system_html(), encoding="utf-8")
 for nombre, titulo, layout, shell, css, _ in DIRECCIONES:
     tema = "dark" if nombre.startswith("03") else "light"
-    (DESTINO / nombre).write_text(documento(titulo, layout, shell, css, tema), encoding="utf-8")
+    extra = JS_ARRIBA if nombre.startswith("02") else ""
+    (DESTINO / nombre).write_text(documento(titulo, layout, shell, css, tema, extra), encoding="utf-8")
 (DESTINO / "design.json").write_text(json.dumps({
     "title": "Territorio Previene — app completa",
     "brief": "App completa con los tres usuarios del reto: Planeación (Mapa, Plan por zona, Alertas, Calidad de datos), Campo (visitas desde el celular) y Ciudadanía (Consulta pública y Mi vivienda con la ficha para la familia). Datos reales del motor; el plan se simula con las reglas propuestas en docs/diseno.md.",
