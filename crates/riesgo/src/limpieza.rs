@@ -1,0 +1,409 @@
+//! Limpieza del sample: cada regla deja constancia de qué encontró y qué hizo.
+
+use crate::datos::{Datos, Inmueble, punto_en_poligono};
+use serde::Serialize;
+use std::collections::{BTreeMap, HashMap, HashSet};
+
+/// Año de corte: el diccionario define 2026 como "construcción nueva detectada este año".
+pub const ANIO_CONSTRUCCION_NUEVA: u32 = 2026;
+/// Margen en grados alrededor del GeoJSON para aceptar una coordenada como del territorio.
+const MARGEN_TERRITORIO_GRADOS: f64 = 0.1;
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ReglaCalidad {
+    pub regla: String,
+    pub descripcion: String,
+    pub accion: String,
+    pub conteo: usize,
+    pub ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, PartialEq, Eq)]
+pub struct Totales {
+    pub inmuebles: usize,
+    pub hogares: usize,
+    pub personas: u32,
+    pub menores_5: u32,
+    pub adultos_mayores: u32,
+    pub personas_discapacidad: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Calidad {
+    pub filas_leidas: usize,
+    pub reglas: Vec<ReglaCalidad>,
+    pub totales: Totales,
+}
+
+impl Calidad {
+    pub fn regla(&self, nombre: &str) -> Option<&ReglaCalidad> {
+        self.reglas.iter().find(|r| r.regla == nombre)
+    }
+}
+
+fn regla(regla: &str, descripcion: &str, accion: &str, ids: Vec<String>) -> ReglaCalidad {
+    ReglaCalidad {
+        regla: regla.into(),
+        descripcion: descripcion.into(),
+        accion: accion.into(),
+        conteo: ids.len(),
+        ids,
+    }
+}
+
+/// Aplica todas las reglas de limpieza y devuelve los datos limpios y el reporte.
+pub fn limpiar(mut datos: Datos) -> (Datos, Calidad) {
+    let filas_leidas = datos.inmuebles.len();
+    let mut reglas = vec![
+        quitar_duplicados(&mut datos.inmuebles),
+        corregir_coordenadas(&mut datos),
+        normalizar_barrios(&mut datos.inmuebles),
+        imputar_material(&mut datos.inmuebles),
+        imputar_estado(&mut datos.inmuebles),
+    ];
+    reglas.extend(marcar_construcciones_nuevas(&mut datos.inmuebles));
+    reglas.push(verificar_amenaza_geometrica(&mut datos));
+    reglas.push(marcar_sin_poblacion(&mut datos.inmuebles));
+    reglas.extend(verificar_hogares(&datos));
+
+    let totales = Totales {
+        inmuebles: datos.inmuebles.len(),
+        hogares: datos.hogares.len(),
+        personas: datos.inmuebles.iter().map(|i| i.num_personas).sum(),
+        menores_5: datos.inmuebles.iter().map(|i| i.menores_5).sum(),
+        adultos_mayores: datos.inmuebles.iter().map(|i| i.adultos_mayores).sum(),
+        personas_discapacidad: datos
+            .inmuebles
+            .iter()
+            .map(|i| i.personas_discapacidad)
+            .sum(),
+    };
+    (
+        datos,
+        Calidad {
+            filas_leidas,
+            reglas,
+            totales,
+        },
+    )
+}
+
+fn quitar_duplicados(inmuebles: &mut Vec<Inmueble>) -> ReglaCalidad {
+    let mut vistas = HashSet::new();
+    let mut ids = Vec::new();
+    inmuebles.retain(|i| {
+        let nueva = vistas.insert(i.fila_cruda.clone());
+        if !nueva {
+            ids.push(i.id_inmueble.clone());
+        }
+        nueva
+    });
+    // Mismo id con contenido distinto: no se puede resolver solo, se deja la primera y se reporta.
+    let mut por_id = HashSet::new();
+    let mut conflictos = Vec::new();
+    inmuebles.retain(|i| {
+        let nueva = por_id.insert(i.id_inmueble.clone());
+        if !nueva {
+            conflictos.push(i.id_inmueble.clone());
+        }
+        nueva
+    });
+    ids.extend(conflictos);
+    regla(
+        "filas_duplicadas",
+        "Filas repetidas en inmuebles.csv (misma fila completa o mismo id_inmueble).",
+        "Se conserva la primera aparición y se descartan las demás.",
+        ids,
+    )
+}
+
+fn caja_territorio(datos: &Datos) -> (f64, f64, f64, f64) {
+    let (mut min_x, mut min_y, mut max_x, mut max_y) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+    for zona in datos.zonas.values() {
+        for anillo in [&zona.poligono_alta, &zona.poligono_media]
+            .into_iter()
+            .flatten()
+        {
+            for &(x, y) in anillo {
+                min_x = min_x.min(x);
+                min_y = min_y.min(y);
+                max_x = max_x.max(x);
+                max_y = max_y.max(y);
+            }
+        }
+    }
+    let m = MARGEN_TERRITORIO_GRADOS;
+    (min_x - m, min_y - m, max_x + m, max_y + m)
+}
+
+fn corregir_coordenadas(datos: &mut Datos) -> ReglaCalidad {
+    let (min_lon, min_lat, max_lon, max_lat) = caja_territorio(datos);
+    let dentro = |lat: f64, lon: f64| {
+        (min_lat..=max_lat).contains(&lat) && (min_lon..=max_lon).contains(&lon)
+    };
+    let mut ids = Vec::new();
+    for i in &mut datos.inmuebles {
+        if !dentro(i.latitud, i.longitud) && dentro(i.longitud, i.latitud) {
+            std::mem::swap(&mut i.latitud, &mut i.longitud);
+            i.marcar("coordenadas_invertidas_corregidas");
+            ids.push(i.id_inmueble.clone());
+        }
+    }
+    regla(
+        "coordenadas_invertidas",
+        "Latitud y longitud intercambiadas: el punto cae fuera del territorio y al invertirlo cae dentro.",
+        "Se intercambian latitud y longitud.",
+        ids,
+    )
+}
+
+fn normalizar_barrios(inmuebles: &mut [Inmueble]) -> ReglaCalidad {
+    let mut grafias: BTreeMap<String, BTreeMap<String, usize>> = BTreeMap::new();
+    for i in inmuebles.iter() {
+        *grafias
+            .entry(i.barrio.to_lowercase())
+            .or_default()
+            .entry(i.barrio.clone())
+            .or_default() += 1;
+    }
+    let canonica: HashMap<String, String> = grafias
+        .into_iter()
+        .map(|(clave, variantes)| {
+            let mejor = variantes
+                .into_iter()
+                .max_by(|a, b| {
+                    a.1.cmp(&b.1)
+                        .then_with(|| es_mayusculas(&b.0).cmp(&es_mayusculas(&a.0)))
+                })
+                .map(|(g, _)| g)
+                .unwrap_or_default();
+            (clave, mejor)
+        })
+        .collect();
+    let mut ids = Vec::new();
+    for i in inmuebles.iter_mut() {
+        let correcta = &canonica[&i.barrio.to_lowercase()];
+        if &i.barrio != correcta {
+            i.barrio = correcta.clone();
+            i.marcar("barrio_normalizado");
+            ids.push(i.id_inmueble.clone());
+        }
+    }
+    regla(
+        "barrios_inconsistentes",
+        "Nombres de barrio escritos con otra grafía (por ejemplo en MAYÚSCULAS).",
+        "Se reemplazan por la grafía más frecuente del mismo barrio.",
+        ids,
+    )
+}
+
+fn es_mayusculas(s: &str) -> bool {
+    s.chars().any(char::is_alphabetic) && s.chars().all(|c| !c.is_lowercase())
+}
+
+/// Moda determinista: mayor frecuencia y, en empate, el valor alfabéticamente menor.
+fn moda<'a>(valores: impl Iterator<Item = &'a str>) -> Option<String> {
+    let mut conteo: BTreeMap<&str, usize> = BTreeMap::new();
+    for v in valores {
+        *conteo.entry(v).or_default() += 1;
+    }
+    conteo
+        .into_iter()
+        .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.0.cmp(a.0)))
+        .map(|(v, _)| v.to_string())
+}
+
+fn imputar_material(inmuebles: &mut [Inmueble]) -> ReglaCalidad {
+    let mut grupos: HashMap<(String, String), Vec<String>> = HashMap::new();
+    for i in inmuebles.iter() {
+        if let Some(m) = &i.material_predominante {
+            grupos
+                .entry((i.id_zona.clone(), i.tipo_ocupacion.clone()))
+                .or_default()
+                .push(m.clone());
+        }
+    }
+    let mut ids = Vec::new();
+    for i in inmuebles
+        .iter_mut()
+        .filter(|i| i.material_predominante.is_none())
+    {
+        let clave = (i.id_zona.clone(), i.tipo_ocupacion.clone());
+        i.material_predominante = grupos
+            .get(&clave)
+            .and_then(|v| moda(v.iter().map(String::as_str)));
+        i.marcar("dato_imputado");
+        i.marcar("requiere_visita");
+        ids.push(i.id_inmueble.clone());
+    }
+    regla(
+        "material_vacio",
+        "material_predominante sin dato.",
+        "Se imputa la moda de inmuebles de la misma zona y tipo de ocupación, y se marca para visita técnica.",
+        ids,
+    )
+}
+
+fn imputar_estado(inmuebles: &mut [Inmueble]) -> ReglaCalidad {
+    let mut grupos: HashMap<(String, String), Vec<String>> = HashMap::new();
+    for i in inmuebles.iter() {
+        if let (Some(m), Some(e)) = (&i.material_predominante, &i.estado_estructural) {
+            grupos
+                .entry((m.clone(), i.tipo_ocupacion.clone()))
+                .or_default()
+                .push(e.clone());
+        }
+    }
+    let mut ids = Vec::new();
+    for i in inmuebles
+        .iter_mut()
+        .filter(|i| i.estado_estructural.is_none())
+    {
+        let clave = (
+            i.material_predominante.clone().unwrap_or_default(),
+            i.tipo_ocupacion.clone(),
+        );
+        i.estado_estructural = grupos
+            .get(&clave)
+            .and_then(|v| moda(v.iter().map(String::as_str)));
+        i.marcar("dato_imputado");
+        i.marcar("requiere_visita");
+        ids.push(i.id_inmueble.clone());
+    }
+    regla(
+        "estado_estructural_vacio",
+        "estado_estructural sin dato.",
+        "Se imputa la moda de inmuebles del mismo material y tipo de ocupación, y se marca para visita técnica.",
+        ids,
+    )
+}
+
+fn marcar_construcciones_nuevas(inmuebles: &mut [Inmueble]) -> [ReglaCalidad; 2] {
+    let (mut nuevas, mut sin_visita) = (Vec::new(), Vec::new());
+    for i in inmuebles
+        .iter_mut()
+        .filter(|i| i.anio_construccion_aprox >= ANIO_CONSTRUCCION_NUEVA)
+    {
+        i.marcar("construccion_nueva");
+        nuevas.push(i.id_inmueble.clone());
+        if i.fecha_ultima_visita.is_none() {
+            i.marcar("construccion_nueva_sin_visita");
+            i.marcar("requiere_visita");
+            sin_visita.push(i.id_inmueble.clone());
+        }
+    }
+    [
+        regla(
+            "construccion_nueva",
+            "Construcciones de 2026 en zona de amenaza (ocupación reciente).",
+            "Se marcan para control de ocupación en el plan.",
+            nuevas,
+        ),
+        regla(
+            "construccion_nueva_sin_visita",
+            "Construcciones de 2026 que nunca han tenido visita técnica.",
+            "Se marcan para visita técnica prioritaria.",
+            sin_visita,
+        ),
+    ]
+}
+
+fn verificar_amenaza_geometrica(datos: &mut Datos) -> ReglaCalidad {
+    let mut ids = Vec::new();
+    for i in &mut datos.inmuebles {
+        let Some(zona) = datos.zonas.get(&i.id_zona) else {
+            continue;
+        };
+        let en = |p: &Option<Vec<(f64, f64)>>| {
+            p.as_ref()
+                .is_some_and(|a| punto_en_poligono(i.longitud, i.latitud, a))
+        };
+        let geometrico = if en(&zona.poligono_alta) {
+            "alta"
+        } else if en(&zona.poligono_media) {
+            "media"
+        } else {
+            "baja"
+        };
+        i.nivel_amenaza_geometrico = Some(geometrico.to_string());
+        if geometrico != i.nivel_amenaza {
+            i.marcar("amenaza_inconsistente_con_poligono");
+            ids.push(i.id_inmueble.clone());
+        }
+    }
+    regla(
+        "amenaza_inconsistente_con_poligono",
+        "nivel_amenaza declarado distinto del polígono del GeoJSON donde cae el punto (no anunciado por el organizador).",
+        "Se conserva el nivel declarado, se registra el geométrico y se marca para verificación en campo.",
+        ids,
+    )
+}
+
+fn marcar_sin_poblacion(inmuebles: &mut [Inmueble]) -> ReglaCalidad {
+    let mut ids = Vec::new();
+    for i in inmuebles.iter_mut().filter(|i| i.num_personas == 0) {
+        i.marcar("sin_poblacion");
+        ids.push(i.id_inmueble.clone());
+    }
+    regla(
+        "sin_poblacion",
+        "Inmuebles sin hogares ni personas (comerciales).",
+        "Se calculan con exposición de bienes, no de personas.",
+        ids,
+    )
+}
+
+fn verificar_hogares(datos: &Datos) -> [ReglaCalidad; 2] {
+    let ids_inmuebles: HashSet<&str> = datos
+        .inmuebles
+        .iter()
+        .map(|i| i.id_inmueble.as_str())
+        .collect();
+    let huerfanos = datos
+        .hogares
+        .iter()
+        .filter(|h| !ids_inmuebles.contains(h.id_inmueble.as_str()))
+        .map(|h| h.id_hogar.clone())
+        .collect();
+    let mut suma: HashMap<&str, [u32; 5]> = HashMap::new();
+    for h in &datos.hogares {
+        let s = suma.entry(h.id_inmueble.as_str()).or_default();
+        s[0] += 1;
+        s[1] += h.num_personas;
+        s[2] += h.menores_5;
+        s[3] += h.adultos_mayores;
+        s[4] += h.personas_discapacidad;
+    }
+    let descuadres = datos
+        .inmuebles
+        .iter()
+        .filter(|i| {
+            let s = suma
+                .get(i.id_inmueble.as_str())
+                .copied()
+                .unwrap_or_default();
+            s != [
+                i.num_hogares,
+                i.num_personas,
+                i.menores_5,
+                i.adultos_mayores,
+                i.personas_discapacidad,
+            ]
+        })
+        .map(|i| i.id_inmueble.clone())
+        .collect();
+    [
+        regla(
+            "hogares_huerfanos",
+            "Hogares cuyo id_inmueble no existe en inmuebles.csv.",
+            "Se reportan; no entran al cálculo.",
+            huerfanos,
+        ),
+        regla(
+            "descuadre_inmueble_hogares",
+            "Conteos del inmueble (hogares, personas, menores, mayores, discapacidad) distintos de la suma de sus hogares.",
+            "Se reportan; el cálculo usa los conteos agregados desde hogares.",
+            descuadres,
+        ),
+    ]
+}

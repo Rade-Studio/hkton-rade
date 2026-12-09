@@ -1,0 +1,676 @@
+{
+  "total": {
+    "inmuebles": 910,
+    "personas": 4560,
+    "menores_5": 865,
+    "adultos_mayores": 431,
+    "discapacidad": 85
+  },
+  "por_nivel": {
+    "alto": {
+      "inmuebles": 244,
+      "personas": 1433,
+      "menores_5": 299,
+      "adultos_mayores": 138,
+      "discapacidad": 25
+    },
+    "bajo": {
+      "inmuebles": 266,
+      "personas": 897,
+      "menores_5": 148,
+      "adultos_mayores": 65,
+      "discapacidad": 15
+    },
+    "critico": {
+      "inmuebles": 88,
+      "personas": 711,
+      "menores_5": 138,
+      "adultos_mayores": 85,
+      "discapacidad": 17
+    },
+    "medio": {
+      "inmuebles": 312,
+      "personas": 1519,
+      "menores_5": 280,
+      "adultos_mayores": 143,
+      "discapacidad": 28
+    }
+  },
+  "por_zona": [
+    {
+      "id_zona": "ZD-01",
+      "nombre_zona": "Ladera Alto Bonito",
+      "tipo_amenaza": "deslizamiento",
+      "localidad": "Localidad Occidente",
+      "total": {
+        "inmuebles": 70,
+        "personas": 360,
+        "menores_5": 61,
+        "adultos_mayores": 47,
+        "discapacidad": 7
+      },
+      "por_nivel": {
+        "alto": {
+          "inmuebles": 14,
+          "personas": 80,
+          "menores_5": 8,
+          "adultos_mayores": 12,
+          "discapacidad": 0
+        },
+        "bajo": {
+          "inmuebles": 16,
+          "personas": 47,
+          "menores_5": 7,
+          "adultos_mayores": 6,
+          "discapacidad": 0
+        },
+        "critico": {
+          "inmuebles": 12,
+          "personas": 104,
+          "menores_5": 22,
+          "adultos_mayores": 12,
+          "discapacidad": 3
+        },
+        "medio": {
+          "inmuebles": 28,
+          "personas": 129,
+          "menores_5": 24,
+          "adultos_mayores": 17,
+          "discapacidad": 4
+        }
+      },
+      "puntaje_medio": 29.4,
+      "puntaje_max": 76.4
+    },
+    {
+      "id_zona": "ZD-02",
+      "nombre_zona": "Ladera Loma Verde",
+      "tipo_amenaza": "deslizamiento",
+      "localidad": "Localidad Suroccidente",
+      "total": {
+        "inmuebles": 75,
+        "personas": 342,
+        "menores_5": 65,
+        "adultos_mayores": 28,
+        "discapacidad": 6
+      },
+      "por_nivel": {
+        "alto": {
+          "inmuebles": 12,
+          "personas": 66,
+          "menores_5": 10,
+          "adultos_mayores": 7,
+          "discapacidad": 1
+        },
+        "bajo": {
+          "inmuebles": 27,
+          "personas": 85,
+          "menores_5": 15,
+          "adultos_mayores": 5,
+          "discapacidad": 1
+        },
+        "critico": {
+          "inmuebles": 4,
+          "personas": 23,
+          "menores_5": 3,
+          "adultos_mayores": 3,
+          "discapacidad": 0
+        },
+        "medio": {
+          "inmuebles": 32,
+          "personas": 168,
+          "menores_5": 37,
+          "adultos_mayores": 13,
+          "discapacidad": 4
+        }
+      },
+      "puntaje_medio": 22.6,
+      "puntaje_max": 60.2
+    },
+    {
+      "id_zona": "ZD-03",
+      "nombre_zona": "Ladera Los Pinos - La Colina",
+      "tipo_amenaza": "deslizamiento",
+      "localidad": "Localidad Suroccidente",
+      "total": {
+        "inmuebles": 80,
+        "personas": 369,
+        "menores_5": 60,
+        "adultos_mayores": 36,
+        "discapacidad": 10
+      },
+      "por_nivel": {
+        "alto": {
+          "inmuebles": 18,
+          "personas": 119,
+          "menores_5": 24,
+          "adultos_mayores": 9,
+          "discapacidad": 3
+        },
+        "bajo": {
+          "inmuebles": 25,
+          "personas": 76,
+          "menores_5": 5,
+          "adultos_mayores": 4,
+          "discapacidad": 1
+        },
+        "critico": {
+          "inmuebles": 6,
+          "personas": 35,
+          "menores_5": 9,
+          "adultos_mayores": 6,
+          "discapacidad": 1
+        },
+        "medio": {
+          "inmuebles": 31,
+          "personas": 139,
+          "menores_5": 22,
+          "adultos_mayores": 17,
+          "discapacidad": 5
+        }
+      },
+      "puntaje_medio": 24.9,
+      "puntaje_max": 63.5
+    },
+    {
+      "id_zona": "ZD-04",
+      "nombre_zona": "Ladera Nueva Vida - El Mirador",
+      "tipo_amenaza": "deslizamiento",
+      "localidad": "Localidad Suroccidente",
+      "total": {
+        "inmuebles": 70,
+        "personas": 370,
+        "menores_5": 80,
+        "adultos_mayores": 24,
+        "discapacidad": 7
+      },
+      "por_nivel": {
+        "alto": {
+          "inmuebles": 19,
+          "personas": 124,
+          "menores_5": 35,
+          "adultos_mayores": 10,
+          "discapacidad": 3
+        },
+        "bajo": {
+          "inmuebles": 19,
+          "personas": 66,
+          "menores_5": 9,
+          "adultos_mayores": 4,
+          "discapacidad": 1
+        },
+        "critico": {
+          "inmuebles": 4,
+          "personas": 31,
+          "menores_5": 5,
+          "adultos_mayores": 4,
+          "discapacidad": 0
+        },
+        "medio": {
+          "inmuebles": 28,
+          "personas": 149,
+          "menores_5": 31,
+          "adultos_mayores": 6,
+          "discapacidad": 3
+        }
+      },
+      "puntaje_medio": 25.2,
+      "puntaje_max": 67.5
+    },
+    {
+      "id_zona": "ZD-05",
+      "nombre_zona": "Ladera Las Palmas",
+      "tipo_amenaza": "deslizamiento",
+      "localidad": "Localidad Suroccidente",
+      "total": {
+        "inmuebles": 45,
+        "personas": 191,
+        "menores_5": 34,
+        "adultos_mayores": 16,
+        "discapacidad": 5
+      },
+      "por_nivel": {
+        "alto": {
+          "inmuebles": 9,
+          "personas": 37,
+          "menores_5": 10,
+          "adultos_mayores": 4,
+          "discapacidad": 2
+        },
+        "bajo": {
+          "inmuebles": 19,
+          "personas": 73,
+          "menores_5": 14,
+          "adultos_mayores": 7,
+          "discapacidad": 2
+        },
+        "critico": {
+          "inmuebles": 1,
+          "personas": 10,
+          "menores_5": 0,
+          "adultos_mayores": 2,
+          "discapacidad": 0
+        },
+        "medio": {
+          "inmuebles": 16,
+          "personas": 71,
+          "menores_5": 10,
+          "adultos_mayores": 3,
+          "discapacidad": 1
+        }
+      },
+      "puntaje_medio": 22.4,
+      "puntaje_max": 65.2
+    },
+    {
+      "id_zona": "ZF-01",
+      "nombre_zona": "Cobertura vegetal Villa Linda",
+      "tipo_amenaza": "incendio_forestal",
+      "localidad": "Localidad Suroccidente",
+      "total": {
+        "inmuebles": 50,
+        "personas": 231,
+        "menores_5": 33,
+        "adultos_mayores": 20,
+        "discapacidad": 1
+      },
+      "por_nivel": {
+        "alto": {
+          "inmuebles": 7,
+          "personas": 44,
+          "menores_5": 8,
+          "adultos_mayores": 6,
+          "discapacidad": 1
+        },
+        "bajo": {
+          "inmuebles": 23,
+          "personas": 83,
+          "menores_5": 6,
+          "adultos_mayores": 5,
+          "discapacidad": 0
+        },
+        "critico": {
+          "inmuebles": 3,
+          "personas": 23,
+          "menores_5": 6,
+          "adultos_mayores": 2,
+          "discapacidad": 0
+        },
+        "medio": {
+          "inmuebles": 17,
+          "personas": 81,
+          "menores_5": 13,
+          "adultos_mayores": 7,
+          "discapacidad": 0
+        }
+      },
+      "puntaje_medio": 21.2,
+      "puntaje_max": 54.0
+    },
+    {
+      "id_zona": "ZF-02",
+      "nombre_zona": "Cobertura vegetal Humedal Norte",
+      "tipo_amenaza": "incendio_forestal",
+      "localidad": "Localidad Norte",
+      "total": {
+        "inmuebles": 40,
+        "personas": 199,
+        "menores_5": 44,
+        "adultos_mayores": 13,
+        "discapacidad": 7
+      },
+      "por_nivel": {
+        "alto": {
+          "inmuebles": 8,
+          "personas": 56,
+          "menores_5": 15,
+          "adultos_mayores": 3,
+          "discapacidad": 1
+        },
+        "bajo": {
+          "inmuebles": 15,
+          "personas": 49,
+          "menores_5": 15,
+          "adultos_mayores": 3,
+          "discapacidad": 2
+        },
+        "critico": {
+          "inmuebles": 1,
+          "personas": 5,
+          "menores_5": 1,
+          "adultos_mayores": 1,
+          "discapacidad": 1
+        },
+        "medio": {
+          "inmuebles": 16,
+          "personas": 89,
+          "menores_5": 13,
+          "adultos_mayores": 6,
+          "discapacidad": 3
+        }
+      },
+      "puntaje_medio": 22.3,
+      "puntaje_max": 49.2
+    },
+    {
+      "id_zona": "ZI-01",
+      "nombre_zona": "Inundación San Isidro - La Esperanza",
+      "tipo_amenaza": "inundacion",
+      "localidad": "Localidad Suroriente",
+      "total": {
+        "inmuebles": 95,
+        "personas": 497,
+        "menores_5": 113,
+        "adultos_mayores": 55,
+        "discapacidad": 6
+      },
+      "por_nivel": {
+        "alto": {
+          "inmuebles": 30,
+          "personas": 177,
+          "menores_5": 47,
+          "adultos_mayores": 19,
+          "discapacidad": 2
+        },
+        "bajo": {
+          "inmuebles": 24,
+          "personas": 69,
+          "menores_5": 13,
+          "adultos_mayores": 6,
+          "discapacidad": 0
+        },
+        "critico": {
+          "inmuebles": 13,
+          "personas": 117,
+          "menores_5": 25,
+          "adultos_mayores": 10,
+          "discapacidad": 2
+        },
+        "medio": {
+          "inmuebles": 28,
+          "personas": 134,
+          "menores_5": 28,
+          "adultos_mayores": 20,
+          "discapacidad": 2
+        }
+      },
+      "puntaje_medio": 28.8,
+      "puntaje_max": 71.8
+    },
+    {
+      "id_zona": "ZI-02",
+      "nombre_zona": "Inundación El Carmen - El Centro",
+      "tipo_amenaza": "inundacion",
+      "localidad": "Localidad Centro",
+      "total": {
+        "inmuebles": 55,
+        "personas": 254,
+        "menores_5": 50,
+        "adultos_mayores": 20,
+        "discapacidad": 5
+      },
+      "por_nivel": {
+        "alto": {
+          "inmuebles": 12,
+          "personas": 71,
+          "menores_5": 17,
+          "adultos_mayores": 3,
+          "discapacidad": 3
+        },
+        "bajo": {
+          "inmuebles": 17,
+          "personas": 61,
+          "menores_5": 12,
+          "adultos_mayores": 7,
+          "discapacidad": 0
+        },
+        "critico": {
+          "inmuebles": 5,
+          "personas": 30,
+          "menores_5": 9,
+          "adultos_mayores": 1,
+          "discapacidad": 2
+        },
+        "medio": {
+          "inmuebles": 21,
+          "personas": 92,
+          "menores_5": 12,
+          "adultos_mayores": 9,
+          "discapacidad": 0
+        }
+      },
+      "puntaje_medio": 25.6,
+      "puntaje_max": 67.7
+    },
+    {
+      "id_zona": "ZI-03",
+      "nombre_zona": "Inundación Santa Inés - San Rafael",
+      "tipo_amenaza": "inundacion",
+      "localidad": "Localidad Centro",
+      "total": {
+        "inmuebles": 50,
+        "personas": 265,
+        "menores_5": 45,
+        "adultos_mayores": 28,
+        "discapacidad": 1
+      },
+      "por_nivel": {
+        "alto": {
+          "inmuebles": 17,
+          "personas": 106,
+          "menores_5": 20,
+          "adultos_mayores": 9,
+          "discapacidad": 0
+        },
+        "bajo": {
+          "inmuebles": 16,
+          "personas": 54,
+          "menores_5": 8,
+          "adultos_mayores": 4,
+          "discapacidad": 1
+        },
+        "critico": {
+          "inmuebles": 5,
+          "personas": 39,
+          "menores_5": 6,
+          "adultos_mayores": 5,
+          "discapacidad": 0
+        },
+        "medio": {
+          "inmuebles": 12,
+          "personas": 66,
+          "menores_5": 11,
+          "adultos_mayores": 10,
+          "discapacidad": 0
+        }
+      },
+      "puntaje_medio": 25.7,
+      "puntaje_max": 53.4
+    },
+    {
+      "id_zona": "ZI-04",
+      "nombre_zona": "Inundación Los Almendros - Brisas del Sur",
+      "tipo_amenaza": "inundacion",
+      "localidad": "Localidad Suroccidente",
+      "total": {
+        "inmuebles": 90,
+        "personas": 462,
+        "menores_5": 95,
+        "adultos_mayores": 39,
+        "discapacidad": 17
+      },
+      "por_nivel": {
+        "alto": {
+          "inmuebles": 26,
+          "personas": 136,
+          "menores_5": 29,
+          "adultos_mayores": 12,
+          "discapacidad": 5
+        },
+        "bajo": {
+          "inmuebles": 24,
+          "personas": 96,
+          "menores_5": 23,
+          "adultos_mayores": 5,
+          "discapacidad": 5
+        },
+        "critico": {
+          "inmuebles": 9,
+          "personas": 79,
+          "menores_5": 10,
+          "adultos_mayores": 11,
+          "discapacidad": 4
+        },
+        "medio": {
+          "inmuebles": 31,
+          "personas": 151,
+          "menores_5": 33,
+          "adultos_mayores": 11,
+          "discapacidad": 3
+        }
+      },
+      "puntaje_medio": 26.9,
+      "puntaje_max": 59.0
+    },
+    {
+      "id_zona": "ZI-05",
+      "nombre_zona": "Inundación Villa Paraíso - El Porvenir",
+      "tipo_amenaza": "inundacion",
+      "localidad": "Localidad Suroccidente",
+      "total": {
+        "inmuebles": 85,
+        "personas": 493,
+        "menores_5": 86,
+        "adultos_mayores": 48,
+        "discapacidad": 4
+      },
+      "por_nivel": {
+        "alto": {
+          "inmuebles": 32,
+          "personas": 201,
+          "menores_5": 32,
+          "adultos_mayores": 18,
+          "discapacidad": 1
+        },
+        "bajo": {
+          "inmuebles": 18,
+          "personas": 73,
+          "menores_5": 7,
+          "adultos_mayores": 4,
+          "discapacidad": 0
+        },
+        "critico": {
+          "inmuebles": 13,
+          "personas": 106,
+          "menores_5": 24,
+          "adultos_mayores": 12,
+          "discapacidad": 2
+        },
+        "medio": {
+          "inmuebles": 22,
+          "personas": 113,
+          "menores_5": 23,
+          "adultos_mayores": 14,
+          "discapacidad": 1
+        }
+      },
+      "puntaje_medio": 31.1,
+      "puntaje_max": 83.7
+    },
+    {
+      "id_zona": "ZI-06",
+      "nombre_zona": "Inundación Puerto Nuevo",
+      "tipo_amenaza": "inundacion",
+      "localidad": "Localidad Norte",
+      "total": {
+        "inmuebles": 45,
+        "personas": 243,
+        "menores_5": 46,
+        "adultos_mayores": 24,
+        "discapacidad": 2
+      },
+      "por_nivel": {
+        "alto": {
+          "inmuebles": 20,
+          "personas": 122,
+          "menores_5": 27,
+          "adultos_mayores": 11,
+          "discapacidad": 0
+        },
+        "bajo": {
+          "inmuebles": 12,
+          "personas": 35,
+          "menores_5": 7,
+          "adultos_mayores": 5,
+          "discapacidad": 1
+        },
+        "critico": {
+          "inmuebles": 3,
+          "personas": 29,
+          "menores_5": 4,
+          "adultos_mayores": 2,
+          "discapacidad": 1
+        },
+        "medio": {
+          "inmuebles": 10,
+          "personas": 57,
+          "menores_5": 8,
+          "adultos_mayores": 6,
+          "discapacidad": 0
+        }
+      },
+      "puntaje_medio": 28.3,
+      "puntaje_max": 54.5
+    },
+    {
+      "id_zona": "ZI-07",
+      "nombre_zona": "Inundación ribereña Las Garzas",
+      "tipo_amenaza": "inundacion",
+      "localidad": "Localidad Norte",
+      "total": {
+        "inmuebles": 60,
+        "personas": 284,
+        "menores_5": 53,
+        "adultos_mayores": 33,
+        "discapacidad": 7
+      },
+      "por_nivel": {
+        "alto": {
+          "inmuebles": 20,
+          "personas": 94,
+          "menores_5": 17,
+          "adultos_mayores": 15,
+          "discapacidad": 3
+        },
+        "bajo": {
+          "inmuebles": 11,
+          "personas": 30,
+          "menores_5": 7,
+          "adultos_mayores": 0,
+          "discapacidad": 1
+        },
+        "critico": {
+          "inmuebles": 9,
+          "personas": 80,
+          "menores_5": 14,
+          "adultos_mayores": 14,
+          "discapacidad": 1
+        },
+        "medio": {
+          "inmuebles": 20,
+          "personas": 80,
+          "menores_5": 15,
+          "adultos_mayores": 4,
+          "discapacidad": 2
+        }
+      },
+      "puntaje_medio": 30.2,
+      "puntaje_max": 66.4
+    }
+  ],
+  "umbrales": {
+    "alto": 30.0,
+    "critico": 45.0,
+    "medio": 18.0
+  }
+}

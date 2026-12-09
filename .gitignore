@@ -35,3 +35,6 @@ storage/framework/*
 .idea/
 .vscode/
 *.swp
+
+# Caché local de herramientas de agentes
+.atl/

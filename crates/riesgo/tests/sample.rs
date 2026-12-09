@@ -1,0 +1,116 @@
+use riesgo::{Pesos, calcular, salidas};
+use std::path::PathBuf;
+
+fn dir_datos() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/sample_datos_reto_prevencion")
+}
+
+#[test]
+fn limpieza_detecta_todos_los_errores_del_sample() {
+    let (_, calidad, _) = calcular(&dir_datos(), &Pesos::default()).unwrap();
+    let conteo = |r: &str| calidad.regla(r).unwrap().conteo;
+    assert_eq!(calidad.filas_leidas, 915);
+    assert_eq!(conteo("filas_duplicadas"), 5);
+    assert_eq!(conteo("coordenadas_invertidas"), 3);
+    assert_eq!(conteo("barrios_inconsistentes"), 6);
+    assert_eq!(conteo("material_vacio"), 15);
+    assert_eq!(conteo("estado_estructural_vacio"), 22);
+    assert_eq!(conteo("construccion_nueva"), 41);
+    assert_eq!(conteo("construccion_nueva_sin_visita"), 30);
+    assert_eq!(conteo("amenaza_inconsistente_con_poligono"), 7);
+    assert_eq!(conteo("sin_poblacion"), 23);
+    assert_eq!(conteo("hogares_huerfanos"), 0);
+    assert_eq!(conteo("descuadre_inmueble_hogares"), 0);
+
+    let mut invertidas = calidad.regla("coordenadas_invertidas").unwrap().ids.clone();
+    invertidas.sort();
+    assert_eq!(invertidas, ["INM-00067", "INM-00142", "INM-00259"]);
+}
+
+#[test]
+fn totales_tras_limpiar_coinciden_con_el_enunciado() {
+    let (datos, calidad, _) = calcular(&dir_datos(), &Pesos::default()).unwrap();
+    let t = &calidad.totales;
+    assert_eq!((t.inmuebles, t.hogares, t.personas), (910, 1220, 4560));
+    assert_eq!(
+        (t.menores_5, t.adultos_mayores, t.personas_discapacidad),
+        (865, 431, 85)
+    );
+    assert!(
+        datos
+            .inmuebles
+            .iter()
+            .all(|i| i.material_predominante.is_some() && i.estado_estructural.is_some())
+    );
+    assert!(
+        datos
+            .inmuebles
+            .iter()
+            .all(|i| i.barrio.chars().any(char::is_lowercase))
+    );
+}
+
+#[test]
+fn puntajes_niveles_y_prioridad_son_validos() {
+    let pesos = Pesos::default();
+    let (_, _, resultados) = calcular(&dir_datos(), &pesos).unwrap();
+    assert_eq!(resultados.len(), 910);
+    for (pos, r) in resultados.iter().enumerate() {
+        assert!(
+            (0.0..=100.0).contains(&r.puntaje),
+            "{} fuera de rango",
+            r.id
+        );
+        assert_eq!(r.prioridad, pos + 1);
+        assert_eq!(r.nivel, pesos.nivel(r.puntaje));
+        assert!(
+            r.aportes.windows(2).all(|w| w[0].puntos >= w[1].puntos),
+            "{} aportes sin ordenar",
+            r.id
+        );
+        assert!(
+            r.aportes
+                .iter()
+                .all(|a| a.puntos > 0.0 && a.puntos <= r.puntaje + 0.1)
+        );
+    }
+    assert!(resultados.windows(2).all(|w| w[0].puntaje >= w[1].puntaje));
+    for nivel in salidas::NIVELES {
+        assert!(
+            resultados.iter().any(|r| r.nivel == nivel),
+            "ningún inmueble en nivel {nivel}"
+        );
+    }
+}
+
+#[test]
+fn reubicar_lleva_el_puntaje_a_cero() {
+    let pesos = Pesos::default();
+    let (_, _, resultados) = calcular(&dir_datos(), &pesos).unwrap();
+    let mut v = resultados[0].variables.clone();
+    assert!(pesos.puntaje(&v) > 0.0);
+    v.expuesto = false;
+    assert_eq!(pesos.puntaje(&v), 0.0);
+}
+
+#[test]
+fn la_capa_publica_no_expone_inmuebles_ni_hogares() {
+    let pesos = Pesos::default();
+    let (datos, _, resultados) = calcular(&dir_datos(), &pesos).unwrap();
+    let ind = salidas::indicadores(&datos, &resultados, &pesos);
+    let texto = serde_json::to_string(&salidas::zonas_publicas(&datos, &ind)).unwrap();
+    assert!(!texto.contains("INM-"));
+    assert!(!texto.contains("HOG-"));
+    assert!(!texto.contains("***"));
+    assert!(texto.contains("inmuebles_critico"));
+}
+
+#[test]
+fn las_salidas_no_contienen_datos_personales_de_hogares() {
+    let pesos = Pesos::default();
+    let (_, _, resultados) = calcular(&dir_datos(), &pesos).unwrap();
+    let texto = serde_json::to_string(&resultados).unwrap();
+    for prohibido in ["telefono", "***", "canal_contacto", "jefe_hogar", "HOG-"] {
+        assert!(!texto.contains(prohibido), "aparece {prohibido}");
+    }
+}
