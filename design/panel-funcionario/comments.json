@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "comments": [
+    {
+      "id": "6w4ytjrr",
+      "file": "02-zonas-primero.html",
+      "selector": "body > main > section:nth-of-type(1)",
+      "excerpt": "¿Qué zonas atiendo primero? 14 zonas ordenadas por inmuebles en riesgo crítico; en empate, por personas en riesgo crítico. Las medidas y la meta de reducción se agregan cuando se aprueben las reglas del plan. Inmuebles críticos 88 de 910 · 711 personas Inmuebles altos 244 1.433 personas Población vu",
+      "comment": "Este en vista mobile tiene overflow, ajustalo y tambien el de tablet",
+      "createdAt": "2026-12-09T16:23:52.472Z",
+      "status": "open",
+      "sentAt": "2026-12-09T16:23:52.483Z",
+      "resolvedAt": null,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "id": "8djq0o29",
+      "file": "03-sala-de-monitoreo.html",
+      "selector": "body > main > section:nth-of-type(2)",
+      "excerpt": "Notificaciones ZI-06 Inundación Puerto Nuevo 47 mm/h en EST-04 (umbral 25) · 20 de sept · 13:00 CorreoSMS Alerta general de zona + 52 de 59 hogares con consentimiento · 3 inmuebles críticos ZI-07 Inundación ribereña Las Garzas 47 mm/h en EST-04 (umbral 40) · 20 de sept · 13:00 CorreoSMS Alerta gener",
+      "comment": "Solucionale el overflow que tiene en vista mobile y revisa que tambien no pase en tablet",
+      "createdAt": "2026-12-09T16:24:32.566Z",
+      "status": "open",
+      "sentAt": "2026-12-09T16:24:32.578Z",
+      "resolvedAt": null,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    }
+  ]
+}

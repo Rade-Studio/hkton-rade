@@ -3,8 +3,10 @@
 Uso (desde la raíz del repo, después de correr el motor):
     python3 scripts/design/generar_artboards.py
 
-Lee salidas/ y docs/sample_datos_reto_prevencion/, y escribe design/system.html y
-design/panel-funcionario/*.html + design.json. Todo autocontenido: sin CDN ni fuentes externas.
+Cada artboard es la app completa en una dirección visual, con todas sus pestañas:
+Mapa, Plan por zona, Alertas, Calidad de datos y Consulta pública (más la ficha para la familia).
+El plan se SIMULA aquí con las reglas propuestas en docs/diseno.md (sección 2.1); cuando se
+aprueben, el motor (crates/riesgo) las implementa de verdad.
 """
 
 import csv
@@ -20,36 +22,34 @@ DESTINO = RAIZ / "design" / "panel-funcionario"
 
 NIVELES = ["critico", "alto", "medio", "bajo"]
 NOMBRE_NIVEL = {"critico": "Crítico", "alto": "Alto", "medio": "Medio", "bajo": "Bajo"}
-TIPOS = ["inundacion", "deslizamiento", "incendio_forestal"]
 NOMBRE_TIPO = {"inundacion": "Inundación", "deslizamiento": "Deslizamiento", "incendio_forestal": "Incendio forestal"}
 
-# ---------------------------------------------------------------- datos
+
+def leer_csv(nombre):
+    with open(DATOS / nombre, encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
 
 inmuebles = json.loads((SALIDAS / "inmuebles.json").read_text(encoding="utf-8"))
 indicadores = json.loads((SALIDAS / "indicadores.json").read_text(encoding="utf-8"))
 zonas_geo = json.loads((SALIDAS / "zonas.geojson").read_text(encoding="utf-8"))
 calidad = json.loads((SALIDAS / "calidad.json").read_text(encoding="utf-8"))
+P = json.loads((SALIDAS / "pesos.json").read_text(encoding="utf-8"))
+hogares, estaciones, lluvia, eventos, costos_csv = (
+    leer_csv("hogares.csv"), leer_csv("estaciones_lluvia.csv"), leer_csv("lluvia_horaria_sep2026.csv"),
+    leer_csv("eventos_historicos.csv"), leer_csv("costos_referencia.csv"))
+RAW = {}
+for r in leer_csv("inmuebles.csv"):
+    RAW.setdefault(r["id_inmueble"], r)
+COSTO = {r["intervencion"]: float(r["costo_referencia_cop"]) / 1e6 for r in costos_csv}  # millones COP
+C_REUB = COSTO["Reubicación de vivienda (VIP/VIS)"]
+C_MEJ = COSTO["Mejoramiento estructural de vivienda"]
+C_VISITA = COSTO["Visita técnica de evaluación"]
+C_CANAL = COSTO["Obra de control de inundaciones (canalización de cauce)"]
+C_MURO = COSTO["Muro de contención en ladera"] + COSTO["Drenaje y manejo de aguas en ladera"]
+C_FRANJA = COSTO["Franja cortafuego y limpieza de vegetación"]
 
-with open(DATOS / "hogares.csv", encoding="utf-8") as f:
-    hogares = list(csv.DictReader(f))
-with open(DATOS / "estaciones_lluvia.csv", encoding="utf-8") as f:
-    estaciones = list(csv.DictReader(f))
-with open(DATOS / "lluvia_horaria_sep2026.csv", encoding="utf-8") as f:
-    lluvia = list(csv.DictReader(f))
-with open(DATOS / "eventos_historicos.csv", encoding="utf-8") as f:
-    eventos = list(csv.DictReader(f))
-
-zona_de_inmueble = {i["id"]: i["id_zona"] for i in inmuebles}
-hogares_zona = defaultdict(lambda: [0, 0])  # [hogares, aceptan]
-for h in hogares:
-    z = zona_de_inmueble.get(h["id_inmueble"])
-    if z:
-        hogares_zona[z][0] += 1
-        hogares_zona[z][1] += h["acepta_notificaciones"] == "True"
-
-eventos_zona = defaultdict(int)
-for e in eventos:
-    eventos_zona[e["id_zona"]] += 1
+# ------------------------------------------------------------------ zonas y geometría
 
 zonas = {}
 for f in zonas_geo["features"]:
@@ -59,524 +59,787 @@ for f in zonas_geo["features"]:
                                          "umbral": p.get("umbral_lluvia_mm_h"), "alta": None, "media": None, "cauce": None})
     if p["elemento"] == "zona":
         z[p["nivel_amenaza"]] = f["geometry"]["coordinates"][0]
-        for k in ["inmuebles", "personas", "puntaje_medio"] + [f"inmuebles_{n}" for n in NIVELES] + [f"personas_{n}" for n in NIVELES]:
-            z[k] = p.get(k)
     else:
         z["cauce"] = f["geometry"]["coordinates"]
 
-ind_zona = {z["id_zona"]: z for z in indicadores["por_zona"]}
+LAT0 = 10.98
+M_LAT, M_LON = 110574.0, 111320.0 * math.cos(math.radians(LAT0))
 
-# ---------------------------------------------------------------- proyección
 
-lons = [c[0] for z in zonas.values() for k in ("alta", "media") for c in (z[k] or [])] + [i["lon"] for i in inmuebles]
-lats = [c[1] for z in zonas.values() for k in ("alta", "media") for c in (z[k] or [])] + [i["lat"] for i in inmuebles]
+def metros(c):
+    return c[0] * M_LON, c[1] * M_LAT
+
+
+def largo(linea):
+    pts = [metros(c) for c in linea]
+    return sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
+
+
+def area_ha(anillo):
+    pts = [metros(c) for c in anillo]
+    return abs(sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1]))) / 2 / 10000
+
+
+def lado_mayor(anillo):
+    xs, ys = zip(*(metros(c) for c in anillo))
+    return max(max(xs) - min(xs), max(ys) - min(ys))
+
+
+def obra_zona(z):
+    if z["tipo"] == "inundacion":
+        m = largo(z["cauce"])
+        return {"nombre": "Canalización de cauce", "cant": round(m), "unidad": "m", "costo": m * C_CANAL}
+    if z["tipo"] == "deslizamiento":
+        m = lado_mayor(z["alta"])
+        return {"nombre": "Muro de contención y drenaje", "cant": round(m), "unidad": "m", "costo": m * C_MURO}
+    ha = area_ha(z["media"]) - area_ha(z["alta"])
+    return {"nombre": "Franja cortafuego", "cant": round(ha, 1), "unidad": "ha", "costo": ha * C_FRANJA}
+
+
+# ------------------------------------------------------------------ simulación del plan (reglas propuestas)
+
+NV = {"alta": P["nivel_alta"], "media": P["nivel_media"], "baja": P["nivel_baja"]}
+
+
+def lineal(x, cerca, lejos, minimo):
+    t = min(max((x - cerca) / (lejos - cerca), 0.0), 1.0)
+    return 1.0 - t * (1.0 - minimo)
+
+
+def num(v):
+    return float(v) if v not in ("", None) else None
+
+
+def intensidad(tipo, raw, mas_vegetacion=0.0, muro=None):
+    m = P["intensidad_min"]
+    if tipo == "inundacion":
+        x = num(raw["distancia_cauce_m"])
+        return 0.5 * (1 + m) if x is None else lineal(x, P["cauce_cerca_m"], P["cauce_lejos_m"], m)
+    if tipo == "deslizamiento":
+        x = num(raw["pendiente_terreno_pct"])
+        base = 0.5 * (1 + m) if x is None else lineal(x, P["pendiente_alta_pct"], P["pendiente_baja_pct"], m)
+        tiene = raw["tiene_muro_contencion"] == "True" if muro is None else muro
+        return base * P["factor_muro"] if tiene else base
+    x = num(raw["distancia_vegetacion_m"])
+    return 0.5 * (1 + m) if x is None else lineal(x + mas_vegetacion, P["vegetacion_cerca_m"], P["vegetacion_lejos_m"], m)
+
+
+def nivel(p):
+    if p >= P["umbral_critico"]:
+        return "critico"
+    if p >= P["umbral_alto"]:
+        return "alto"
+    return "medio" if p >= P["umbral_medio"] else "bajo"
+
+
+for i in inmuebles:
+    raw, c = RAW[i["id"]], i["componentes"]
+    a, vf, vs = c["amenaza"], c["vulnerabilidad_fisica"], c["vulnerabilidad_social"]
+    it = intensidad(i["tipo_amenaza"], raw)
+    nv = NV[i["nivel_amenaza"]]
+    hist = (a - P["a_nivel"] * nv - P["a_intensidad"] * it) / P["a_historial"]
+    aportes = {x["variable"]: x["puntos"] for x in i["aportes"]}
+    i["obra"] = None
+    if i["nivel"] == "critico" and i["nivel_amenaza"] == "alta" and it >= 0.85 and vf >= 0.6 and i["personas"] > 0:
+        i["medida"], pp = "reubicar", 0.0
+    elif i["nivel"] in ("critico", "alto"):
+        if a >= P["w_fisica"] * vf + P["w_social"] * vs:
+            i["medida"] = "obra"
+            nv2 = NV["media"] if i["nivel_amenaza"] == "alta" and i["tipo_amenaza"] != "incendio_forestal" else nv
+            if i["tipo_amenaza"] == "inundacion":
+                it2 = it * 0.5
+            elif i["tipo_amenaza"] == "deslizamiento":
+                it2 = intensidad("deslizamiento", raw, muro=True)
+            else:
+                it2 = intensidad("incendio_forestal", raw, mas_vegetacion=100.0)
+            a2 = P["a_nivel"] * nv2 + P["a_intensidad"] * it2 + P["a_historial"] * hist
+            pp = i["puntaje"] * a2 / a
+        else:
+            i["medida"] = "mejoramiento"
+            pp = max(0.0, i["puntaje"] - aportes.get("material_predominante", 0) - aportes.get("estado_estructural", 0))
+    elif "construccion_nueva" in i["calidad"] or (
+            i["tipo_ocupacion"] == "Informal" and not raw["fecha_ultima_visita"] and i["nivel_amenaza"] == "alta"):
+        i["medida"], pp = "vigilar", i["puntaje"]
+    else:
+        i["medida"], pp = "comunicar", i["puntaje"]
+    i["puntaje_con_plan"] = round(pp, 1)
+    i["nivel_con_plan"] = nivel(round(pp, 1))
+
+conteo_medidas = defaultdict(int)
+for i in inmuebles:
+    conteo_medidas[i["medida"]] += 1
+
+MED_ORDEN = ["reubicar", "obra", "mejoramiento", "vigilar", "comunicar"]
+plan = []
+por_zona = defaultdict(list)
+for i in inmuebles:
+    por_zona[i["id_zona"]].append(i)
+for zid, xs in por_zona.items():
+    z = zonas[zid]
+    mez = {m: sum(1 for i in xs if i["medida"] == m) for m in MED_ORDEN}
+    ca_al = [i for i in xs if i["nivel"] in ("critico", "alto")]
+    personas_med = {m: sum(i["personas"] for i in (ca_al or xs) if i["medida"] == m) for m in MED_ORDEN}
+    principal = max(MED_ORDEN, key=lambda m: (personas_med[m], -MED_ORDEN.index(m)))
+    obra = obra_zona(z) if mez["obra"] else None
+    costo = mez["reubicar"] * C_REUB + mez["mejoramiento"] * C_MEJ + mez["vigilar"] * C_VISITA + (obra["costo"] if obra else 0)
+    vul = lambda i: i["menores_5"] + i["adultos_mayores"] + i["discapacidad"]
+    beneficio = sum((i["puntaje"] - i["puntaje_con_plan"]) * (1 + vul(i)) for i in xs)
+    crit_a = [i for i in xs if i["nivel"] == "critico"]
+    crit_d = [i for i in xs if i["nivel_con_plan"] == "critico"]
+    bajan = [i for i in ca_al if NIVELES.index(i["nivel_con_plan"]) > NIVELES.index(i["nivel"])]
+    partes = []
+    if mez["reubicar"]:
+        partes.append(f"{mez['reubicar']} reubicaciones: viviendas críticas en amenaza alta, sitio no mitigable y vivienda frágil")
+    if obra:
+        partes.append(f"{obra['nombre'].lower()} ({obra['cant']:,} {obra['unidad']}): la amenaza domina en {mez['obra']} inmuebles críticos o altos".replace(",", "."))
+    if mez["mejoramiento"]:
+        partes.append(f"{mez['mejoramiento']} mejoramientos: domina la fragilidad de la vivienda")
+    if mez["vigilar"]:
+        partes.append(f"{mez['vigilar']} visitas de control de ocupación (construcciones 2026 o informales sin visita)")
+    regla = ("; ".join(partes) or "Sin inmuebles críticos ni altos: comunicar a las familias") + "."
+    regla = regla[0].upper() + regla[1:]
+    plan.append({
+        "z": zid, "tipo": z["tipo"], "med": principal, "mez": mez, "obra": obra, "costo": round(costo, 1),
+        "ncrub": len(ca_al), "creub": round(len(ca_al) * C_REUB, 1),
+        "ca": len(crit_a), "cd": len(crit_d),
+        "pa": sum(i["personas"] for i in crit_a), "pd": sum(i["personas"] for i in crit_d),
+        "va": sum(vul(i) for i in crit_a), "vd": sum(vul(i) for i in crit_d),
+        "pprot": sum(i["personas"] for i in bajan), "beneficio": beneficio,
+        "ratio": beneficio / costo if costo else 0.0, "regla": regla,
+    })
+plan.sort(key=lambda r: (-r["ratio"], -r["ca"]))
+for k, r in enumerate(plan, 1):
+    r["orden"] = k
+
+
+def totales(campo_nivel):
+    cr = [i for i in inmuebles if i[campo_nivel] == "critico"]
+    al = [i for i in inmuebles if i[campo_nivel] == "alto"]
+    return {"crit": len(cr), "pcrit": sum(i["personas"] for i in cr), "m5": sum(i["menores_5"] for i in cr),
+            "ma": sum(i["adultos_mayores"] for i in cr), "di": sum(i["discapacidad"] for i in cr),
+            "alto": len(al), "palto": sum(i["personas"] for i in al)}
+
+
+meta = {"antes": totales("nivel"), "despues": totales("nivel_con_plan"),
+        "costo": round(sum(r["costo"] for r in plan), 1), "medidas": dict(conteo_medidas)}
+
+# ------------------------------------------------------------------ proyección al SVG
+
+lons = [c[0] for z in zonas.values() for k in ("alta", "media") for c in z[k]] + [i["lon"] for i in inmuebles]
+lats = [c[1] for z in zonas.values() for k in ("alta", "media") for c in z[k]] + [i["lat"] for i in inmuebles]
 MIN_LON, MAX_LON, MIN_LAT, MAX_LAT = min(lons), max(lons), min(lats), max(lats)
 K = math.cos(math.radians((MIN_LAT + MAX_LAT) / 2))
-ANCHO = 1000.0
-ESCALA = ANCHO / ((MAX_LON - MIN_LON) * K)
-ALTO = (MAX_LAT - MIN_LAT) * ESCALA
+ESCALA = 1000.0 / ((MAX_LON - MIN_LON) * K)
 MARGEN = 30
+VB = f"0 0 {1000 + 2 * MARGEN} {round((MAX_LAT - MIN_LAT) * ESCALA + 2 * MARGEN)}"
 
 
 def xy(lon, lat):
-    return (round((lon - MIN_LON) * K * ESCALA + MARGEN, 1), round((MAX_LAT - lat) * ESCALA + MARGEN, 1))
+    return round((lon - MIN_LON) * K * ESCALA + MARGEN, 1), round((MAX_LAT - lat) * ESCALA + MARGEN, 1)
 
 
-VIEWBOX = f"0 0 {ANCHO + 2 * MARGEN:.0f} {ALTO + 2 * MARGEN:.0f}"
+def pts(coords):
+    return " ".join("%s,%s" % xy(*c) for c in coords)
 
 
-def puntos(coords):
-    return " ".join(f"{x},{y}" for x, y in (xy(*c) for c in coords))
+# ------------------------------------------------------------------ datos para el navegador
 
+zona_de = {i["id"]: i["id_zona"] for i in inmuebles}
+hog_zona = defaultdict(lambda: [0, 0])
+for h in hogares:
+    zid = zona_de.get(h["id_inmueble"])
+    if zid:
+        hog_zona[zid][0] += 1
+        hog_zona[zid][1] += h["acepta_notificaciones"] == "True"
+ev_zona = defaultdict(int)
+for e in eventos:
+    ev_zona[e["id_zona"]] += 1
+est_de_zona = {z.strip(): e["id_estacion"] for e in estaciones for z in e["zonas_cubiertas"].split(",")}
+ind_zona = {z["id_zona"]: z for z in indicadores["por_zona"]}
 
-def svg_zonas(clase_extra=""):
-    partes = []
-    for z in zonas.values():
-        for nivel in ("media", "alta"):
-            if z[nivel]:
-                partes.append(f'<polygon class="zona zona-{nivel} {clase_extra}" data-zona="{z["id"]}" points="{puntos(z[nivel])}"/>')
-        if z["cauce"]:
-            partes.append(f'<polyline class="cauce" points="{puntos(z["cauce"])}"/>')
-    return "\n".join(partes)
+pct_ca = {zid: (ind_zona[zid]["por_nivel"]["critico"]["inmuebles"] + ind_zona[zid]["por_nivel"]["alto"]["inmuebles"]) / ind_zona[zid]["total"]["inmuebles"] for zid in zonas}
+lo, hi = min(pct_ca.values()), max(pct_ca.values())
+Z = {}
+for zid, z in zonas.items():
+    xs_, ys_ = zip(*(xy(*c) for c in z["media"]))
+    t = (pct_ca[zid] - lo) / (hi - lo) if hi > lo else 0
+    Z[zid] = {"nom": z["nombre"], "tipo": z["tipo"], "loc": z["localidad"], "bar": z["barrios"], "umbral": z["umbral"],
+              "est": est_de_zona.get(zid), "hog": hog_zona[zid][0], "acep": hog_zona[zid][1], "ev": ev_zona[zid],
+              "alta": pts(z["alta"]), "media": pts(z["media"]), "cauce": pts(z["cauce"]) if z["cauce"] else "",
+              "cx": round(sum(xs_) / len(xs_), 1), "cy": round(sum(ys_) / len(ys_), 1),
+              "pca": round(pct_ca[zid] * 100), "coro": f"rgba(153,27,27,{0.12 + 0.5 * t:.2f})",
+              "inm": ind_zona[zid]["total"]["inmuebles"], "crit": ind_zona[zid]["por_nivel"]["critico"]["inmuebles"]}
 
+MARCAS_PUBLICAS = {"coordenadas_invertidas_corregidas", "barrio_normalizado", "dato_imputado", "construccion_nueva",
+                   "construccion_nueva_sin_visita", "amenaza_inconsistente_con_poligono", "sin_poblacion"}
+INM = []
+for i in inmuebles:
+    x, y = xy(i["lon"], i["lat"])
+    INM.append({"id": i["id"], "x": x, "y": y, "n": i["nivel"], "p": i["puntaje"], "pr": i["prioridad"], "z": i["id_zona"],
+                "t": i["tipo_amenaza"], "b": i["barrio"], "l": i["localidad"], "pe": i["personas"], "m5": i["menores_5"],
+                "ma": i["adultos_mayores"], "di": i["discapacidad"],
+                "ap": [[a["texto"], a["puntos"], a["componente"]] for a in i["aportes"][:6]],
+                "c": [round(i["componentes"][k], 2) for k in ("amenaza", "vulnerabilidad_fisica", "vulnerabilidad_social", "exposicion")],
+                "v": i["requiere_visita"], "q": [m for m in i["calidad"] if m in MARCAS_PUBLICAS],
+                "me": i["medida"], "mo": {"inundacion": "Canalización de cauce", "deslizamiento": "Muro de contención y drenaje",
+                                           "incendio_forestal": "Franja cortafuego"}[i["tipo_amenaza"]] if i["medida"] == "obra" else "",
+                "pp": i["puntaje_con_plan"], "np": i["nivel_con_plan"], "dir": RAW[i["id"]]["direccion_aprox"]})
+orden_dibujo = sorted(range(len(INM)), key=lambda k: -NIVELES.index(INM[k]["n"]))
+orden_prioridad = sorted(range(len(INM)), key=lambda k: INM[k]["pr"])
 
-def centro(zona):
-    xs, ys = zip(*(xy(*c) for c in zona["media"]))
-    return round(sum(xs) / len(xs), 1), round(sum(ys) / len(ys), 1)
+TITULOS = {
+    "filas_duplicadas": "Filas duplicadas", "coordenadas_invertidas": "Latitud y longitud invertidas",
+    "barrios_inconsistentes": "Barrios mal escritos", "material_vacio": "Material sin dato",
+    "estado_estructural_vacio": "Estado estructural sin dato", "construccion_nueva": "Construcciones de 2026",
+    "construccion_nueva_sin_visita": "Construcciones de 2026 sin visita",
+    "amenaza_inconsistente_con_poligono": "Amenaza distinta a su polígono",
+    "sin_poblacion": "Inmuebles sin población", "hogares_huerfanos": "Hogares sin inmueble",
+    "descuadre_inmueble_hogares": "Conteos que no cuadran con hogares"}
+CAL = {"leidas": calidad["filas_leidas"], "tot": calidad["totales"],
+       "reglas": [{**r, "titulo": TITULOS.get(r["regla"], r["regla"]), "nueva": r["regla"] == "amenaza_inconsistente_con_poligono"}
+                  for r in calidad["reglas"]]}
 
+barrios = defaultdict(lambda: {"n": 0, "ca": 0, "crit": 0, "zonas": set()})
+for i in inmuebles:
+    b = barrios[i["barrio"]]
+    b["n"] += 1
+    b["ca"] += i["nivel"] in ("critico", "alto")
+    b["crit"] += i["nivel"] == "critico"
+    b["zonas"].add(i["id_zona"])
+BARRIOS = sorted(({"b": k, "n": v["n"], "pca": round(v["ca"] / v["n"] * 100), "z": sorted(v["zonas"]), "loc": None}
+                  for k, v in barrios.items()), key=lambda r: -r["pca"])
 
-def svg_puntos(r=4.2):
-    orden = sorted(range(len(inmuebles)), key=lambda k: -NIVELES.index(inmuebles[k]["nivel"]))
-    partes = []
-    for k in orden:  # bajos primero, críticos encima
-        i = inmuebles[k]
-        x, y = xy(i["lon"], i["lat"])
-        partes.append(f'<circle class="p n-{i["nivel"]} t-{i["tipo_amenaza"]}" data-i="{k}" cx="{x}" cy="{y}" r="{r}"/>')
-    return "\n".join(partes)
+serie = defaultdict(list)
+horas = []
+for r in lluvia:
+    serie[r["id_estacion"]].append(float(r["lluvia_mm"]))
+    if r["id_estacion"] == "EST-01":
+        horas.append(r["fecha_hora"])
+EST = [{"id": e["id_estacion"], "nom": e["nombre"].replace("Estación ", ""),
+        **dict(zip(("x", "y"), xy(float(e["longitud"]), float(e["latitud"]))))} for e in estaciones]
 
+FICHAS = {
+    "inundacion": {"antes": ["Ten listo un morral con documentos, medicamentos, linterna y agua.",
+                             "Sube enseres y papeles importantes a un lugar alto.",
+                             "No arrojes basuras al cauce ni a los canales."],
+                   "durante": ["Si el agua empieza a subir, sal hacia el punto alto más cercano.",
+                               "No cruces calles ni arroyos con corriente, ni a pie ni en vehículo.",
+                               "Corta la energía si el agua entra a la vivienda."]},
+    "deslizamiento": {"antes": ["Revisa grietas nuevas en muros, pisos y en el terreno.",
+                                "Conduce las aguas lluvias y servidas lejos de la ladera.",
+                                "No hagas cortes ni rellenos en el terreno sin asesoría."],
+                      "durante": ["Si oyes crujidos o ves árboles y postes inclinarse, sal de inmediato.",
+                                  "Aléjate de la ladera hacia una zona plana y firme.",
+                                  "No regreses hasta que un técnico revise la vivienda."]},
+    "incendio_forestal": {"antes": ["Mantén limpia de maleza y basuras una franja alrededor de la vivienda.",
+                                    "No hagas quemas ni dejes fogatas encendidas.",
+                                    "Ten a mano baldes con agua y una manguera."],
+                          "durante": ["Sal en dirección contraria al viento y al humo.",
+                                      "Cubre nariz y boca con un paño húmedo.",
+                                      "Avisa a la línea 123 apenas veas humo cerca."]},
+}
 
-def datos_js():
-    filas = []
-    for i in inmuebles:
-        filas.append([
-            i["id"], i["nivel"], i["puntaje"], i["prioridad"], i["id_zona"], i["tipo_amenaza"], i["barrio"],
-            i["personas"], i["menores_5"], i["adultos_mayores"], i["discapacidad"],
-            [[a["texto"], a["puntos"], a["componente"]] for a in i["aportes"][:5]],
-            [round(i["componentes"][c], 2) for c in ("amenaza", "vulnerabilidad_fisica", "vulnerabilidad_social", "exposicion")],
-            i["requiere_visita"], [c for c in i["calidad"] if c != "requiere_visita"],
-        ])
-    return json.dumps(filas, ensure_ascii=False, separators=(",", ":"))
+DATA = {"vb": VB, "inm": INM, "od": orden_dibujo, "op": orden_prioridad, "zonas": Z, "plan": plan, "meta": meta,
+        "cal": CAL, "barrios": BARRIOS, "est": EST, "ll": {"S": serie, "H": horas}, "fichas": FICHAS,
+        "fil": {"l": sorted({i["localidad"] for i in inmuebles}), "b": sorted({i["barrio"] for i in inmuebles}),
+                "z": sorted(zonas)}, "umbrales": {"critico": P["umbral_critico"], "alto": P["umbral_alto"], "medio": P["umbral_medio"]},
+        "h0": horas.index("2026-09-20 13:00"), "pca": [lo * 100, hi * 100]}
 
+# ------------------------------------------------------------------ CSS y JS compartidos
 
-def fmt(n):
-    return f"{n:,}".replace(",", ".")
-
-
-# ---------------------------------------------------------------- estilos compartidos
-
-CSS_BASE = """
+CSS_BASE = r"""
 :root{
   --color-riesgo-critico:#991B1B;--color-riesgo-alto:#EA580C;--color-riesgo-medio:#F59E0B;--color-riesgo-bajo:#0D9488;
-  --color-amenaza-alta:#DC2626;--color-amenaza-media:#FB923C;--color-cauce:#0284C7;
+  --color-cauce:#0284C7;--color-foco:#2563EB;
   --color-medida-reubicar:#7C3AED;--color-medida-mitigar:#2563EB;--color-medida-vigilar:#64748B;--color-medida-comunicar:#059669;
-  --color-fondo:#F8FAFC;--color-superficie:#FFFFFF;--color-borde:#E2E8F0;--color-texto-suave:#64748B;--color-texto:#0F172A;
-  --color-fondo-oscuro:#020617;--color-superficie-oscura:#0F172A;--color-foco:#2563EB;
-  --espacio-1:4px;--espacio-2:8px;--espacio-3:12px;--espacio-4:16px;--espacio-6:24px;
-  --radio:8px;--radio-pastilla:999px;
-  --sombra-sm:0 1px 2px 0 rgb(0 0 0 / 0.05);--sombra-panel:0 4px 16px -4px rgb(15 23 42 / 0.12);
+  --fondo:#F8FAFC;--superficie:#FFFFFF;--borde:#E2E8F0;--texto:#0F172A;--texto-suave:#64748B;--hover:#F1F5F9;--mapa-fondo:#EEF2F6;
+  --z-alta-f:#DC26262E;--z-alta-b:#DC262699;--z-media-f:#FB923C24;--z-media-b:#FB923C99;
+  --t-critico:#7F1D1D;--t-alto:#9A3412;--t-medio:#92400E;--t-bajo:#115E59;
+  --t-reubicar:#6D28D9;--t-obra:#1D4ED8;--t-mejoramiento:#1D4ED8;--t-vigilar:#475569;--t-comunicar:#047857;
+  --serie-EST-01:#38BDF8;--serie-EST-02:#A78BFA;--serie-EST-03:#34D399;--serie-EST-04:#FBBF24;
+  --radio:8px;--sombra-sm:0 1px 2px 0 rgb(0 0 0 / 0.05);--sombra-panel:0 4px 16px -4px rgb(15 23 42 / 0.12);
   --duracion-rapida:150ms;--duracion-media:250ms;--curva:cubic-bezier(0.2,0,0,1);
   --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
-*{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{font-family:var(--font-sans);color:var(--color-texto);background:var(--color-fondo);font-size:14px;line-height:1.45}
-.num{font-variant-numeric:tabular-nums}
-button,select{font:inherit;color:inherit}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:var(--font-sans);color:var(--texto);background:var(--fondo);font-size:14px;line-height:1.45}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:16px;margin:0 0 6px}p{margin:0}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:2px solid var(--color-foco);outline-offset:2px}
-.suave{color:var(--color-texto-suave)}
-.tarjeta{background:var(--color-superficie);border:1px solid var(--color-borde);border-radius:var(--radio);box-shadow:var(--sombra-sm)}
-.pastilla{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:var(--radio-pastilla);font-size:12px;font-weight:600;white-space:nowrap}
-.pastilla::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
-.niv-critico{background:#991B1B1F;color:#7F1D1D}.niv-critico::before{background:var(--color-riesgo-critico)}
-.niv-alto{background:#EA580C1F;color:#9A3412}.niv-alto::before{background:var(--color-riesgo-alto)}
-.niv-medio{background:#F59E0B26;color:#92400E}.niv-medio::before{background:var(--color-riesgo-medio)}
-.niv-bajo{background:#0D94881F;color:#115E59}.niv-bajo::before{background:var(--color-riesgo-bajo)}
-svg .zona{stroke-width:1}
-svg .zona-alta{fill:#DC26262E;stroke:#DC262699}
-svg .zona-media{fill:#FB923C24;stroke:#FB923C99}
-svg .cauce{fill:none;stroke:var(--color-cauce);stroke-width:2.5;stroke-linecap:round}
-svg .p{stroke:#fff;stroke-width:1;cursor:pointer;transition:opacity var(--duracion-rapida) var(--curva)}
-svg .n-critico{fill:var(--color-riesgo-critico)}svg .n-alto{fill:var(--color-riesgo-alto)}
-svg .n-medio{fill:var(--color-riesgo-medio)}svg .n-bajo{fill:var(--color-riesgo-bajo)}
-svg .p.oculto{opacity:.08;pointer-events:none}
-svg .p.sel{stroke:#0F172A;stroke-width:2.5}
-.barra{height:8px;border-radius:4px;background:#E2E8F0;overflow:hidden}
-.barra>span{display:block;height:100%;border-radius:4px}
+.num{font-variant-numeric:tabular-nums}.et{color:var(--texto-suave);font-size:13px}.nw{white-space:nowrap}
+.card{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);box-shadow:var(--sombra-sm);padding:14px 16px;min-width:0}
+.h{font-size:13px;font-weight:600;margin:0 0 10px}
+.sub{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--texto-suave);margin:18px 0 8px;font-weight:600}
+.g{font-size:28px;font-weight:700;line-height:1.15}
+.pastilla{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;vertical-align:middle}
+.pastilla::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.niv-critico{background:#991B1B1F;color:var(--t-critico)}.niv-critico::before{background:var(--color-riesgo-critico)}
+.niv-alto{background:#EA580C1F;color:var(--t-alto)}.niv-alto::before{background:var(--color-riesgo-alto)}
+.niv-medio{background:#F59E0B26;color:var(--t-medio)}.niv-medio::before{background:var(--color-riesgo-medio)}
+.niv-bajo{background:#0D94881F;color:var(--t-bajo)}.niv-bajo::before{background:var(--color-riesgo-bajo)}
+.med-reubicar{background:#7C3AED1F;color:var(--t-reubicar)}.med-reubicar::before{background:var(--color-medida-reubicar)}
+.med-obra,.med-mejoramiento{background:#2563EB1F;color:var(--t-obra)}.med-obra::before,.med-mejoramiento::before{background:var(--color-medida-mitigar)}
+.med-vigilar{background:#64748B26;color:var(--t-vigilar)}.med-vigilar::before{background:var(--color-medida-vigilar)}
+.med-comunicar{background:#0596691F;color:var(--t-comunicar)}.med-comunicar::before{background:var(--color-medida-comunicar)}
+.marca-q{background:var(--hover);color:var(--texto-suave)}.marca-q::before{display:none}
+.nueva{background:#2563EB1F;color:var(--t-obra)}
+/* indicadores */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);padding:10px 14px}
+.kpi.ancho{grid-column:1/-1}.vuln{margin-top:4px;font-size:13px}.vuln b{font-size:18px;color:var(--color-riesgo-critico)}
+.metas{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.meta .g{font-size:24px}.flecha{color:var(--texto-suave);font-weight:400}.desp{color:var(--color-medida-comunicar)}
+.costo-total{grid-column:1/-1}
+/* filtros y listas */
+.filtros{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.filtros.fila{grid-template-columns:repeat(4,minmax(0,220px)) auto;align-items:end}
+.filtros label{display:grid;gap:2px;font-size:12px;color:var(--texto-suave)}
+.filtros select{padding:6px 8px;border:1px solid var(--borde);border-radius:6px;background:var(--superficie);color:var(--texto);min-width:0}
+.btn{border:1px solid var(--borde);background:var(--superficie);border-radius:6px;padding:7px 12px;font-weight:600}
+.btn.prim{background:var(--texto);border-color:var(--texto);color:var(--superficie)}
+.limpiar{border:0;background:none;color:var(--color-foco);text-decoration:underline;padding:6px 0;text-align:left}
+.cuenta{padding:0 0 6px}
+.filas{list-style:none;margin:0;padding:0}
+.fila{width:100%;display:grid;grid-template-columns:40px 1fr auto auto;gap:8px;align-items:center;text-align:left;padding:8px 6px;background:none;border:0;border-top:1px solid var(--borde)}
+.fila:hover,.fila[aria-current=true]{background:var(--hover)}
+.tb{width:100%;border-collapse:collapse}
+.tb th{position:sticky;top:0;background:var(--superficie);text-align:left;font-size:12px;font-weight:600;color:var(--texto-suave);padding:8px 10px;border-bottom:1px solid var(--borde);z-index:1}
+.tb td{padding:8px 10px;border-bottom:1px solid var(--borde);vertical-align:middle}
+.tb tbody tr{cursor:pointer}.tb tbody tr:hover,.tb tbody tr[aria-selected=true]{background:var(--hover)}
+.regla{font-size:12.5px;color:var(--texto-suave);min-width:300px;max-width:52ch}
+.tb td b{white-space:nowrap}
+.vacio{color:var(--texto-suave);padding:16px 0}
+/* detalle */
+.punt{font-size:30px;font-weight:700;margin:2px 0}
+.aportes{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.aportes li{display:grid;grid-template-columns:1fr auto;gap:3px 8px}.aportes .barra{grid-column:1/-1}
+.barra{height:8px;border-radius:4px;background:var(--borde);overflow:hidden}.barra>span{display:block;height:100%;border-radius:4px}
+.barra.g{height:12px}
 .c-amenaza{background:#B91C1C}.c-vulnerabilidad_fisica{background:#EA580C}.c-vulnerabilidad_social{background:#7C3AED}.c-exposicion{background:#475569}
-.chip{border:1px solid var(--color-borde);background:var(--color-superficie);border-radius:var(--radio-pastilla);padding:4px 12px;cursor:pointer;font-size:13px}
-.chip[aria-pressed="true"]{background:var(--color-texto);border-color:var(--color-texto);color:#fff}
+.c-plan{background:var(--color-medida-mitigar)}.c-reub{background:var(--color-medida-reubicar)}
+.comps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
+.comps li{display:flex;justify-content:space-between;border-bottom:1px solid var(--borde);padding-bottom:4px}
+.conplan{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.mez{list-style:none;margin:0;padding:0;display:grid;gap:6px}.mez li{display:flex;justify-content:space-between;gap:8px}
+.cmp{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;font-size:13px}
+/* mapa */
+.mapa{position:relative;overflow:hidden;background:var(--mapa-fondo);padding:0}
+.mapa-svg{width:100%;height:100%;display:block}
+.z-alta{fill:var(--z-alta-f);stroke:var(--z-alta-b);stroke-width:1}.z-media{fill:var(--z-media-f);stroke:var(--z-media-b);stroke-width:1}
+.z-alta,.z-media{cursor:pointer}
+.z-coro{stroke:#7F1D1D66;stroke-width:1;cursor:pointer}.z-coro.sel{stroke:var(--texto);stroke-width:3}
+.z-al{fill:var(--z-al-f,#E2E8F0);stroke:var(--z-al-b,#CBD5E1);stroke-width:1;transition:fill var(--duracion-media)}
+.z-al.on{fill:#DC262640;stroke:#F87171;stroke-width:2.5;animation:pulso 1.6s var(--curva) infinite}
+@keyframes pulso{50%{fill:#DC262670}}
+.cauce{fill:none;stroke:var(--color-cauce);stroke-width:2.5;stroke-linecap:round}
+.p{stroke:var(--superficie);stroke-width:1;cursor:pointer}
+.n-critico{fill:var(--color-riesgo-critico)}.n-alto{fill:var(--color-riesgo-alto)}.n-medio{fill:var(--color-riesgo-medio)}.n-bajo{fill:var(--color-riesgo-bajo)}
+.p.oculto{opacity:.07;pointer-events:none}.p.sel{stroke:var(--texto);stroke-width:3}
+.tenue .p{opacity:.35;pointer-events:none}
+.etq{font-size:26px;font-weight:700;fill:var(--texto);text-anchor:middle;paint-order:stroke;stroke:var(--superficie);stroke-width:6px;pointer-events:none}
+.est circle{fill:#0EA5E9;stroke:#E0F2FE;stroke-width:2}.est text{fill:var(--texto);font-size:15px;text-anchor:middle;font-weight:700;paint-order:stroke;stroke:var(--superficie);stroke-width:4px}
+.leyenda{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--superficie);padding:7px 9px;border-radius:var(--radio);box-shadow:var(--sombra-panel);font-size:12px;max-width:calc(100% - 20px)}
+.ley-z::before,.ley-c::before{content:"";display:inline-block;width:14px;height:10px;margin-right:5px;vertical-align:-1px;border-radius:2px}
+.ley-z.alta::before{background:var(--z-alta-f);border:1px solid var(--z-alta-b)}.ley-z.media::before{background:var(--z-media-f);border:1px solid var(--z-media-b)}
+.ley-c::before{height:3px;background:var(--color-cauce);vertical-align:3px}
+.grad{height:8px;border-radius:4px;background:linear-gradient(90deg,rgba(153,27,27,.12),rgba(153,27,27,.62));width:120px}
+/* cortina */
+.cort{position:relative;height:100%;min-height:320px;background:var(--mapa-fondo);border-radius:var(--radio);overflow:hidden}
+.cort .capa{position:absolute;inset:0 0 44px 0}.cort .capa svg{width:100%;height:100%}
+.linea-c{position:absolute;top:0;bottom:44px;width:3px;margin-left:-1.5px;background:var(--texto);pointer-events:none}
+.linea-c::after{content:"⇆";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--texto);color:var(--superficie);border-radius:999px;width:30px;height:30px;display:grid;place-items:center;font-size:14px}
+.lab{position:absolute;top:10px;background:var(--superficie);padding:4px 10px;border-radius:999px;font-weight:600;box-shadow:var(--sombra-panel);font-size:13px}
+.lab.izq{left:10px}.lab.der{right:10px}
+.rc{position:absolute;left:12px;right:12px;bottom:10px;width:calc(100% - 24px)}
+/* alertas */
+.tl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center}
+.play{width:44px;height:44px;border-radius:50%;border:0;background:var(--color-foco);color:#fff;font-size:15px}
+.tl-g{position:relative}.tl-g svg{width:100%;height:76px;display:block}
+.tl-g polyline{fill:none;stroke-width:1.3}.um{stroke:#F87171;stroke-dasharray:4 3;stroke-width:1}.cur{stroke:var(--texto);stroke-width:2}
+.tl-g input{width:100%;margin:0}
+.tl-ley{grid-column:2;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--texto-suave)}
+.tl-ley i{display:inline-block;width:12px;height:3px;margin-right:5px;vertical-align:3px}.um-i{border-top:2px dashed #F87171;height:0!important}
+.hora{font-size:22px;font-weight:700;margin:2px 0 10px}
+.res-g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}
+.feed{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.feed li{border:1px solid var(--borde);border-radius:var(--radio);padding:10px 12px}
+.feed .zt{font-weight:700;color:var(--color-riesgo-critico)}
+.canal{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:#2563EB1F;color:var(--t-obra);margin-right:4px}
+/* calidad */
+.cal-tot{display:flex;gap:24px;align-items:center;margin:14px 0}
+.cal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.cal{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);padding:14px;display:grid;gap:6px;align-content:start}
+.cal h3{margin:0;font-size:15px}.cal.cero .g{color:var(--color-medida-comunicar)}
+.ids{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.chip-id{border:1px solid var(--borde);background:var(--hover);border-radius:6px;padding:1px 7px;font-size:12px}
+/* público */
+.aviso-pub{display:inline-flex;gap:6px;align-items:center;background:#0596691F;color:var(--t-comunicar);border-radius:999px;padding:4px 12px;font-weight:600;font-size:13px}
+/* campo */
+.vis-res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.vis-res>div{background:var(--hover);border-radius:var(--radio);padding:8px 10px}
+.vis-z{display:grid;gap:2px}.vis-z select{padding:6px 8px;border:1px solid var(--borde);border-radius:6px;background:var(--superficie);color:var(--texto)}
+.fila.vis{grid-template-columns:44px 1fr auto}
+.tel{width:390px;margin:0 auto;border:10px solid #0F172A;border-radius:34px;background:#fff;color:#0F172A;overflow:hidden;box-shadow:var(--sombra-panel)}
+.tel-cab{padding:16px 18px;background:#F1F5F9;border-bottom:1px solid #E2E8F0}.tel .et{color:#64748B}
+.tel .niv-critico{color:#7F1D1D}.tel .niv-alto{color:#9A3412}.tel .niv-medio{color:#92400E}.tel .niv-bajo{color:#115E59}.tel .med-comunicar{color:#047857}
+.tel-form{padding:14px 18px;display:grid;gap:12px}.tel-form label{display:grid;gap:4px;font-size:13px;font-weight:600}
+.tel-form select,.tel-form input[type=number],.tel-form textarea{padding:10px;border:1px solid #CBD5E1;border-radius:8px;font-weight:400;background:#fff;color:#0F172A;min-height:44px}
+.tel-form fieldset{border:0;padding:0;margin:0;display:grid;gap:6px}.tel-form legend{font-size:13px;font-weight:600;margin-bottom:4px}
+.tel-form .op{display:inline-flex;gap:6px;font-weight:400;margin-right:16px}.tel-form .chk{display:flex;gap:8px;font-weight:400;align-items:center;min-height:32px}
+.tel-form .btn{min-height:44px;background:#fff;color:#0F172A;border-color:#CBD5E1}.tel-form .btn.prim{background:#0F172A;color:#fff;border-color:#0F172A}
+/* familia */
+.fam{max-width:620px;margin:0 auto;display:grid;gap:12px}.fam .hoja{width:auto;max-height:none;box-shadow:var(--sombra-panel)}
+.fam-b{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:end}.fam-b label{grid-column:1/-1}
+.fam-b input{padding:10px 12px;border:1px solid var(--borde);border-radius:8px;background:var(--superficie);color:var(--texto);font-size:16px;min-height:44px}
+/* ficha */
+#ficha{position:fixed;inset:0;background:rgb(15 23 42 / .55);display:grid;place-items:center;z-index:20;padding:20px}
+#ficha[hidden]{display:none}
+.hoja{background:#fff;color:#0F172A;width:560px;max-height:calc(100vh - 40px);overflow:auto;border-radius:12px;padding:28px 32px;box-shadow:var(--sombra-panel)}
+.hoja-acc{display:flex;justify-content:flex-end;gap:8px;margin:-10px -12px 8px 0}
+.hoja h2{font-size:22px}.hoja h3{font-size:15px;margin:18px 0 6px}.hoja ul{margin:0;padding-left:20px;display:grid;gap:4px}
+.nivel-g{border-radius:10px;padding:14px;text-align:center;font-size:26px;font-weight:800;color:#fff;margin:14px 0}
+.nivel-g.niv-critico{background:#991B1B}.nivel-g.niv-alto{background:#EA580C}.nivel-g.niv-medio{background:#F59E0B;color:#0F172A}.nivel-g.niv-bajo{background:#0D9488}
+.nivel-g::before{display:none}
+.linea123{margin-top:18px;border:2px solid #0F172A;border-radius:10px;padding:12px;text-align:center;font-size:18px;font-weight:800}
+@media print{body>*:not(#ficha){display:none!important}#ficha{position:static;background:none;padding:0}.hoja{box-shadow:none;width:auto;max-height:none}.hoja-acc{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 """
 
-JS_DETALLE = """
+JS_APP = r"""
+const D=__DATA__;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const NOM={critico:'Crítico',alto:'Alto',medio:'Medio',bajo:'Bajo'};
 const TIPO={inundacion:'Inundación',deslizamiento:'Deslizamiento',incendio_forestal:'Incendio forestal'};
+const MED={reubicar:'Reubicar',obra:'Mitigar con obra',mejoramiento:'Mitigar: mejoramiento',vigilar:'Vigilar y controlar ocupación',comunicar:'Comunicar'};
 const COMP=['Amenaza','Vulnerabilidad física','Vulnerabilidad social','Exposición'];
-const MARCA={coordenadas_invertidas_corregidas:'Coordenadas corregidas',barrio_normalizado:'Barrio normalizado',dato_imputado:'Dato imputado',construccion_nueva:'Construcción 2026',construccion_nueva_sin_visita:'Construcción 2026 sin visita',amenaza_inconsistente_con_poligono:'Amenaza distinta al polígono',sin_poblacion:'Sin población'};
-function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function detalle(d){
-  const [id,niv,pun,pri,zona,tipo,barrio,per,m5,may,dis,aps,comp,visita,marcas]=d;
-  const max=Math.max(...aps.map(a=>a[1]),1);
-  return `<header class="det-cab"><div><p class="suave" style="margin:0">${esc(id)} · ${esc(barrio)} · ${esc(zona)}</p>
-  <p style="margin:4px 0 0;font-size:28px;font-weight:700" class="num">${pun.toFixed(1)} <span class="pastilla niv-${niv}">${NOM[niv]}</span></p>
-  <p class="suave" style="margin:4px 0 0">Prioridad <b class="num">#${pri}</b> de 910 · ${TIPO[tipo]}</p></div></header>
-  <h3 class="det-t">¿Qué subió su puntaje?</h3>
-  <ul class="aportes">${aps.map(a=>`<li><span>${esc(a[0])}</span><span class="num">+${a[1].toFixed(1)}</span><div class="barra"><span class="c-${a[2]}" style="width:${(a[1]/max*100).toFixed(0)}%"></span></div></li>`).join('')}</ul>
-  <h3 class="det-t">Componentes del modelo</h3>
-  <ul class="comps">${comp.map((v,k)=>`<li><span>${COMP[k]}</span><span class="num">${v.toFixed(2)}</span></li>`).join('')}</ul>
-  <h3 class="det-t">Personas</h3>
-  <p class="num" style="margin:0">${per} personas · ${m5} menores de 5 · ${may} adultos mayores · ${dis} con discapacidad</p>
-  ${visita||marcas.length?`<h3 class="det-t">Calidad del dato</h3><p style="margin:0">${visita?'<span class="pastilla" style="background:#2563EB1A;color:#1E40AF">Requiere visita técnica</span> ':''}${marcas.map(m=>`<span class="pastilla" style="background:#E2E8F0;color:#334155">${MARCA[m]||m}</span>`).join(' ')}</p>`:''}`;
+const MARCA={coordenadas_invertidas_corregidas:'Coordenadas corregidas',barrio_normalizado:'Barrio normalizado',dato_imputado:'Dato imputado',construccion_nueva:'Construcción 2026',construccion_nueva_sin_visita:'2026 sin visita',amenaza_inconsistente_con_poligono:'Amenaza distinta al polígono',sin_poblacion:'Sin población'};
+const ROLES={planeacion:{nom:'Planeación',tabs:[['mapa','Mapa'],['plan','Plan por zona'],['alertas','Alertas'],['calidad','Calidad de datos']]},
+campo:{nom:'Campo',tabs:[['visitas','Visitas de campo']]},
+ciudadania:{nom:'Ciudadanía',tabs:[['publico','Consulta pública'],['familia','Mi vivienda']]}};
+const ROL_DE={};for(const [r,o] of Object.entries(ROLES))for(const [t] of o.tabs)ROL_DE[t]=r;
+const IDX={};D.inm.forEach((i,k)=>IDX[i.id]=k);
+const PEND=D.op.filter(k=>D.inm[k].v);
+const ST={tab:'mapa',sel:D.op[0],zona:D.plan[0].z,f:{t:'',l:'',b:'',z:''},t:D.h0,cort:50,timer:null,vsel:PEND[0],vz:'',hechas:new Set(),cod:D.inm[D.op[0]].id};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('es-CO');
+const cop=m=>m>=1000?'$'+(m/1000).toLocaleString('es-CO',{maximumFractionDigits:1})+' mil M':'$'+fmt(m)+' M';
+const pN=n=>`<span class="pastilla niv-${n}">${NOM[n]}</span>`;
+const pM=m=>`<span class="pastilla med-${m}">${MED[m]}</span>`;
+const pasa=i=>{const f=ST.f;return(!f.t||i.t===f.t)&&(!f.l||i.l===f.l)&&(!f.b||i.b===f.b)&&(!f.z||i.z===f.z)};
+const fh=h=>{const d=new Date(h.replace(' ','T'));return d.toLocaleDateString('es-CO',{day:'numeric',month:'short'})+' · '+h.slice(11)};
+
+function svgMapa(o){
+  let s=`<svg viewBox="${D.vb}" class="mapa-svg${o.tenue?' tenue':''}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${o.label||'Mapa'}">`;
+  for(const [id,z] of Object.entries(D.zonas)){
+    if(o.zonas==='coro')s+=`<polygon class="z-coro${ST.zona===id&&o.selz?' sel':''}" data-zona="${id}" style="fill:${z.coro}" points="${z.media}"><title>${id} · ${esc(z.nom)}</title></polygon>`;
+    else if(o.zonas==='alerta')s+=`<polygon class="z-al${o.on&&o.on.has(id)?' on':''}" data-zona="${id}" points="${z.media}"/>`;
+    else s+=`<polygon class="z-media" data-zona="${id}" points="${z.media}"/><polygon class="z-alta" data-zona="${id}" points="${z.alta}"/>`;
+    if(z.cauce)s+=`<polyline class="cauce" points="${z.cauce}"/>`;
+  }
+  if(o.puntos){const c=o.campo||'n',r=o.r||4;
+    for(const k of D.od){const i=D.inm[k];if(o.solo&&!o.solo(i,k))continue;s+=`<circle class="p n-${i[c]}${pasa(i)?'':' oculto'}" data-i="${k}" cx="${i.x}" cy="${i.y}" r="${r}"/>`}
+    if(ST.sel!=null&&!o.tenue){const i=D.inm[ST.sel];s+=`<circle class="p sel n-${i[c]}" data-i="${ST.sel}" cx="${i.x}" cy="${i.y}" r="${r*1.7}"/>`}}
+  if(o.etq)for(const [id,z] of Object.entries(D.zonas))s+=`<text class="etq" x="${z.cx}" y="${z.cy}">${id}</text>`;
+  if(o.est)for(const e of D.est)s+=`<g class="est"><circle cx="${e.x}" cy="${e.y}" r="9"/><text x="${e.x}" y="${e.y+28}">${e.id}</text></g>`;
+  return s+'</svg>';
 }
+function leyenda(){const c={critico:0,alto:0,medio:0,bajo:0};D.inm.forEach(i=>{if(pasa(i))c[i.n]++});
+  return `<div class="leyenda">${Object.keys(NOM).map(n=>`<span class="pastilla niv-${n}">${NOM[n]} <span class="num">${c[n]}</span></span>`).join('')}<span class="ley-z alta">Amenaza alta</span><span class="ley-z media">Amenaza media</span><span class="ley-c">Cauce</span></div>`}
+
+function fKpis(el){const a=D.meta.antes;el.innerHTML=`<div class="kpi"><p class="et">Inmuebles críticos</p><p class="g num">${a.crit}</p><p class="et num">de 910 · ${fmt(a.pcrit)} personas</p></div><div class="kpi"><p class="et">Inmuebles altos</p><p class="g num">${a.alto}</p><p class="et num">${fmt(a.palto)} personas</p></div><div class="kpi ancho"><p class="et">Población vulnerable en riesgo crítico</p><p class="vuln num"><b>${a.m5}</b> menores de 5 · <b>${a.ma}</b> adultos mayores · <b>${a.di}</b> con discapacidad</p></div>`}
+function fMetas(el){const a=D.meta.antes,d=D.meta.despues;const c=(t,x,y)=>`<div class="kpi meta"><p class="et">${t}</p><p class="g num">${x} <span class="flecha">→</span> <span class="desp">${y}</span></p><p class="et num">${x?Math.round((x-y)/x*100):0} % menos con el plan</p></div>`;
+  el.innerHTML=c('Inmuebles críticos',a.crit,d.crit)+c('Personas en riesgo crítico',a.pcrit,d.pcrit)+c('Menores de 5 en crítico',a.m5,d.m5)+c('Adultos mayores en crítico',a.ma,d.ma)+c('Discapacidad en crítico',a.di,d.di)}
+const opt=(v,t,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t)}</option>`;
+function fFiltros(el){const f=ST.f,act=f.t||f.l||f.b||f.z;el.innerHTML=`<label>Tipo de amenaza<select data-f="t">${opt('','Todas',f.t)}${Object.keys(TIPO).map(k=>opt(k,TIPO[k],f.t)).join('')}</select></label><label>Localidad<select data-f="l">${opt('','Todas',f.l)}${D.fil.l.map(x=>opt(x,x.replace('Localidad ',''),f.l)).join('')}</select></label><label>Barrio<select data-f="b">${opt('','Todos',f.b)}${D.fil.b.map(x=>opt(x,x,f.b)).join('')}</select></label><label>Zona<select data-f="z">${opt('','Todas',f.z)}${D.fil.z.map(x=>opt(x,x+' · '+D.zonas[x].nom,f.z)).join('')}</select></label>${act?'<button class="limpiar" data-acc="limpiar">Quitar filtros</button>':''}`}
+function fLista(el){const xs=D.op.filter(k=>pasa(D.inm[k])),n=xs.length,top=xs.slice(0,100);
+  if(!n){el.innerHTML='<p class="vacio">Ningún inmueble cumple los filtros. <button class="limpiar" data-acc="limpiar">Quitar filtros</button></p>';return}
+  const cab=`<p class="cuenta et num">${fmt(n)} inmuebles${n>100?' · se muestran los 100 primeros':''}</p>`;
+  if(el.dataset.forma==='tabla')el.innerHTML=cab+`<table class="tb"><thead><tr><th>#</th><th>Inmueble</th><th>Barrio · zona</th><th>Amenaza</th><th>Puntaje</th><th>Nivel</th><th>Personas</th><th>Medida del plan</th></tr></thead><tbody>${top.map(k=>{const i=D.inm[k];return `<tr data-i="${k}" tabindex="0"${ST.sel==k?' aria-selected="true"':''}><td class="num et">${i.pr}</td><td><b>${i.id}</b></td><td class="nw">${esc(i.b)} · ${i.z}</td><td>${TIPO[i.t]}</td><td class="num"><b>${i.p.toFixed(1)}</b></td><td>${pN(i.n)}</td><td class="num">${i.pe}</td><td>${pM(i.me)}</td></tr>`}).join('')}</tbody></table>`;
+  else el.innerHTML=cab+`<ol class="filas">${top.map(k=>{const i=D.inm[k];return `<li><button class="fila" data-i="${k}"${ST.sel==k?' aria-current="true"':''}><span class="num et">#${i.pr}</span><span><b>${i.id}</b><br><span class="et nw">${esc(i.b)} · ${i.z}</span></span><span class="num"><b>${i.p.toFixed(1)}</b></span>${pN(i.n)}</button></li>`}).join('')}</ol>`}
+function fMapa(el){el.innerHTML=svgMapa({puntos:1,r:+(el.dataset.r||4),tenue:'tenue' in el.dataset,label:'Zonas de amenaza, cauces e inmuebles por nivel de riesgo'})+('tenue' in el.dataset||'sinley' in el.dataset?'':leyenda())}
+function fDetalle(el){if(ST.sel==null){el.innerHTML='<p class="vacio">Elige un inmueble en el mapa o en la lista para ver por qué tiene ese puntaje.</p>';return}
+  const i=D.inm[ST.sel],mx=Math.max(...i.ap.map(a=>a[1]),1);
+  el.innerHTML=`<p class="et">${i.id} · ${esc(i.b)} · ${i.z}</p><p class="punt num">${i.p.toFixed(1)} ${pN(i.n)}</p><p class="et">Prioridad <b class="num">#${i.pr}</b> de 910 · ${TIPO[i.t]}</p>
+  <h3 class="sub">¿Qué subió su puntaje?</h3><ul class="aportes">${i.ap.map(a=>`<li><span>${esc(a[0])}</span><span class="num">+${a[1].toFixed(1)}</span><div class="barra"><span class="c-${a[2]}" style="width:${(a[1]/mx*100).toFixed(0)}%"></span></div></li>`).join('')}</ul>
+  <h3 class="sub">Con el plan</h3><p class="conplan">${pM(i.me)}${i.mo?`<span class="et">${i.mo}</span>`:''}</p><p class="num">${i.p.toFixed(1)} ${pN(i.n)} <span class="flecha">→</span> <b>${i.pp.toFixed(1)}</b> ${pN(i.np)}</p>
+  <h3 class="sub">Componentes del modelo</h3><ul class="comps">${i.c.map((v,k)=>`<li><span>${COMP[k]}</span><span class="num">${v.toFixed(2)}</span></li>`).join('')}</ul>
+  <h3 class="sub">Personas</h3><p class="num">${i.pe} personas · ${i.m5} menores de 5 · ${i.ma} adultos mayores · ${i.di} con discapacidad</p>
+  ${i.v||i.q.length?`<h3 class="sub">Calidad del dato</h3><p style="display:flex;flex-wrap:wrap;gap:4px">${i.v?'<span class="pastilla nueva">Requiere visita técnica</span>':''}${i.q.map(m=>`<span class="pastilla marca-q">${MARCA[m]}</span>`).join('')}</p>`:''}
+  <p style="margin-top:16px"><button class="btn prim" data-acc="ficha">Ficha para la familia</button></p>`}
+function fCortina(el){el.innerHTML=`<div class="cort"><div class="capa">${svgMapa({puntos:1,campo:'n',r:3.6,label:'Hoy'})}</div><div class="capa plan" style="clip-path:inset(0 0 0 ${ST.cort}%)">${svgMapa({puntos:1,campo:'np',r:3.6,label:'Con el plan'})}</div><div class="linea-c" style="left:${ST.cort}%"></div><span class="lab izq">Hoy · ${D.meta.antes.crit} críticos</span><span class="lab der">Con el plan · ${D.meta.despues.crit} críticos</span><input type="range" class="rc" min="0" max="100" value="${ST.cort}" aria-label="Comparar hoy y con el plan"></div>`}
+function fTablaPlan(el){const c=el.dataset.forma==='compacta';
+  el.innerHTML=`<table class="tb"><thead><tr><th>Orden</th><th>Zona</th>${c?'':'<th>Amenaza</th>'}<th>Medida principal</th><th>Críticos</th>${c?'':'<th>Personas en crítico</th><th>Costo</th><th>Regla</th>'}</tr></thead><tbody>${D.plan.map(r=>`<tr data-zona="${r.z}" tabindex="0"${ST.zona===r.z?' aria-selected="true"':''}><td class="num"><b>${r.orden}</b></td><td class="nw"><b>${r.z}</b>${c?'':`<br><span class="et">${esc(D.zonas[r.z].nom)}</span>`}</td>${c?'':`<td>${TIPO[r.tipo]}</td>`}<td>${pM(r.med)}</td><td class="num nw">${r.ca} → <b>${r.cd}</b></td>${c?'':`<td class="num nw">${r.pa} → <b>${r.pd}</b></td><td class="num nw">${cop(r.costo)}</td><td class="regla">${esc(r.regla)}</td>`}</tr>`).join('')}</tbody></table>`}
+function fZonaDet(el){const r=D.plan.find(x=>x.z===ST.zona)||D.plan[0],z=D.zonas[r.z],mx=Math.max(r.costo,r.creub,1);
+  const mez=Object.entries(r.mez).filter(([,v])=>v).map(([k,v])=>`<li>${pM(k)}<span class="num">${v} inmuebles</span></li>`).join('');
+  el.innerHTML=`<p class="et">Orden ${r.orden} de ${D.plan.length} · ${TIPO[r.tipo]} · ${esc(z.loc)}</p><h2>${r.z} · ${esc(z.nom)}</h2><p>${esc(r.regla)}</p>
+  <h3 class="sub">Medidas</h3><ul class="mez">${mez}</ul>${r.obra?`<p class="et" style="margin-top:6px">Obra: ${esc(r.obra.nombre)} · ${r.obra.cant.toLocaleString('es-CO')} ${r.obra.unidad} · ${cop(r.obra.costo)}</p>`:''}
+  <h3 class="sub">Meta en la zona</h3><p class="num">Críticos ${r.ca} → <b>${r.cd}</b> · personas en crítico ${r.pa} → <b>${r.pd}</b><br>Menores, mayores y discapacidad en crítico ${r.va} → <b>${r.vd}</b></p>
+  <h3 class="sub">Mitigar vs. reubicar</h3><div class="cmp"><span>Plan propuesto</span><div class="barra g"><span class="c-plan" style="width:${(r.costo/mx*100).toFixed(1)}%"></span></div><span class="num">${cop(r.costo)}</span><span>Reubicar ${r.ncrub} críticos y altos</span><div class="barra g"><span class="c-reub" style="width:${(r.creub/mx*100).toFixed(1)}%"></span></div><span class="num">${cop(r.creub)}</span></div>
+  <p class="et num" style="margin-top:8px">${r.pprot?`${r.pprot} personas bajan de nivel · ${cop(r.costo/r.pprot)} por persona`:'Ninguna persona baja de nivel con estas medidas'}</p>`}
+function activas(t){const r=[];for(const [id,z] of Object.entries(D.zonas)){if(!z.umbral||!z.est)continue;const s=D.ll.S[z.est];let mx=0,k0=-1;
+  for(let k=Math.max(0,t-3);k<=t;k++)if(s[k]>=z.umbral&&s[k]>=mx){mx=s[k];k0=k}if(k0>=0)r.push([id,mx,k0])}return r.sort((a,b)=>b[1]-a[1])}
+function fTimeline(el){let g='';const MX=50,y=v=>(78-v/MX*76).toFixed(1);
+  for(const [e,v] of Object.entries(D.ll.S))g+=`<polyline style="stroke:var(--serie-${e})" points="${v.map((x,i)=>i+','+y(x)).join(' ')}"/>`;
+  el.innerHTML=`<div class="tl"><button class="play" data-acc="play" aria-label="Reproducir">▶</button><div class="tl-g"><svg viewBox="0 0 ${D.ll.H.length} 80" preserveAspectRatio="none" aria-hidden="true">${g}<line class="um" x1="0" x2="${D.ll.H.length}" y1="${y(20)}" y2="${y(20)}"/><line id="cur" class="cur" x1="${ST.t}" x2="${ST.t}" y1="0" y2="80"/></svg><input id="t" type="range" min="0" max="${D.ll.H.length-1}" value="${ST.t}" aria-label="Hora de la repetición"></div><div class="tl-ley">${D.est.map(e=>`<span><i style="background:var(--serie-${e.id})"></i>${e.id} ${esc(e.nom)}</span>`).join('')}<span><i class="um-i"></i>Umbral más bajo: 20 mm/h</span></div></div>`}
+function fAlertas(){const a=activas(ST.t),on=new Set(a.map(x=>x[0]));
+  const hog=a.reduce((s,x)=>s+D.zonas[x[0]].acep,0),crit=a.reduce((s,x)=>s+D.zonas[x[0]].crit,0);
+  const m=$('#alerta-mapa');if(m)m.innerHTML=svgMapa({zonas:'alerta',on,puntos:1,r:2.4,tenue:1,est:1,etq:1,label:'Zonas en alerta por lluvia'});
+  const r=$('#alerta-resumen');if(r)r.innerHTML=`<p class="et">Repetición · septiembre 2026</p><p class="hora num">${fh(D.ll.H[ST.t])}</p><div class="res-g"><div><p class="et">Zonas sobre el umbral</p><p class="g num">${a.length}</p></div><div><p class="et">Hogares con consentimiento</p><p class="g num">${hog}</p></div><div><p class="et">Inmuebles críticos</p><p class="g num">${crit}</p></div></div><p class="et">A un hogar solo se le escribe si aceptó notificaciones (Ley 1581). La alerta general por zona sale para todos.</p>`;
+  const f=$('#feed');if(f)f.innerHTML=a.length?`<ol class="feed">${a.map(([id,mx,k])=>{const z=D.zonas[id];return `<li><p><span class="zt">${id}</span> ${esc(z.nom)}</p><p class="et num">${mx} mm/h en ${z.est} · umbral ${z.umbral} mm/h · ${fh(D.ll.H[k])}</p><p style="margin-top:6px"><span class="canal">Correo</span><span class="canal">SMS</span> Alerta general de zona y mensaje a ${z.acep} de ${z.hog} hogares con consentimiento</p></li>`}).join('')}</ol>`:'<p class="vacio">Ninguna zona supera su umbral en las últimas 3 horas. Mueve la línea de tiempo o pulsa reproducir.</p>';
+  const c=$('#cur');if(c){c.setAttribute('x1',ST.t);c.setAttribute('x2',ST.t)}const ti=$('#t');if(ti&&+ti.value!==ST.t)ti.value=ST.t}
+function fCalidad(el){const c=D.cal,t=c.tot;el.innerHTML=`<div class="cal-tot"><div><p class="et">Filas leídas</p><p class="g num">${c.leidas}</p></div><span class="flecha" style="font-size:24px">→</span><div><p class="et">Inmuebles limpios</p><p class="g num">${t.inmuebles}</p></div><p class="et num">${fmt(t.hogares)} hogares · ${fmt(t.personas)} personas · ${t.menores_5} menores de 5 · ${t.adultos_mayores} adultos mayores · ${t.personas_discapacidad} con discapacidad</p></div>
+  <div class="cal-grid">${c.reglas.map(r=>`<article class="cal${r.conteo?'':' cero'}"><p class="g num">${r.conteo}</p><h3>${esc(r.titulo)} ${r.nueva?'<span class="pastilla nueva">No anunciado</span>':''}</h3><p>${esc(r.descripcion)}</p><p class="et">${esc(r.accion)}</p>${r.ids.length?`<p class="ids">${r.ids.slice(0,8).map(id=>IDX[id]!=null?`<button class="chip-id num" data-ir="${IDX[id]}" title="Ver en el mapa">${id}</button>`:`<span class="chip-id num">${id}</span>`).join('')}${r.ids.length>8?`<span class="et">y ${r.ids.length-8} más</span>`:''}</p>`:''}</article>`).join('')}</div>`}
+function fPubMapa(el){el.innerHTML=svgMapa({zonas:'coro',etq:1,selz:1,label:'Porcentaje de viviendas en riesgo alto o crítico por zona'})+`<div class="leyenda"><span>Viviendas en riesgo alto o crítico</span><span class="num">${Math.round(D.pca[0])} %</span><span class="grad"></span><span class="num">${Math.round(D.pca[1])} %</span></div>`}
+function fPubTabla(el){const z=D.zonas[ST.zona];el.innerHTML=`<p class="aviso-pub">● Solo datos agregados</p><h2 style="margin-top:12px">${ST.zona} · ${esc(z.nom)}</h2><p class="et">${TIPO[z.tipo]} · ${esc(z.loc)} · ${z.inm} viviendas · <b class="num">${z.pca} %</b> en riesgo alto o crítico</p>
+  <h3 class="sub">Qué hacer en esta zona</h3><ul style="margin:0;padding-left:18px;display:grid;gap:4px">${D.fichas[z.tipo].antes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+  <h3 class="sub">Riesgo por barrio</h3><table class="tb"><thead><tr><th>Barrio</th><th>Zonas</th><th>Viviendas</th><th>En riesgo alto o crítico</th></tr></thead><tbody>${D.barrios.map(b=>`<tr data-zona="${b.z[0]}"><td><b>${esc(b.b)}</b></td><td class="nw">${b.z.join(', ')}</td><td class="num">${b.n<5?'—':b.n}</td><td class="num">${b.n<5?'<span class="et">Dato protegido (menos de 5)</span>':b.pca+' %'}</td></tr>`).join('')}</tbody></table>
+  <p class="et" style="margin-top:10px">No se muestran viviendas, hogares ni personas individuales. Grupos de menos de 5 viviendas se ocultan.</p>`}
+function fichaHTML(k,modal){const i=D.inm[k],f=D.fichas[i.t],z=D.zonas[i.z];return `<div class="hoja"${modal?' role="dialog" aria-modal="true" aria-label="Ficha de prevención"':''}><div class="hoja-acc"><button class="btn" data-acc="imprimir">Imprimir</button>${modal?'<button class="btn" data-acc="cerrar">Cerrar</button>':''}</div>
+  <p class="et">Territorio Previene · Gestión del Riesgo</p><h2>Ficha de prevención para tu familia</h2><div class="nivel-g niv-${i.n}">Riesgo ${NOM[i.n].toUpperCase()}</div>
+  <p>Vivienda <b>${i.id}</b> · ${esc(i.b)} · ${esc(z.nom)}. Amenaza principal: <b>${TIPO[i.t].toLowerCase()}</b>.</p><p style="margin-top:6px">Tu vivienda está priorizada para: <b>${MED[i.me]}</b>${i.mo?` (${i.mo.toLowerCase()})`:''}. Un funcionario te visitará para explicarte los pasos.</p>
+  <h3>Qué hacer antes</h3><ul>${f.antes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><h3>Durante la emergencia</h3><ul>${f.durante.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+  <h3>Para recibir alertas</h3><p>Autoriza en la visita que te enviemos avisos por WhatsApp, SMS o correo cuando la lluvia supere el umbral de tu zona${z.umbral?` (${z.umbral} mm en una hora)`:''}.</p><div class="linea123">Línea de emergencias 123</div></div>`}
+function ficha(k){$('#ficha').innerHTML=fichaHTML(k,1);$('#ficha').hidden=false;$('#ficha .btn').focus()}
+
+function motivo(i){if(i.q.includes('construccion_nueva_sin_visita'))return 'Construcción 2026 sin visita';if(i.q.includes('dato_imputado'))return 'Dato imputado: confirmar material o estado';if(i.q.includes('amenaza_inconsistente_con_poligono'))return 'Verificar nivel de amenaza';return 'Nunca visitado'}
+function pendientes(){return PEND.filter(k=>!ST.vz||D.inm[k].z===ST.vz)}
+function fVisLista(el){const xs=pendientes(),crit=xs.filter(k=>['critico','alto'].includes(D.inm[k].n)).length;
+  el.innerHTML=`<div class="vis-res"><div><p class="et">Pendientes</p><p class="g num">${xs.length-[...ST.hechas].filter(k=>xs.includes(k)).length}</p></div><div><p class="et">Críticos o altos</p><p class="g num">${crit}</p></div><div><p class="et">Hechas hoy</p><p class="g num">${ST.hechas.size}</p></div></div>
+  <label class="vis-z et">Zona <select data-vz>${opt('','Todas',ST.vz)}${D.fil.z.map(x=>opt(x,x+' · '+D.zonas[x].nom,ST.vz)).join('')}</select></label>
+  <p class="et" style="margin:8px 0 4px">Ruta sugerida: primero las de mayor prioridad del plan</p>
+  <ol class="filas">${xs.slice(0,80).map(k=>{const i=D.inm[k],ok=ST.hechas.has(k);return `<li><button class="fila vis" data-vk="${k}"${ST.vsel==k?' aria-current="true"':''}><span class="num et">#${i.pr}</span><span><b>${i.id}</b> ${ok?'<span class="pastilla med-comunicar">Visitada</span>':''}<br><span class="et">${esc(i.dir)} · ${esc(i.b)}</span><br><span class="et">${motivo(i)}</span></span>${pN(i.n)}</button></li>`}).join('')}</ol>`}
+function fVisForm(el){const k=ST.vsel,i=D.inm[k];const ch=(t)=>`<label class="chk"><input type="checkbox"> ${t}</label>`;
+  el.innerHTML=`<div class="tel"><div class="tel-cab"><p class="et">Visita técnica · ${esc(i.z)}</p><p style="font-weight:700;font-size:17px">${i.id}</p><p class="et">${esc(i.dir)} · ${esc(i.b)}</p><p style="margin-top:6px">${pN(i.n)} <span class="num et">${i.p.toFixed(1)} puntos · ${motivo(i)}</span></p></div>
+  <form class="tel-form" data-visita onsubmit="return false">
+  <fieldset><legend>¿Hay personas en la vivienda?</legend><label class="op"><input type="radio" name="hay" checked> Sí</label><label class="op"><input type="radio" name="hay"> No</label></fieldset>
+  <label>Material observado<select><option>Bloque/concreto</option><option>Mixto</option><option>Bahareque</option><option>Madera</option><option>Materiales recuperados</option></select></label>
+  <label>Estado estructural<select><option>Bueno</option><option selected>Regular</option><option>Malo</option></select></label>
+  <fieldset><legend>Señales observadas</legend>${ch('Grietas nuevas en muros o piso')}${ch('Humedad o agua estancada')}${ch('Muro o árbol inclinado')}${ch('Construcción o ampliación en curso')}</fieldset>
+  <label>Hogares que autorizan notificaciones<input type="number" min="0" value="1" inputmode="numeric"></label>
+  <label>Observaciones<textarea rows="2" placeholder="Lo que viste en la visita"></textarea></label>
+  <button type="button" class="btn">Agregar foto</button>
+  <button type="button" class="btn prim" data-acc="guardar">${ST.hechas.has(k)?'Visita guardada ✓':'Guardar visita'}</button>
+  <p class="et">Funciona sin conexión: se sincroniza al volver la señal y el puntaje se recalcula con lo observado.</p></form></div>`}
+function fVisMapa(el){el.innerHTML=svgMapa({puntos:1,r:5,solo:(i,k)=>i.v&&(!ST.vz||i.z===ST.vz),label:'Inmuebles pendientes de visita'})}
+function fFamilia(el){const k=IDX[ST.cod.trim().toUpperCase()];
+  el.innerHTML=`<div class="fam"><h1>Mi vivienda</h1><p class="et">Escribe el código que te dejó el funcionario en la visita para ver el riesgo de tu vivienda y qué hacer.</p>
+  <form class="fam-b" data-fam onsubmit="return false"><label class="et" for="cod">Código de la vivienda</label><input id="cod" value="${esc(ST.cod)}" autocomplete="off"><button class="btn prim" data-acc="buscar">Ver mi ficha</button></form>
+  ${k==null?'<p class="vacio">No encontramos ese código. Revisa que tenga la forma INM-00000.</p>':fichaHTML(k,0)}</div>`}
+const FILL=[['#kpis',fKpis],['#metas',fMetas],['#filtros',fFiltros],['#lista',fLista],['#mapa',fMapa],['#detalle',fDetalle],['#cortina',fCortina],['#tabla-plan',fTablaPlan],['#zona-det',fZonaDet],['#calidad',fCalidad],['#pub-mapa',fPubMapa],['#pub-tabla',fPubTabla],['#vis-lista',fVisLista],['#vis-form',fVisForm],['#vis-mapa',fVisMapa],['#familia',fFamilia]];
+function fill(){for(const [s,f] of FILL){const e=$(s);if(e)f(e)}if($('#alerta-resumen')||$('#alerta-mapa'))fAlertas()}
+function fNav(){const rol=ROL_DE[ST.tab],tabs=ROLES[rol].tabs;
+  $$('[data-nav]').forEach(n=>n.innerHTML=tabs.map(([k,t])=>`<a href="#${k}"${ST.tab===k?' aria-current="page"':''}>${(window.ICO&&ICO[k])||''}<span>${t}</span></a>`).join(''));
+  $$('[data-rolsel]').forEach(n=>n.innerHTML=`<div class="rol" role="group" aria-label="Ver como">${Object.entries(ROLES).map(([r,o])=>`<button data-rol="${r}" aria-pressed="${r===rol}">${o.nom}</button>`).join('')}</div>`)}
+function render(){if(ST.timer){clearInterval(ST.timer);ST.timer=null}const v=$('#vista');v.innerHTML=L[ST.tab];v.dataset.tab=ST.tab;fNav();const tl=$('#timeline');if(tl)fTimeline(tl);fill()}
+function ruta(){const h=location.hash.slice(1);ST.tab=L[h]?h:'mapa';render()}
+addEventListener('hashchange',ruta);
+document.addEventListener('click',e=>{const t=e.target;
+  const ir=t.closest('[data-ir]');if(ir){ST.sel=+ir.dataset.ir;ST.f={t:'',l:'',b:'',z:''};location.hash='mapa';return}
+  const ro=t.closest('[data-rol]');if(ro){location.hash=ROLES[ro.dataset.rol].tabs[0][0];return}
+  const vk=t.closest('[data-vk]');if(vk){ST.vsel=+vk.dataset.vk;fill();return}
+  const ac=t.closest('[data-acc]');if(ac){const a=ac.dataset.acc;
+    if(a==='limpiar'){ST.f={t:'',l:'',b:'',z:''};fill()}
+    else if(a==='ficha')ficha(ST.sel);else if(a==='guardar'){ST.hechas.add(ST.vsel);const nx=pendientes().find(k=>!ST.hechas.has(k));fill();const b=$('[data-acc=guardar]');if(b)b.focus()}
+    else if(a==='buscar'){ST.cod=$('#cod').value;fill()}else if(a==='imprimir')print();else if(a==='cerrar')$('#ficha').hidden=true;
+    else if(a==='play'){if(ST.timer){clearInterval(ST.timer);ST.timer=null;ac.textContent='▶';ac.setAttribute('aria-label','Reproducir');return}
+      ac.textContent='❚❚';ac.setAttribute('aria-label','Pausar');const paso=matchMedia('(prefers-reduced-motion: reduce)').matches?6:1;
+      ST.timer=setInterval(()=>{ST.t=(ST.t+paso)%D.ll.H.length;fAlertas()},110)}return}
+  if(t.id==='ficha'){t.hidden=true;return}
+  const ii=t.closest('[data-i]');if(ii){ST.sel=+ii.dataset.i;fill();return}
+  const zz=t.closest('[data-zona]');if(zz){ST.zona=zz.dataset.zona;if(ST.tab==='mapa'){ST.f.z=ST.zona}fill()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ficha').hidden)$('#ficha').hidden=true;if(e.key==='Enter'&&e.target.matches('tr[tabindex]'))e.target.click()});
+document.addEventListener('change',e=>{const s=e.target.closest('select[data-f]');if(s){ST.f[s.dataset.f]=s.value;fill()}const v=e.target.closest('select[data-vz]');if(v){ST.vz=v.value;const p=pendientes();if(p.length&&!p.includes(ST.vsel))ST.vsel=p[0];fill()}});
+document.addEventListener('submit',e=>{if(e.target.matches('[data-fam]')){e.preventDefault();ST.cod=$('#cod').value;fill()}});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.classList.contains('rc')){ST.cort=+t.value;const c=t.closest('.cort');c.querySelector('.plan').style.clipPath=`inset(0 0 0 ${ST.cort}%)`;c.querySelector('.linea-c').style.left=ST.cort+'%'}
+  if(t.id==='t'){ST.t=+t.value;fAlertas()}});
+ruta();
 """
 
-CSS_DETALLE = """
-.det-t{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--color-texto-suave);margin:20px 0 8px;font-weight:600}
-.aportes,.comps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.aportes li{display:grid;grid-template-columns:1fr auto;gap:4px 8px}
-.aportes .barra{grid-column:1/-1}
-.comps li{display:flex;justify-content:space-between;border-bottom:1px solid var(--color-borde);padding-bottom:6px}
+MARCA_SVG = '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path class="esc" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path class="chk" d="M8 12.5l2.6 2.6L16 9.8" stroke-width="2" fill="none"/></svg>'
+ICONOS = r"""const ICO={
+mapa:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg>',
+plan:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
+alertas:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15a5 5 0 1 1 9.6-3H18a3 3 0 0 1 0 6H7a3 3 0 0 1 0-6M9 19l-1 2M13 19l-1 2M17 19l-1 2"/></svg>',
+calidad:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5zM8.5 12l2.5 2.5L16 9.5"/></svg>',
+publico:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-2a4 4 0 0 0-8 0v2M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6M21 20v-1.5a3 3 0 0 0-3-3M3 20v-1.5a3 3 0 0 1 3-3"/></svg>'};"""
+
+CSS_ROL = """
+.rol{display:inline-flex;border:1px solid var(--borde);border-radius:999px;padding:2px;background:var(--superficie)}
+.rol button{border:0;background:none;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;color:var(--texto-suave)}
+.rol button[aria-pressed=true]{background:var(--texto);color:var(--superficie)}
+.marca{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;white-space:nowrap}
+.marca .esc{fill:var(--texto)}.marca .chk{stroke:var(--superficie)}
 """
 
+# ------------------------------------------------------------------ dirección 01: barra superior, densa, clara
 
-def html(titulo, css, cuerpo, js="", tema="light"):
+L01 = {
+    "mapa": '<div class="a-mapa"><aside class="col"><section id="kpis" class="kpis"></section><section class="card"><h2 class="h">Filtros</h2><div id="filtros" class="filtros"></div></section><section class="card lista"><h2 class="h">Priorización</h2><div id="lista" class="scroll"></div></section></aside><section class="card mapa" id="mapa"></section><aside class="card scroll" id="detalle" aria-live="polite"></aside></div>',
+    "plan": '<div class="a-plan"><section id="metas" class="metas"></section><div class="a-plan-g"><section class="card" style="padding:0"><div id="cortina" class="h100"></div></section><aside class="card scroll" id="zona-det"></aside></div><section class="card"><h2 class="h">Orden de intervención · costo-efectividad (reducción de riesgo ponderada por personas vulnerables ÷ costo)</h2><div id="tabla-plan"></div></section></div>',
+    "alertas": '<div class="a-al"><div class="a-al-izq"><section class="card mapa" id="alerta-mapa"></section><section class="card" id="timeline"></section></div><aside class="a-al-der"><section class="card" id="alerta-resumen"></section><section class="card scroll"><h2 class="h">Notificaciones</h2><div id="feed"></div></section></aside></div>',
+    "calidad": '<div class="pag"><h1>Calidad de datos</h1><p class="et">Cada error del sample, cómo se detectó y qué se hizo. Pulsa un id para verlo en el mapa.</p><div id="calidad"></div></div>',
+    "publico": '<div class="a-pub"><section class="card mapa" id="pub-mapa"></section><aside class="card scroll" id="pub-tabla"></aside></div>',
+    "visitas": '<div class="a-vis"><section class="card scroll" id="vis-lista"></section><section class="card mapa" id="vis-mapa"></section><section class="scroll" id="vis-form"></section></div>',
+    "familia": '<div class="pag scroll"><div id="familia"></div></div>',
+}
+SHELL01 = f'<header class="top"><div class="marca">{MARCA_SVG}<span>Territorio Previene</span></div><nav data-nav aria-label="Secciones"></nav><div data-rolsel></div></header><main id="vista"></main><div id="ficha" hidden></div>'
+CSS01 = CSS_ROL + """
+.top{height:56px;display:flex;align-items:center;gap:28px;padding:0 24px;background:var(--superficie);border-bottom:1px solid var(--borde)}
+.top nav{display:flex;gap:2px;flex:1}.top nav a{color:var(--texto-suave);text-decoration:none;padding:17px 12px;border-bottom:2px solid transparent;font-weight:500}
+.top nav a svg{display:none}.top nav a[aria-current]{color:var(--texto);border-color:var(--texto)}
+#vista{height:calc(100vh - 56px);overflow:auto}.scroll{overflow:auto}.h100{height:100%}
+.a-mapa{display:grid;grid-template-columns:380px 1fr 360px;gap:14px;padding:14px;height:100%}
+.col{display:flex;flex-direction:column;gap:12px;min-height:0}.lista{display:flex;flex-direction:column;min-height:0;flex:1}
+.a-plan{display:grid;gap:14px;padding:14px}.a-plan-g{display:grid;grid-template-columns:1fr 420px;gap:14px;height:440px}
+.a-al{display:grid;grid-template-columns:1fr 400px;gap:14px;padding:14px;height:100%}
+.a-al-izq{display:grid;grid-template-rows:1fr auto;gap:14px;min-height:0}.a-al-der{display:grid;grid-template-rows:auto 1fr;gap:14px;min-height:0}
+.pag{padding:20px 24px}
+.a-pub{display:grid;grid-template-columns:1fr 460px;gap:14px;padding:14px;height:100%}
+.a-vis{display:grid;grid-template-columns:420px 1fr 420px;gap:14px;padding:14px;height:100%}
+"""
+
+# ------------------------------------------------------------------ dirección 02: menú lateral, informe primero, clara
+
+L02 = {
+    "mapa": '<div class="pag"><header class="ph"><div><h1>Priorización de inmuebles</h1><p class="et">Ordenados por puntaje de riesgo; en empate, más personas vulnerables primero.</p></div><section id="kpis" class="kpis k3"></section></header><div id="filtros" class="filtros fila"></div><div class="b-mapa"><section class="card scroll"><div id="lista" data-forma="tabla"></div></section><aside class="b-der"><section class="card mapa" id="mapa" data-r="5" data-sinley></section><section class="card scroll" id="detalle" aria-live="polite"></section></aside></div></div>',
+    "plan": '<div class="pag"><header class="ph"><div><h1>¿Qué zonas atiendo primero?</h1><p class="et">Orden por costo-efectividad: reducción de riesgo ponderada por personas vulnerables, dividida por el costo.</p></div></header><section id="metas" class="metas"></section><section class="card scroll" style="max-height:360px;margin-top:14px"><div id="tabla-plan"></div></section><div class="b-plan"><aside class="card" id="zona-det"></aside><section class="card" style="padding:0"><div id="cortina" class="h100"></div></section></div></div>',
+    "alertas": '<div class="pag"><header class="ph"><div><h1>Alertas por lluvia</h1><p class="et">Repetición de septiembre de 2026 con la lluvia horaria de las 4 estaciones.</p></div></header><div class="b-al-top"><section class="card" id="alerta-resumen"></section><section class="card" id="timeline"></section></div><div class="b-al"><section class="card scroll"><h2 class="h">Notificaciones</h2><div id="feed"></div></section><section class="card mapa" id="alerta-mapa"></section></div></div>',
+    "calidad": '<div class="pag"><header class="ph"><div><h1>Calidad de datos</h1><p class="et">Cada error del sample, cómo se detectó y qué se hizo. Pulsa un id para verlo en la priorización.</p></div></header><div id="calidad"></div></div>',
+    "publico": '<div class="pag"><header class="ph"><div><h1>Consulta pública</h1><p class="et">Riesgo de tu zona y de tu barrio, sin datos de hogares.</p></div></header><div class="b-pub"><section class="card scroll" id="pub-tabla"></section><section class="card mapa" id="pub-mapa"></section></div></div>',
+    "visitas": '<div class="pag"><header class="ph"><div><h1>Visitas de campo</h1><p class="et">Inmuebles que el modelo marcó para visita técnica, en el orden de prioridad del plan. El formulario es la vista del celular.</p></div></header><div class="b-vis"><section class="card scroll" id="vis-lista"></section><section class="scroll" id="vis-form"></section></div></div>',
+    "familia": '<div class="pag"><div id="familia"></div></div>',
+}
+SHELL02 = f'<div class="b"><aside class="side"><div class="marca">{MARCA_SVG}<span>Territorio Previene</span></div><nav data-nav class="vnav" aria-label="Secciones"></nav><div class="side-pie"><div data-rolsel></div><p class="et">Datos sintéticos del reto · motor v0</p></div></aside><main id="vista"></main></div><div id="ficha" hidden></div>'
+CSS02 = CSS_ROL + """
+.b{display:grid;grid-template-columns:232px 1fr;height:100vh}
+.side{background:var(--superficie);border-right:1px solid var(--borde);padding:18px 14px;display:flex;flex-direction:column;gap:22px}
+.vnav{display:grid;gap:2px}.vnav a{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:6px;color:var(--texto-suave);text-decoration:none;font-weight:500}
+.vnav a svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vnav a:hover{background:var(--hover)}.vnav a[aria-current]{background:var(--hover);color:var(--texto);font-weight:600}
+.side-pie{margin-top:auto;display:grid;gap:10px}
+.side .rol{display:grid;grid-template-columns:1fr;border-radius:10px}.side .rol button{text-align:left;border-radius:8px}
+#vista{overflow:auto;height:100vh}.scroll{overflow:auto}.h100{height:100%}
+.pag{padding:22px 28px;display:grid;gap:14px;align-content:start}
+.ph{display:flex;justify-content:space-between;align-items:end;gap:24px}.ph p{max-width:62ch}
+.kpis.k3{grid-template-columns:150px 150px 300px}.kpis.k3 .kpi.ancho{grid-column:auto}
+.b-mapa{display:grid;grid-template-columns:1fr 400px;gap:14px;height:600px}
+.b-der{display:grid;grid-template-rows:260px 1fr;gap:14px;min-height:0}
+.b-plan{display:grid;grid-template-columns:440px 1fr;gap:14px;height:440px}
+.b-al-top{display:grid;grid-template-columns:420px 1fr;gap:14px}
+.b-al{display:grid;grid-template-columns:420px 1fr;gap:14px;height:480px}
+.b-pub{display:grid;grid-template-columns:520px 1fr;gap:14px;height:640px}
+.b-vis{display:grid;grid-template-columns:1fr 430px;gap:14px;height:720px}
+"""
+
+# ------------------------------------------------------------------ dirección 03: mapa a pantalla completa, oscura
+
+L03 = {
+    "mapa": '<div class="fondo mapa" id="mapa" data-r="4"></div><aside class="flot izq"><div id="kpis" class="kpis"></div><div id="filtros" class="filtros"></div><div id="lista"></div></aside><aside class="flot der" id="detalle" aria-live="polite"></aside>',
+    "plan": '<div class="fondo" id="cortina"></div><section class="flot arriba metas" id="metas"></section><aside class="flot der plan-der"><div id="zona-det"></div><h2 class="h" style="margin-top:16px">Orden de intervención</h2><div id="tabla-plan" data-forma="compacta"></div></aside>',
+    "alertas": '<div class="fondo mapa" id="alerta-mapa"></div><aside class="flot izq" id="alerta-resumen"></aside><aside class="flot der al-der"><h2 class="h">Notificaciones</h2><div id="feed"></div></aside><section class="flot abajo" id="timeline"></section>',
+    "calidad": '<div class="fondo mapa" id="mapa" data-tenue></div><section class="flot centro"><h1>Calidad de datos</h1><p class="et">Cada error del sample, cómo se detectó y qué se hizo. Pulsa un id para verlo en el mapa.</p><div id="calidad"></div></section>',
+    "publico": '<div class="fondo mapa" id="pub-mapa"></div><aside class="flot der" id="pub-tabla"></aside>',
+    "visitas": '<div class="fondo mapa" id="vis-mapa"></div><aside class="flot izq" id="vis-lista"></aside><section class="flot der tel-der" id="vis-form"></section>',
+    "familia": '<div class="fondo mapa" id="pub-mapa"></div><section class="flot centro fam-c"><div id="familia"></div></section>',
+}
+SHELL03 = f'<header class="top"><div class="marca">{MARCA_SVG}<span>Territorio Previene</span></div><nav data-nav aria-label="Secciones"></nav><div data-rolsel></div></header><main id="vista" class="c"></main><div id="ficha" hidden></div>'
+CSS03 = CSS_ROL + """
+:root{--fondo:#020617;--superficie:#0F172A;--borde:#1E293B;--texto:#E2E8F0;--texto-suave:#94A3B8;--hover:#1E293B;--mapa-fondo:#020617;
+ --z-alta-f:#DC262633;--z-alta-b:#F8717199;--z-media-f:#33415580;--z-media-b:#475569;--z-al-f:#1E293B;--z-al-b:#334155;
+ --t-critico:#FCA5A5;--t-alto:#FDBA74;--t-medio:#FCD34D;--t-bajo:#5EEAD4;--t-reubicar:#C4B5FD;--t-obra:#93C5FD;--t-mejoramiento:#93C5FD;--t-vigilar:#CBD5E1;--t-comunicar:#6EE7B7;
+ --color-foco:#60A5FA}
+.niv-critico{background:#991B1B4D}.niv-alto{background:#EA580C33}.niv-medio{background:#F59E0B26}.niv-bajo{background:#0D948833}
+.top{height:56px;display:flex;align-items:center;gap:28px;padding:0 24px;background:var(--superficie);border-bottom:1px solid var(--borde)}
+.top nav{display:flex;gap:4px;flex:1}.top nav a{display:flex;gap:8px;align-items:center;color:var(--texto-suave);text-decoration:none;padding:7px 12px;border-radius:999px;font-weight:500}
+.top nav a svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.top nav a[aria-current]{background:var(--hover);color:#fff}
+.c{position:relative;height:calc(100vh - 56px);overflow:hidden}
+.fondo{position:absolute;inset:0}.fondo .mapa-svg{width:100%;height:100%}
+#cortina.fondo .cort{border-radius:0;height:100%}
+.flot{position:absolute;background:#0F172AF2;border:1px solid var(--borde);border-radius:10px;box-shadow:0 12px 32px -8px rgb(0 0 0 / .6);padding:16px;overflow:auto;z-index:2}
+.flot.izq{left:16px;top:16px;bottom:16px;width:360px;display:flex;flex-direction:column;gap:12px}
+.flot.der{right:16px;top:16px;bottom:16px;width:380px}
+.flot.arriba{left:16px;top:16px;right:420px;padding:10px}.flot.arriba .kpi{background:#020617}
+.plan-der{width:420px!important}
+.flot.abajo{left:392px;right:412px;bottom:16px}.al-der{bottom:16px}
+.flot.centro{left:50%;top:24px;bottom:24px;transform:translateX(-50%);width:min(1100px,calc(100% - 48px))}
+#alerta-resumen.flot{bottom:auto}
+.tel-der{width:430px!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+.fam-c{width:680px}.fam .hoja{background:#fff}
+.kpi{background:#020617}.cal,.feed li{background:#020617}.chip-id{background:#1E293B}
+.est text{fill:#E2E8F0;stroke:#020617}.etq{fill:#E2E8F0;stroke:#020617}.p{stroke:#020617}
+.leyenda{background:#0F172AF2;left:392px;right:auto;max-width:calc(100% - 800px)}
+.lab{background:#0F172A;color:#E2E8F0}.linea-c{background:#E2E8F0}.linea-c::after{background:#E2E8F0;color:#020617}
+.cort .lab.izq{left:16px;top:auto;bottom:56px}.cort .lab.der{right:436px;top:auto;bottom:56px}.cort .rc{right:436px;width:calc(100% - 452px)}
+.btn.prim{background:#E2E8F0;color:#020617;border-color:#E2E8F0}
+"""
+
+DIRECCIONES = [
+    ("01-mapa-al-centro.html", "Mapa al centro", L01, SHELL01, CSS01,
+     "Barra superior y tres columnas: todo a la vista y denso; pide pantalla de 1440 px o más"),
+    ("02-zonas-primero.html", "Informe primero", L02, SHELL02, CSS02,
+     "Menú lateral y tablas primero, como un informe de oficina; el mapa acompaña y queda más pequeño"),
+    ("03-sala-de-monitoreo.html", "Sala de monitoreo", L03, SHELL03, CSS03,
+     "Mapa a pantalla completa con paneles flotantes y tema oscuro: impacta en la demo; peor para leer tablas largas e imprimir"),
+]
+
+
+def documento(titulo, layout, shell, css, tema):
+    datos = json.dumps(DATA, ensure_ascii=False, separators=(",", ":"))
+    js = ICONOS + "const L=" + json.dumps(layout, ensure_ascii=False) + ";" + JS_APP.replace("__DATA__", datos)
     return f"""<!doctype html>
 <html lang="es" data-tema="{tema}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{titulo} — Territorio Previene</title>
 <style>{CSS_BASE}{css}</style></head>
-<body>{cuerpo}<script>{js}</script></body></html>
+<body>{shell}<script>{js}</script></body></html>
 """
 
 
-def cabecera(activa, oscura=False):
-    tabs = ["Mapa", "Plan por zona", "Alertas", "Calidad de datos"]
-    enlaces = "".join(f'<a href="#" {"aria-current=page" if t == activa else ""}>{t}</a>' for t in tabs)
-    return f"""<header class="barra-sup{' oscura' if oscura else ''}">
-  <div class="marca"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="#0F172A"/><path d="M8 12.5l2.6 2.6L16 9.8" stroke="#fff" stroke-width="2" fill="none"/></svg>
-  <span>Territorio Previene</span></div>
-  <nav aria-label="Secciones">{enlaces}</nav>
-  <span class="rol">Funcionario · Gestión del Riesgo</span>
-</header>"""
-
-
-CSS_CABECERA = """
-.barra-sup{height:56px;display:flex;align-items:center;gap:32px;padding:0 24px;background:var(--color-superficie);border-bottom:1px solid var(--color-borde)}
-.marca{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
-.barra-sup nav{display:flex;gap:4px;flex:1}
-.barra-sup nav a{color:var(--color-texto-suave);text-decoration:none;padding:17px 12px;border-bottom:2px solid transparent;font-weight:500}
-.barra-sup nav a[aria-current]{color:var(--color-texto);border-color:var(--color-texto)}
-.rol{font-size:13px;padding:6px 12px;border:1px solid var(--color-borde);border-radius:var(--radio-pastilla)}
-.barra-sup.oscura{background:var(--color-superficie-oscura);border-color:#1E293B;color:#E2E8F0}
-.barra-sup.oscura .marca svg path:first-child{fill:#E2E8F0}.barra-sup.oscura .marca svg path:last-child{stroke:#0F172A}
-.barra-sup.oscura nav a{color:#94A3B8}.barra-sup.oscura nav a[aria-current]{color:#fff;border-color:#fff}
-.barra-sup.oscura .rol{border-color:#334155}
-"""
-
-tot = indicadores["por_nivel"]
-CRIT = tot["critico"]
-
-
-def kpis_html():
-    return f"""
-  <div class="kpis">
-    <div class="tarjeta kpi"><p class="suave">Inmuebles críticos</p><p class="grande num">{CRIT['inmuebles']}</p><p class="suave num">de 910 · {CRIT['personas']} personas</p></div>
-    <div class="tarjeta kpi"><p class="suave">Inmuebles altos</p><p class="grande num">{tot['alto']['inmuebles']}</p><p class="suave num">{fmt(tot['alto']['personas'])} personas</p></div>
-    <div class="tarjeta kpi ancho"><p class="suave">Población vulnerable en riesgo crítico</p>
-      <p class="vuln num"><b>{CRIT['menores_5']}</b> menores de 5 <b>{CRIT['adultos_mayores']}</b> adultos mayores <b>{CRIT['discapacidad']}</b> con discapacidad</p></div>
-  </div>"""
-
-
-# ---------------------------------------------------------------- 01 tres columnas
-
-def artboard_01():
-    top = sorted(inmuebles, key=lambda i: i["prioridad"])[:60]
-    idx = {i["id"]: k for k, i in enumerate(inmuebles)}
-    lista = "".join(
-        f'<li><button class="fila" data-i="{idx[i["id"]]}" data-tipo="{i["tipo_amenaza"]}"><span class="num pri">#{i["prioridad"]}</span>'
-        f'<span><b>{i["id"]}</b><br><span class="suave" style="white-space:nowrap">{i["barrio"]} · {i["id_zona"]}</span></span>'
-        f'<span class="num pun">{i["puntaje"]:.1f}</span><span class="pastilla niv-{i["nivel"]}">{NOMBRE_NIVEL[i["nivel"]]}</span></button></li>'
-        for i in top)
-    chips = '<button class="chip" aria-pressed="true" data-f="todos">Todas</button>' + "".join(
-        f'<button class="chip" aria-pressed="false" data-f="{t}">{NOMBRE_TIPO[t]}</button>' for t in TIPOS)
-    leyenda = "".join(f'<span class="pastilla niv-{n}">{NOMBRE_NIVEL[n]} <span class="num">{tot[n]["inmuebles"]}</span></span>' for n in NIVELES)
-    cuerpo = f"""{cabecera('Mapa')}
-<main class="tres">
-  <aside class="izq" aria-label="Indicadores y lista priorizada">
-    {kpis_html()}
-    <section class="tarjeta filtros"><h2>Filtrar por amenaza</h2><div class="chips" role="group" aria-label="Tipo de amenaza">{chips}</div></section>
-    <section class="tarjeta lista"><h2>Priorización <span class="suave">· primeros 60</span></h2><ol id="lista">{lista}</ol></section>
-  </aside>
-  <section class="mapa tarjeta" aria-label="Mapa de riesgo">
-    <svg viewBox="{VIEWBOX}" role="img" aria-label="Zonas de amenaza, cauces e inmuebles coloreados por nivel de riesgo">{svg_zonas()}{svg_puntos()}</svg>
-    <div class="leyenda">{leyenda}<span class="sep"></span><span class="ley-z alta">Amenaza alta</span><span class="ley-z media">Amenaza media</span><span class="ley-c">Cauce</span></div>
-  </section>
-  <aside class="der tarjeta" aria-live="polite" aria-label="Detalle del inmueble" id="detalle"></aside>
-</main>"""
-    css = CSS_CABECERA + CSS_DETALLE + """
-.tres{display:grid;grid-template-columns:380px 1fr 360px;gap:16px;padding:16px;height:calc(100vh - 56px)}
-.izq{display:flex;flex-direction:column;gap:12px;min-height:0}
-.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.kpi{padding:12px 14px}.kpi p{margin:0}.kpi.ancho{grid-column:1/-1}
-.grande{font-size:30px;font-weight:700;line-height:1.1;margin:2px 0!important}
-.vuln{margin-top:6px!important;font-size:13px}.vuln b{font-size:18px;color:var(--color-riesgo-critico)}
-.tarjeta h2{font-size:13px;margin:0 0 10px;font-weight:600}
-.filtros{padding:12px 14px}.chips{display:flex;flex-wrap:wrap;gap:6px}
-.lista{padding:12px 0 0;display:flex;flex-direction:column;min-height:0;flex:1}.lista h2{padding:0 14px}
-.lista ol{list-style:none;margin:0;padding:0;overflow:auto}
-.fila{width:100%;display:grid;grid-template-columns:34px 1fr auto auto;gap:8px;align-items:center;text-align:left;padding:8px 14px;background:none;border:0;border-top:1px solid var(--color-borde);cursor:pointer}
-.fila:hover,.fila[aria-current=true]{background:#F1F5F9}
-.pri{color:var(--color-texto-suave);font-size:12px}.pun{font-weight:700}
-.mapa{position:relative;overflow:hidden;background:#EEF2F6}
-.mapa svg{width:100%;height:100%;display:block}
-.leyenda{position:absolute;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#fffffff2;padding:8px 10px;border-radius:var(--radio);box-shadow:var(--sombra-panel);font-size:12px}
-.leyenda .sep{width:1px;height:16px;background:var(--color-borde)}
-.ley-z::before,.ley-c::before{content:"";display:inline-block;width:14px;height:10px;margin-right:6px;vertical-align:-1px;border-radius:2px}
-.ley-z.alta::before{background:#DC26262E;border:1px solid #DC262699}.ley-z.media::before{background:#FB923C24;border:1px solid #FB923C99}
-.ley-c::before{height:3px;background:var(--color-cauce);vertical-align:3px}
-.der{padding:18px;overflow:auto}
-"""
-    js = f"const D={datos_js()};" + JS_DETALLE + """
-const det=document.getElementById('detalle');let sel=null;
-function elegir(i){document.querySelectorAll('.p.sel').forEach(e=>e.classList.remove('sel'));const c=document.querySelector(`.p[data-i="${i}"]`);if(c){c.classList.add('sel');c.parentNode.appendChild(c)}
-document.querySelectorAll('.fila').forEach(f=>f.setAttribute('aria-current',f.dataset.i==i));det.innerHTML=detalle(D[i]);sel=i}
-document.querySelector('svg').addEventListener('click',e=>{const i=e.target.dataset&&e.target.dataset.i;if(i)elegir(i)});
-document.getElementById('lista').addEventListener('click',e=>{const b=e.target.closest('.fila');if(b)elegir(b.dataset.i)});
-document.querySelectorAll('.chip').forEach(ch=>ch.addEventListener('click',()=>{document.querySelectorAll('.chip').forEach(o=>o.setAttribute('aria-pressed',o===ch));const f=ch.dataset.f;
-document.querySelectorAll('.p').forEach(p=>p.classList.toggle('oculto',f!=='todos'&&!p.classList.contains('t-'+f)));
-document.querySelectorAll('.fila').forEach(r=>r.parentNode.hidden=f!=='todos'&&r.dataset.tipo!==f)}));
-elegir(document.querySelector('.fila').dataset.i);
-"""
-    return html("Mapa al centro", css, cuerpo, js)
-
-
-# ---------------------------------------------------------------- 02 zonas primero
-
-def artboard_02():
-    filas_z = sorted(indicadores["por_zona"], key=lambda z: (-z["por_nivel"]["critico"]["inmuebles"], -z["por_nivel"]["critico"]["personas"]))
-    filas = []
-    for pos, z in enumerate(filas_z, 1):
-        pn = z["por_nivel"]
-        barra = "".join(
-            f'<span class="seg n-{n}" style="flex:{pn[n]["inmuebles"]}" title="{NOMBRE_NIVEL[n]}: {pn[n]["inmuebles"]}"></span>' for n in NIVELES if pn[n]["inmuebles"])
-        c = pn["critico"]
-        filas.append(f"""<tr data-zona="{z['id_zona']}" tabindex="0">
-  <td class="num suave">{pos}</td>
-  <td><b>{z['id_zona']}</b> <span class="suave">{z['nombre_zona']}</span></td>
-  <td>{NOMBRE_TIPO[z['tipo_amenaza']]}</td>
-  <td class="num crit">{c['inmuebles']}</td>
-  <td class="num">{c['personas']}</td>
-  <td class="num">{c['menores_5']} · {c['adultos_mayores']} · {c['discapacidad']}</td>
-  <td><div class="dist" aria-label="Inmuebles por nivel">{barra}</div></td>
-  <td class="num">{z['puntaje_medio']:.1f}</td></tr>""")
-    detalles = {}
-    for z in zonas.values():
-        iz = ind_zona[z["id"]]
-        hz = hogares_zona[z["id"]]
-        detalles[z["id"]] = {
-            "nombre": z["nombre"], "tipo": NOMBRE_TIPO[z["tipo"]], "localidad": z["localidad"], "barrios": z["barrios"],
-            "umbral": z["umbral"], "eventos": eventos_zona[z["id"]], "inmuebles": iz["total"]["inmuebles"],
-            "personas": iz["total"]["personas"], "hogares": hz[0], "aceptan": hz[1],
-            "niveles": {n: iz["por_nivel"][n]["inmuebles"] for n in NIVELES},
-        }
-    escala = []
-    pm = [z["puntaje_medio"] for z in indicadores["por_zona"]]
-    lo, hi = min(pm), max(pm)
-    color_zona = {}
-    for z in indicadores["por_zona"]:
-        t = (z["puntaje_medio"] - lo) / (hi - lo)
-        color_zona[z["id_zona"]] = f"rgba(153,27,27,{0.10 + 0.45 * t:.2f})"
-    poli = []
-    for z in zonas.values():
-        poli.append(f'<polygon class="zona-coro" data-zona="{z["id"]}" style="fill:{color_zona[z["id"]]}" points="{puntos(z["media"])}"/>')
-        if z["cauce"]:
-            poli.append(f'<polyline class="cauce" points="{puntos(z["cauce"])}"/>')
-        cx, cy = centro(z)
-        poli.append(f'<text class="etq" x="{cx}" y="{cy}">{z["id"]}</text>')
-    escala = f'<div class="escala"><span>Puntaje medio de la zona</span><span class="num">{lo:.0f}</span><div class="grad"></div><span class="num">{hi:.0f}</span></div>'
-    cuerpo = f"""{cabecera('Plan por zona')}
-<main class="z">
-  <section class="cab-z">
-    <div><h1>¿Qué zonas atiendo primero?</h1><p class="suave">14 zonas ordenadas por inmuebles en riesgo crítico; en empate, por personas en riesgo crítico. Las medidas y la meta de reducción se agregan cuando se aprueben las reglas del plan.</p></div>
-    {kpis_html()}
-  </section>
-  <section class="tarjeta tabla" aria-label="Zonas priorizadas">
-    <table><thead><tr><th>#</th><th>Zona</th><th>Amenaza</th><th>Críticos</th><th>Personas en crítico</th><th>&lt;5 · mayores · discap.</th><th>Distribución por nivel</th><th>Puntaje medio</th></tr></thead>
-    <tbody id="filas">{''.join(filas)}</tbody></table>
-  </section>
-  <section class="tarjeta mapa-z" aria-label="Mapa por zona">
-    <svg viewBox="{VIEWBOX}" role="img" aria-label="Zonas coloreadas por puntaje medio">{''.join(poli)}</svg>
-    {escala}
-    <div id="ficha" class="ficha" aria-live="polite"></div>
-  </section>
-</main>"""
-    css = CSS_CABECERA + """
-.z{display:grid;grid-template-columns:1fr 520px;grid-template-rows:auto 1fr;gap:16px;padding:16px 24px;height:calc(100vh - 56px)}
-.cab-z{grid-column:1/-1;display:grid;grid-template-columns:1fr 640px;gap:24px;align-items:end}
-.cab-z h1{font-size:24px;margin:0 0 4px}.cab-z p{margin:0;max-width:60ch}
-.kpis{display:grid;grid-template-columns:1fr 1fr 2fr;gap:12px}
-.kpi{padding:10px 14px}.kpi p{margin:0}.grande{font-size:26px;font-weight:700;line-height:1.1;margin:2px 0!important}
-.vuln{margin-top:6px!important;font-size:13px}.vuln b{font-size:18px;color:var(--color-riesgo-critico)}
-.tabla{overflow:auto}
-table{width:100%;border-collapse:collapse}
-th{position:sticky;top:0;background:var(--color-superficie);text-align:left;font-size:12px;font-weight:600;color:var(--color-texto-suave);padding:10px 12px;border-bottom:1px solid var(--color-borde)}
-td{padding:10px 12px;border-bottom:1px solid var(--color-borde);vertical-align:middle}
-tbody tr{cursor:pointer}tbody tr:hover,tbody tr[aria-selected=true]{background:#F1F5F9}
-.crit{font-weight:700;color:var(--color-riesgo-critico);font-size:16px}
-.dist{display:flex;height:10px;width:160px;border-radius:5px;overflow:hidden;gap:1px}
-.seg.n-critico{background:var(--color-riesgo-critico)}.seg.n-alto{background:var(--color-riesgo-alto)}.seg.n-medio{background:var(--color-riesgo-medio)}.seg.n-bajo{background:var(--color-riesgo-bajo)}
-.mapa-z{position:relative;overflow:hidden;background:#EEF2F6;display:flex;flex-direction:column}
-.mapa-z svg{flex:1;min-height:0;width:100%}
-.zona-coro{stroke:#7F1D1D66;stroke-width:1;cursor:pointer;transition:fill var(--duracion-rapida)}
-.zona-coro.sel{stroke:#0F172A;stroke-width:3}
-.etq{font-size:30px;font-weight:700;fill:#0F172A;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:6px;pointer-events:none}
-.escala{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:8px 16px;background:var(--color-superficie);border-top:1px solid var(--color-borde);font-size:12px}
-.escala span:first-child{margin-right:8px}.grad{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,rgba(153,27,27,.10),rgba(153,27,27,.55))}
-.ficha{border-top:1px solid var(--color-borde);padding:14px 16px;background:var(--color-superficie)}
-.ficha h2{margin:0;font-size:16px}.ficha dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0;font-size:13px}.ficha dt{color:var(--color-texto-suave)}.ficha dd{margin:0}
-"""
-    js = f"const Z={json.dumps(detalles, ensure_ascii=False)};" + """
-const NOM={critico:'Crítico',alto:'Alto',medio:'Medio',bajo:'Bajo'};
-function zona(id){const z=Z[id];document.querySelectorAll('#filas tr').forEach(r=>r.setAttribute('aria-selected',r.dataset.zona===id));
-document.querySelectorAll('.zona-coro').forEach(p=>p.classList.toggle('sel',p.dataset.zona===id));
-document.getElementById('ficha').innerHTML=`<h2>${id} · ${z.nombre}</h2><dl>
-<dt>Amenaza</dt><dd>${z.tipo} · ${z.localidad}</dd><dt>Barrios</dt><dd>${z.barrios}</dd>
-<dt>Inmuebles</dt><dd class="num">${z.inmuebles} (${Object.entries(z.niveles).map(([k,v])=>NOM[k]+' '+v).join(' · ')})</dd>
-<dt>Personas</dt><dd class="num">${z.personas} en ${z.hogares} hogares · ${z.aceptan} aceptan notificaciones</dd>
-<dt>Umbral de lluvia</dt><dd class="num">${z.umbral?z.umbral+' mm/h':'No aplica (incendio)'}</dd>
-<dt>Emergencias 2015–2026</dt><dd class="num">${z.eventos}</dd></dl>`}
-document.getElementById('filas').addEventListener('click',e=>{const r=e.target.closest('tr');if(r)zona(r.dataset.zona)});
-document.getElementById('filas').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest('tr');if(r)zona(r.dataset.zona)}});
-document.querySelector('svg').addEventListener('click',e=>{const z=e.target.dataset&&e.target.dataset.zona;if(z)zona(z)});
-zona(document.querySelector('#filas tr').dataset.zona);
-"""
-    return html("Zonas primero", css, cuerpo, js)
-
-
-# ---------------------------------------------------------------- 03 sala de monitoreo
-
-def artboard_03():
-    serie = defaultdict(list)
-    horas = []
-    for r in lluvia:
-        serie[r["id_estacion"]].append(float(r["lluvia_mm"]))
-        if r["id_estacion"] == "EST-01":
-            horas.append(r["fecha_hora"])
-    est_zonas = {e["id_estacion"]: [z.strip() for z in e["zonas_cubiertas"].split(",")] for e in estaciones}
-    est_xy = {e["id_estacion"]: xy(float(e["longitud"]), float(e["latitud"])) for e in estaciones}
-    zona_est = {z: e for e, zs in est_zonas.items() for z in zs}
-    zinfo = {z["id"]: {"nombre": z["nombre"], "umbral": z["umbral"], "est": zona_est.get(z["id"]),
-                       "aceptan": hogares_zona[z["id"]][1], "hogares": hogares_zona[z["id"]][0],
-                       "criticos": ind_zona[z["id"]]["por_nivel"]["critico"]["inmuebles"]} for z in zonas.values()}
-    estaciones_svg = "".join(
-        f'<g class="est"><circle cx="{x}" cy="{y}" r="9"/><text x="{x}" y="{y + 26}">{e}</text></g>' for e, (x, y) in est_xy.items())
-    poli = []
-    for z in zonas.values():
-        poli.append(f'<polygon class="zo" data-zona="{z["id"]}" points="{puntos(z["media"])}"/>')
-        if z["cauce"]:
-            poli.append(f'<polyline class="cauce" points="{puntos(z["cauce"])}"/>')
-    puntos_svg = svg_puntos(r=2.6)
-    cuerpo = f"""{cabecera('Alertas', oscura=True)}
-<main class="sala">
-  <svg class="fondo" viewBox="{VIEWBOX}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Zonas en alerta por lluvia">{''.join(poli)}{puntos_svg}{estaciones_svg}</svg>
-  <section class="flot izq" aria-label="Resumen">
-    <p class="et">Repetición · septiembre 2026</p>
-    <p class="hora num" id="hora"></p>
-    <p class="et" style="margin-top:14px">Zonas sobre el umbral</p>
-    <p class="cifra num" id="nz">0</p>
-    <p class="et">Hogares que recibirían mensaje</p>
-    <p class="cifra num" id="nh">0</p>
-    <p class="nota">Solo hogares con <b>acepta_notificaciones</b>. Las alertas generales por zona salen para todos.</p>
-  </section>
-  <section class="flot der" aria-label="Notificaciones" aria-live="polite">
-    <h2>Notificaciones</h2><ol id="feed"></ol>
-  </section>
-  <section class="linea" aria-label="Línea de tiempo de lluvia">
-    <button id="play" class="play" aria-label="Reproducir">▶</button>
-    <div class="graf"><svg id="spark" viewBox="0 0 720 80" preserveAspectRatio="none" aria-hidden="true"></svg>
-    <input id="t" type="range" min="0" max="{len(horas) - 1}" value="{horas.index('2026-09-20 13:00')}" aria-label="Hora"></div>
-  </section>
-</main>"""
-    css = CSS_CABECERA + """
-body{background:var(--color-fondo-oscuro);color:#E2E8F0}
-.sala{position:relative;height:calc(100vh - 56px);overflow:hidden}
-.fondo{position:absolute;inset:0 0 110px 0;width:100%;height:calc(100% - 110px)}
-.zo{fill:#1E293B;stroke:#334155;stroke-width:1;transition:fill var(--duracion-media)}
-.zo.alerta{fill:#DC262640;stroke:#F87171;stroke-width:2;animation:pulso 1.6s var(--curva) infinite}
-@keyframes pulso{50%{fill:#DC262670}}
-.cauce{stroke:#38BDF8}.p{stroke:none;opacity:.75}
-.est circle{fill:#0EA5E9;stroke:#E0F2FE;stroke-width:2}.est text{fill:#BAE6FD;font-size:13px;text-anchor:middle;font-weight:600}
-.flot{position:absolute;background:#0F172AE6;border:1px solid #1E293B;border-radius:var(--radio);box-shadow:var(--sombra-panel);padding:16px}
-.flot.izq{left:20px;top:20px;width:280px}.flot.der{right:20px;top:20px;bottom:130px;width:380px;overflow:auto}
-.flot p{margin:0}.et{font-size:12px;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em}
-.hora{font-size:22px;font-weight:700;margin-top:4px!important}.cifra{font-size:34px;font-weight:700;margin:2px 0 10px!important}
-.nota{font-size:12px;color:#94A3B8}
-.flot h2{font-size:14px;margin:0 0 10px}#feed{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-#feed li{border:1px solid #1E293B;border-radius:var(--radio);padding:10px 12px;background:#020617}
-#feed .z{font-weight:700;color:#FCA5A5}#feed .m{font-size:13px;color:#CBD5E1;margin-top:4px}
-.canal{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;background:#1E3A8A;color:#BFDBFE;margin-right:4px}
-.linea{position:absolute;left:0;right:0;bottom:0;height:110px;display:flex;gap:16px;align-items:center;padding:12px 20px;background:var(--color-superficie-oscura);border-top:1px solid #1E293B}
-.play{width:44px;height:44px;border-radius:50%;border:0;background:#2563EB;color:#fff;font-size:16px;cursor:pointer}
-.graf{flex:1;position:relative;height:86px}.graf svg{width:100%;height:80px;display:block}
-.graf input{position:absolute;left:0;right:0;bottom:-6px;width:100%}
-#spark polyline{fill:none;stroke-width:1.2}#spark line{stroke:#F87171;stroke-dasharray:4 3;stroke-width:1}
-#spark .cursor{stroke:#fff;stroke-width:1.5;stroke-dasharray:none}
-"""
-    js = f"const S={json.dumps(serie)};const H={json.dumps(horas)};const ZI={json.dumps(zinfo, ensure_ascii=False)};" + """
-const COL={'EST-01':'#38BDF8','EST-02':'#A78BFA','EST-03':'#34D399','EST-04':'#FBBF24'};
-const MAX=50,sp=document.getElementById('spark');
-let g='';for(const [e,v] of Object.entries(S)){g+=`<polyline stroke="${COL[e]}" points="${v.map((x,i)=>i+','+(80-x/MAX*78).toFixed(1)).join(' ')}"/>`}
-g+=`<line x1="0" x2="720" y1="${80-25/MAX*78}" y2="${80-25/MAX*78}"/><line class="cursor" id="cur" x1="0" x2="0" y1="0" y2="80"/>`;sp.innerHTML=g;
-const VENT=3;
-function activas(t){const r=[];for(const [z,i] of Object.entries(ZI)){if(!i.umbral||!i.est)continue;let mx=0,cuando=-1;
-for(let k=Math.max(0,t-VENT);k<=t;k++){if(S[i.est][k]>=i.umbral&&S[i.est][k]>=mx){mx=S[i.est][k];cuando=k}}if(cuando>=0)r.push([z,mx,cuando])}return r}
-const fmt=h=>{const d=new Date(h.replace(' ','T'));return d.toLocaleDateString('es-CO',{day:'numeric',month:'short'})+' · '+h.slice(11)};
-function pintar(t){t=+t;document.getElementById('hora').textContent=fmt(H[t]);document.getElementById('cur').setAttribute('x1',t);document.getElementById('cur').setAttribute('x2',t);
-const a=activas(t),on=new Set(a.map(x=>x[0]));document.querySelectorAll('.zo').forEach(p=>p.classList.toggle('alerta',on.has(p.dataset.zona)));
-document.getElementById('nz').textContent=a.length;document.getElementById('nh').textContent=a.reduce((s,x)=>s+ZI[x[0]].aceptan,0);
-document.getElementById('feed').innerHTML=a.length?a.sort((x,y)=>y[1]-x[1]).map(([z,mx,k])=>`<li><div><span class="z">${z}</span> ${ZI[z].nombre}</div>
-<div class="m num">${mx} mm/h en ${ZI[z].est} (umbral ${ZI[z].umbral}) · ${fmt(H[k])}</div>
-<div class="m"><span class="canal">Correo</span><span class="canal">SMS</span> Alerta general de zona + ${ZI[z].aceptan} de ${ZI[z].hogares} hogares con consentimiento · ${ZI[z].criticos} inmuebles críticos</div></li>`).join(''):'<li class="m">Sin zonas sobre el umbral en las últimas 3 horas.</li>'}
-const r=document.getElementById('t');r.addEventListener('input',()=>pintar(r.value));
-let timer=null;document.getElementById('play').addEventListener('click',e=>{if(timer){clearInterval(timer);timer=null;e.target.textContent='▶';e.target.setAttribute('aria-label','Reproducir');return}
-e.target.textContent='❚❚';e.target.setAttribute('aria-label','Pausar');const paso=matchMedia('(prefers-reduced-motion: reduce)').matches?6:1;
-timer=setInterval(()=>{r.value=(+r.value+paso)%H.length;pintar(r.value)},120)});
-pintar(r.value);
-"""
-    return html("Sala de monitoreo", css, cuerpo, js, tema="dark")
-
-
-# ---------------------------------------------------------------- system.html
+# ------------------------------------------------------------------ system.html
 
 def system_html():
-    swatch = lambda n, v, d="": f'<figure><div class="sw" style="background:{v}"></div><figcaption><code>{n}</code><br><span class="num">{v}</span>{"<br>" + d if d else ""}</figcaption></figure>'
-    riesgo = "".join(swatch(f"--color-riesgo-{n}", v) for n, v in [("critico", "#991B1B"), ("alto", "#EA580C"), ("medio", "#F59E0B"), ("bajo", "#0D9488")])
-    mapa = "".join(swatch(n, v) for n, v in [("--color-amenaza-alta", "#DC2626"), ("--color-amenaza-media", "#FB923C"), ("--color-cauce", "#0284C7")])
-    medida = "".join(swatch(f"--color-medida-{n}", v) for n, v in [("reubicar", "#7C3AED"), ("mitigar", "#2563EB"), ("vigilar", "#64748B"), ("comunicar", "#059669")])
-    neutros = "".join(swatch(n, v) for n, v in [("--color-fondo", "#F8FAFC"), ("--color-superficie", "#FFFFFF"), ("--color-borde", "#E2E8F0"),
-                                                 ("--color-texto-suave", "#64748B"), ("--color-texto", "#0F172A"), ("--color-fondo-oscuro", "#020617")])
-    pastillas = "".join(f'<span class="pastilla niv-{n}">{NOMBRE_NIVEL[n]}</span>' for n in NIVELES)
-    medidas = "".join(f'<span class="pastilla" style="background:{c}1F;color:{c}">{t}</span>' for t, c in
-                      [("Reubicar", "#6D28D9"), ("Mitigar", "#1D4ED8"), ("Vigilar y controlar ocupación", "#475569"), ("Comunicar", "#047857")])
-    cuerpo = f"""<main class="sys">
-<header><h1>Sistema de diseño — Territorio Previene</h1>
-<p class="suave">Tipografía encontrada en <code>app/resources/css/app.css</code>. Colores, espaciado, sombras y movimiento: <b>propuesta</b> de <code>docs/diseno.md</code>, pendiente de aceptar.</p></header>
-<section><h2>Nivel de riesgo</h2><div class="fila-sw">{riesgo}</div><p>{pastillas}</p></section>
+    sw = lambda n, v: f'<figure><div class="sw" style="background:{v}"></div><figcaption><code>{n}</code><br><span class="num">{v}</span></figcaption></figure>'
+    grupo = lambda xs: "".join(sw(n, v) for n, v in xs)
+    riesgo = grupo([("--color-riesgo-critico", "#991B1B"), ("--color-riesgo-alto", "#EA580C"), ("--color-riesgo-medio", "#F59E0B"), ("--color-riesgo-bajo", "#0D9488")])
+    mapa = grupo([("--color-amenaza-alta", "#DC2626"), ("--color-amenaza-media", "#FB923C"), ("--color-cauce", "#0284C7")])
+    medida = grupo([("--color-medida-reubicar", "#7C3AED"), ("--color-medida-mitigar", "#2563EB"), ("--color-medida-vigilar", "#64748B"), ("--color-medida-comunicar", "#059669")])
+    neutros = grupo([("--color-fondo", "#F8FAFC"), ("--color-superficie", "#FFFFFF"), ("--color-borde", "#E2E8F0"), ("--color-texto-suave", "#64748B"), ("--color-texto", "#0F172A"), ("--color-fondo-oscuro", "#020617")])
+    pastillas = "".join(f'<span class="pastilla niv-{n}">{NOMBRE_NIVEL[n]}</span> ' for n in NIVELES)
+    medidas = "".join(f'<span class="pastilla med-{m}">{t}</span> ' for m, t in [("reubicar", "Reubicar"), ("obra", "Mitigar con obra"), ("vigilar", "Vigilar y controlar ocupación"), ("comunicar", "Comunicar")])
+    cuerpo = f"""<main class="sys"><header><h1>Sistema de diseño — Territorio Previene</h1>
+<p class="et">Tipografía encontrada en <code>app/resources/css/app.css</code>. Colores, espaciado, sombras y movimiento: <b>propuesta</b> de <code>docs/diseno.md</code>, pendiente de aceptar.</p></header>
+<section><h2>Nivel de riesgo</h2><div class="fila-sw">{riesgo}</div><p style="margin-top:10px">{pastillas}</p></section>
 <section><h2>Mapa</h2><div class="fila-sw">{mapa}</div></section>
-<section><h2>Medidas del plan</h2><div class="fila-sw">{medida}</div><p>{medidas}</p></section>
+<section><h2>Medidas del plan</h2><div class="fila-sw">{medida}</div><p style="margin-top:10px">{medidas}</p></section>
 <section><h2>Neutros</h2><div class="fila-sw">{neutros}</div></section>
-<section><h2>Tipografía</h2><p style="font-size:30px;font-weight:700;margin:0" class="num">88 inmuebles críticos</p><p style="font-size:16px;margin:4px 0">Texto de interfaz · pila de sistema (respaldo de Instrument Sans)</p><p class="suave" style="font-size:13px;margin:0">Texto suave para etiquetas y notas · cifras tabulares 0123456789</p></section>
-<section><h2>Espaciado y radio</h2><div class="esp">{''.join(f'<div><div class="caja" style="width:{v}px;height:{v}px"></div><code>{v}px</code></div>' for v in (4, 8, 12, 16, 24))}
-<div><div class="caja" style="width:48px;height:32px;border-radius:8px"></div><code>--radio 8px</code></div></div></section>
-<section><h2>Sombras</h2><div class="esp"><div class="tarjeta" style="padding:16px">--sombra-sm</div><div class="tarjeta" style="padding:16px;box-shadow:var(--sombra-panel)">--sombra-panel</div></div></section>
+<section><h2>Tipografía</h2><p class="num" style="font-size:30px;font-weight:700">88 inmuebles críticos</p><p style="font-size:16px;margin:4px 0">Texto de interfaz · pila de sistema (respaldo de Instrument Sans)</p><p class="et">Texto suave para etiquetas y notas · cifras tabulares 0123456789</p></section>
+<section><h2>Espaciado, radio y sombras</h2><div class="esp">{''.join(f'<div><div class="caja" style="width:{v}px;height:{v}px"></div><code>{v}px</code></div>' for v in (4, 8, 12, 16, 24))}<div class="card">--sombra-sm · radio 8px</div><div class="card" style="box-shadow:var(--sombra-panel)">--sombra-panel</div></div></section>
 <section><h2>Movimiento</h2><p><code>--duracion-rapida 150ms</code> · <code>--duracion-media 250ms</code> · <code>--curva cubic-bezier(0.2,0,0,1)</code>. Con movimiento reducido: sin pulsos ni transiciones.</p></section>
-<section><h2>Componentes</h2><div class="comp">
-<div class="tarjeta" style="padding:12px 14px"><p class="suave" style="margin:0">Inmuebles críticos</p><p class="num" style="font-size:30px;font-weight:700;margin:2px 0">88</p><p class="suave num" style="margin:0">de 910 · 711 personas</p></div>
-<div class="tarjeta" style="padding:14px;width:320px"><p style="margin:0 0 8px;font-weight:600">¿Qué subió su puntaje?</p>
-<div style="display:flex;justify-content:space-between"><span>A 12 m del cauce</span><span class="num">+18.4</span></div><div class="barra"><span class="c-amenaza" style="width:90%"></span></div>
-<div style="display:flex;justify-content:space-between;margin-top:8px"><span>Materiales recuperados</span><span class="num">+9.1</span></div><div class="barra"><span class="c-vulnerabilidad_fisica" style="width:45%"></span></div></div>
-<div style="display:flex;gap:8px;align-items:center"><button class="chip" aria-pressed="true">Todas</button><button class="chip" aria-pressed="false">Inundación</button><button class="chip" aria-pressed="false">Deslizamiento</button></div>
-</div></section></main>"""
-    css = """
-.sys{max-width:1440px;padding:40px 56px}.sys h1{margin:0 0 6px;font-size:28px}
-.sys section{margin-top:32px}.sys h2{font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--color-texto-suave);margin:0 0 12px}
-.fila-sw{display:flex;flex-wrap:wrap;gap:16px}figure{margin:0;width:150px;font-size:12px}
-.sw{height:64px;border-radius:var(--radio);border:1px solid var(--color-borde)}
-.esp{display:flex;gap:24px;align-items:flex-end}.caja{background:#CBD5E1}
-.comp{display:flex;gap:24px;align-items:flex-start}
-"""
-    return html("Sistema de diseño", css, cuerpo)
+<section><h2>Componentes</h2><div class="esp" style="align-items:flex-start">
+<div class="kpi"><p class="et">Inmuebles críticos</p><p class="g num">88</p><p class="et num">de 910 · 711 personas</p></div>
+<div class="card" style="width:320px"><p style="font-weight:600;margin-bottom:8px">¿Qué subió su puntaje?</p><ul class="aportes"><li><span>A 12 m del cauce</span><span class="num">+18.4</span><div class="barra"><span class="c-amenaza" style="width:90%"></span></div></li><li><span>Materiales recuperados</span><span class="num">+9.1</span><div class="barra"><span class="c-vulnerabilidad_fisica" style="width:45%"></span></div></li></ul></div>
+<button class="btn prim">Ficha para la familia</button></div></section></main>"""
+    css = """.sys{max-width:1440px;padding:40px 56px}.sys section{margin-top:30px}.sys h2{font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--texto-suave)}
+.fila-sw{display:flex;flex-wrap:wrap;gap:16px}figure{margin:0;width:150px;font-size:12px}.sw{height:64px;border-radius:var(--radio);border:1px solid var(--borde)}
+.esp{display:flex;gap:24px;align-items:flex-end}.caja{background:#CBD5E1}"""
+    return f'<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Sistema de diseño</title><style>{CSS_BASE}{css}</style></head><body>{cuerpo}</body></html>\n'
 
 
-# ---------------------------------------------------------------- escribir
+# ------------------------------------------------------------------ escribir
 
 DESTINO.mkdir(parents=True, exist_ok=True)
 (RAIZ / "design" / "system.html").write_text(system_html(), encoding="utf-8")
-archivos = [
-    ("01-mapa-al-centro.html", artboard_01(), "Mapa al centro",
-     "Todo a la vista: indicadores, lista, mapa y explicación en una pantalla; denso, pide pantalla de 1440 px o más"),
-    ("02-zonas-primero.html", artboard_02(), "Zonas primero",
-     "Decide a escala de zona, como pide el plan; el detalle de cada inmueble queda a un clic más"),
-    ("03-sala-de-monitoreo.html", artboard_03(), "Sala de monitoreo",
-     "Impacta en la demo y cuenta la alerta por lluvia en vivo; menos denso y oscuro, peor para trabajo de oficina e impresión"),
-]
-for nombre, contenido, _, _ in archivos:
-    (DESTINO / nombre).write_text(contenido, encoding="utf-8")
-manifiesto = {
-    "title": "Panel del funcionario",
-    "brief": "Pantalla principal de Territorio Previene para el equipo de prevención del riesgo: dónde intervenir, con qué prioridad y por qué. Datos reales del motor (910 inmuebles, 14 zonas).",
-    "artboards": [{"file": n, "title": t, "tradeoff": tr, "width": 1440, "height": 900} for n, _, t, tr in archivos],
-}
-(DESTINO / "design.json").write_text(json.dumps(manifiesto, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-for n, c, _, _ in archivos:
-    print(f"{n}: {len(c) // 1024} KB")
+for nombre, titulo, layout, shell, css, _ in DIRECCIONES:
+    tema = "dark" if nombre.startswith("03") else "light"
+    (DESTINO / nombre).write_text(documento(titulo, layout, shell, css, tema), encoding="utf-8")
+(DESTINO / "design.json").write_text(json.dumps({
+    "title": "Territorio Previene — app completa",
+    "brief": "App completa con los tres usuarios del reto: Planeación (Mapa, Plan por zona, Alertas, Calidad de datos), Campo (visitas desde el celular) y Ciudadanía (Consulta pública y Mi vivienda con la ficha para la familia). Datos reales del motor; el plan se simula con las reglas propuestas en docs/diseno.md.",
+    "artboards": [{"file": n, "title": t, "tradeoff": tr, "width": 1440, "height": 900} for n, t, _, _, _, tr in DIRECCIONES],
+}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+print("Medidas:", dict(conteo_medidas))
+print("Meta:", meta["antes"], "->", meta["despues"], "costo total M:", meta["costo"])
+for r in plan:
+    print(f"  {r['orden']:>2} {r['z']} {r['med']:<12} críticos {r['ca']}->{r['cd']} costo {r['costo']:>9.1f} M ratio {r['ratio']:.3f}")

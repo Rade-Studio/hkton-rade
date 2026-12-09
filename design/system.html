@@ -1,73 +1,170 @@
-<!doctype html>
-<html lang="es" data-tema="light"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sistema de diseño — Territorio Previene</title>
-<style>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Sistema de diseño</title><style>
 :root{
   --color-riesgo-critico:#991B1B;--color-riesgo-alto:#EA580C;--color-riesgo-medio:#F59E0B;--color-riesgo-bajo:#0D9488;
-  --color-amenaza-alta:#DC2626;--color-amenaza-media:#FB923C;--color-cauce:#0284C7;
+  --color-cauce:#0284C7;--color-foco:#2563EB;
   --color-medida-reubicar:#7C3AED;--color-medida-mitigar:#2563EB;--color-medida-vigilar:#64748B;--color-medida-comunicar:#059669;
-  --color-fondo:#F8FAFC;--color-superficie:#FFFFFF;--color-borde:#E2E8F0;--color-texto-suave:#64748B;--color-texto:#0F172A;
-  --color-fondo-oscuro:#020617;--color-superficie-oscura:#0F172A;--color-foco:#2563EB;
-  --espacio-1:4px;--espacio-2:8px;--espacio-3:12px;--espacio-4:16px;--espacio-6:24px;
-  --radio:8px;--radio-pastilla:999px;
-  --sombra-sm:0 1px 2px 0 rgb(0 0 0 / 0.05);--sombra-panel:0 4px 16px -4px rgb(15 23 42 / 0.12);
+  --fondo:#F8FAFC;--superficie:#FFFFFF;--borde:#E2E8F0;--texto:#0F172A;--texto-suave:#64748B;--hover:#F1F5F9;--mapa-fondo:#EEF2F6;
+  --z-alta-f:#DC26262E;--z-alta-b:#DC262699;--z-media-f:#FB923C24;--z-media-b:#FB923C99;
+  --t-critico:#7F1D1D;--t-alto:#9A3412;--t-medio:#92400E;--t-bajo:#115E59;
+  --t-reubicar:#6D28D9;--t-obra:#1D4ED8;--t-mejoramiento:#1D4ED8;--t-vigilar:#475569;--t-comunicar:#047857;
+  --serie-EST-01:#38BDF8;--serie-EST-02:#A78BFA;--serie-EST-03:#34D399;--serie-EST-04:#FBBF24;
+  --radio:8px;--sombra-sm:0 1px 2px 0 rgb(0 0 0 / 0.05);--sombra-panel:0 4px 16px -4px rgb(15 23 42 / 0.12);
   --duracion-rapida:150ms;--duracion-media:250ms;--curva:cubic-bezier(0.2,0,0,1);
   --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
-*{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{font-family:var(--font-sans);color:var(--color-texto);background:var(--color-fondo);font-size:14px;line-height:1.45}
-.num{font-variant-numeric:tabular-nums}
-button,select{font:inherit;color:inherit}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:var(--font-sans);color:var(--texto);background:var(--fondo);font-size:14px;line-height:1.45}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:16px;margin:0 0 6px}p{margin:0}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:2px solid var(--color-foco);outline-offset:2px}
-.suave{color:var(--color-texto-suave)}
-.tarjeta{background:var(--color-superficie);border:1px solid var(--color-borde);border-radius:var(--radio);box-shadow:var(--sombra-sm)}
-.pastilla{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:var(--radio-pastilla);font-size:12px;font-weight:600;white-space:nowrap}
-.pastilla::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
-.niv-critico{background:#991B1B1F;color:#7F1D1D}.niv-critico::before{background:var(--color-riesgo-critico)}
-.niv-alto{background:#EA580C1F;color:#9A3412}.niv-alto::before{background:var(--color-riesgo-alto)}
-.niv-medio{background:#F59E0B26;color:#92400E}.niv-medio::before{background:var(--color-riesgo-medio)}
-.niv-bajo{background:#0D94881F;color:#115E59}.niv-bajo::before{background:var(--color-riesgo-bajo)}
-svg .zona{stroke-width:1}
-svg .zona-alta{fill:#DC26262E;stroke:#DC262699}
-svg .zona-media{fill:#FB923C24;stroke:#FB923C99}
-svg .cauce{fill:none;stroke:var(--color-cauce);stroke-width:2.5;stroke-linecap:round}
-svg .p{stroke:#fff;stroke-width:1;cursor:pointer;transition:opacity var(--duracion-rapida) var(--curva)}
-svg .n-critico{fill:var(--color-riesgo-critico)}svg .n-alto{fill:var(--color-riesgo-alto)}
-svg .n-medio{fill:var(--color-riesgo-medio)}svg .n-bajo{fill:var(--color-riesgo-bajo)}
-svg .p.oculto{opacity:.08;pointer-events:none}
-svg .p.sel{stroke:#0F172A;stroke-width:2.5}
-.barra{height:8px;border-radius:4px;background:#E2E8F0;overflow:hidden}
-.barra>span{display:block;height:100%;border-radius:4px}
+.num{font-variant-numeric:tabular-nums}.et{color:var(--texto-suave);font-size:13px}.nw{white-space:nowrap}
+.card{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);box-shadow:var(--sombra-sm);padding:14px 16px;min-width:0}
+.h{font-size:13px;font-weight:600;margin:0 0 10px}
+.sub{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--texto-suave);margin:18px 0 8px;font-weight:600}
+.g{font-size:28px;font-weight:700;line-height:1.15}
+.pastilla{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;vertical-align:middle}
+.pastilla::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.niv-critico{background:#991B1B1F;color:var(--t-critico)}.niv-critico::before{background:var(--color-riesgo-critico)}
+.niv-alto{background:#EA580C1F;color:var(--t-alto)}.niv-alto::before{background:var(--color-riesgo-alto)}
+.niv-medio{background:#F59E0B26;color:var(--t-medio)}.niv-medio::before{background:var(--color-riesgo-medio)}
+.niv-bajo{background:#0D94881F;color:var(--t-bajo)}.niv-bajo::before{background:var(--color-riesgo-bajo)}
+.med-reubicar{background:#7C3AED1F;color:var(--t-reubicar)}.med-reubicar::before{background:var(--color-medida-reubicar)}
+.med-obra,.med-mejoramiento{background:#2563EB1F;color:var(--t-obra)}.med-obra::before,.med-mejoramiento::before{background:var(--color-medida-mitigar)}
+.med-vigilar{background:#64748B26;color:var(--t-vigilar)}.med-vigilar::before{background:var(--color-medida-vigilar)}
+.med-comunicar{background:#0596691F;color:var(--t-comunicar)}.med-comunicar::before{background:var(--color-medida-comunicar)}
+.marca-q{background:var(--hover);color:var(--texto-suave)}.marca-q::before{display:none}
+.nueva{background:#2563EB1F;color:var(--t-obra)}
+/* indicadores */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);padding:10px 14px}
+.kpi.ancho{grid-column:1/-1}.vuln{margin-top:4px;font-size:13px}.vuln b{font-size:18px;color:var(--color-riesgo-critico)}
+.metas{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.meta .g{font-size:24px}.flecha{color:var(--texto-suave);font-weight:400}.desp{color:var(--color-medida-comunicar)}
+.costo-total{grid-column:1/-1}
+/* filtros y listas */
+.filtros{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.filtros.fila{grid-template-columns:repeat(4,minmax(0,220px)) auto;align-items:end}
+.filtros label{display:grid;gap:2px;font-size:12px;color:var(--texto-suave)}
+.filtros select{padding:6px 8px;border:1px solid var(--borde);border-radius:6px;background:var(--superficie);color:var(--texto);min-width:0}
+.btn{border:1px solid var(--borde);background:var(--superficie);border-radius:6px;padding:7px 12px;font-weight:600}
+.btn.prim{background:var(--texto);border-color:var(--texto);color:var(--superficie)}
+.limpiar{border:0;background:none;color:var(--color-foco);text-decoration:underline;padding:6px 0;text-align:left}
+.cuenta{padding:0 0 6px}
+.filas{list-style:none;margin:0;padding:0}
+.fila{width:100%;display:grid;grid-template-columns:40px 1fr auto auto;gap:8px;align-items:center;text-align:left;padding:8px 6px;background:none;border:0;border-top:1px solid var(--borde)}
+.fila:hover,.fila[aria-current=true]{background:var(--hover)}
+.tb{width:100%;border-collapse:collapse}
+.tb th{position:sticky;top:0;background:var(--superficie);text-align:left;font-size:12px;font-weight:600;color:var(--texto-suave);padding:8px 10px;border-bottom:1px solid var(--borde);z-index:1}
+.tb td{padding:8px 10px;border-bottom:1px solid var(--borde);vertical-align:middle}
+.tb tbody tr{cursor:pointer}.tb tbody tr:hover,.tb tbody tr[aria-selected=true]{background:var(--hover)}
+.regla{font-size:12.5px;color:var(--texto-suave);min-width:300px;max-width:52ch}
+.tb td b{white-space:nowrap}
+.vacio{color:var(--texto-suave);padding:16px 0}
+/* detalle */
+.punt{font-size:30px;font-weight:700;margin:2px 0}
+.aportes{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.aportes li{display:grid;grid-template-columns:1fr auto;gap:3px 8px}.aportes .barra{grid-column:1/-1}
+.barra{height:8px;border-radius:4px;background:var(--borde);overflow:hidden}.barra>span{display:block;height:100%;border-radius:4px}
+.barra.g{height:12px}
 .c-amenaza{background:#B91C1C}.c-vulnerabilidad_fisica{background:#EA580C}.c-vulnerabilidad_social{background:#7C3AED}.c-exposicion{background:#475569}
-.chip{border:1px solid var(--color-borde);background:var(--color-superficie);border-radius:var(--radio-pastilla);padding:4px 12px;cursor:pointer;font-size:13px}
-.chip[aria-pressed="true"]{background:var(--color-texto);border-color:var(--color-texto);color:#fff}
+.c-plan{background:var(--color-medida-mitigar)}.c-reub{background:var(--color-medida-reubicar)}
+.comps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
+.comps li{display:flex;justify-content:space-between;border-bottom:1px solid var(--borde);padding-bottom:4px}
+.conplan{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.mez{list-style:none;margin:0;padding:0;display:grid;gap:6px}.mez li{display:flex;justify-content:space-between;gap:8px}
+.cmp{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;font-size:13px}
+/* mapa */
+.mapa{position:relative;overflow:hidden;background:var(--mapa-fondo);padding:0}
+.mapa-svg{width:100%;height:100%;display:block}
+.z-alta{fill:var(--z-alta-f);stroke:var(--z-alta-b);stroke-width:1}.z-media{fill:var(--z-media-f);stroke:var(--z-media-b);stroke-width:1}
+.z-alta,.z-media{cursor:pointer}
+.z-coro{stroke:#7F1D1D66;stroke-width:1;cursor:pointer}.z-coro.sel{stroke:var(--texto);stroke-width:3}
+.z-al{fill:var(--z-al-f,#E2E8F0);stroke:var(--z-al-b,#CBD5E1);stroke-width:1;transition:fill var(--duracion-media)}
+.z-al.on{fill:#DC262640;stroke:#F87171;stroke-width:2.5;animation:pulso 1.6s var(--curva) infinite}
+@keyframes pulso{50%{fill:#DC262670}}
+.cauce{fill:none;stroke:var(--color-cauce);stroke-width:2.5;stroke-linecap:round}
+.p{stroke:var(--superficie);stroke-width:1;cursor:pointer}
+.n-critico{fill:var(--color-riesgo-critico)}.n-alto{fill:var(--color-riesgo-alto)}.n-medio{fill:var(--color-riesgo-medio)}.n-bajo{fill:var(--color-riesgo-bajo)}
+.p.oculto{opacity:.07;pointer-events:none}.p.sel{stroke:var(--texto);stroke-width:3}
+.tenue .p{opacity:.35;pointer-events:none}
+.etq{font-size:26px;font-weight:700;fill:var(--texto);text-anchor:middle;paint-order:stroke;stroke:var(--superficie);stroke-width:6px;pointer-events:none}
+.est circle{fill:#0EA5E9;stroke:#E0F2FE;stroke-width:2}.est text{fill:var(--texto);font-size:15px;text-anchor:middle;font-weight:700;paint-order:stroke;stroke:var(--superficie);stroke-width:4px}
+.leyenda{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--superficie);padding:7px 9px;border-radius:var(--radio);box-shadow:var(--sombra-panel);font-size:12px;max-width:calc(100% - 20px)}
+.ley-z::before,.ley-c::before{content:"";display:inline-block;width:14px;height:10px;margin-right:5px;vertical-align:-1px;border-radius:2px}
+.ley-z.alta::before{background:var(--z-alta-f);border:1px solid var(--z-alta-b)}.ley-z.media::before{background:var(--z-media-f);border:1px solid var(--z-media-b)}
+.ley-c::before{height:3px;background:var(--color-cauce);vertical-align:3px}
+.grad{height:8px;border-radius:4px;background:linear-gradient(90deg,rgba(153,27,27,.12),rgba(153,27,27,.62));width:120px}
+/* cortina */
+.cort{position:relative;height:100%;min-height:320px;background:var(--mapa-fondo);border-radius:var(--radio);overflow:hidden}
+.cort .capa{position:absolute;inset:0 0 44px 0}.cort .capa svg{width:100%;height:100%}
+.linea-c{position:absolute;top:0;bottom:44px;width:3px;margin-left:-1.5px;background:var(--texto);pointer-events:none}
+.linea-c::after{content:"⇆";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--texto);color:var(--superficie);border-radius:999px;width:30px;height:30px;display:grid;place-items:center;font-size:14px}
+.lab{position:absolute;top:10px;background:var(--superficie);padding:4px 10px;border-radius:999px;font-weight:600;box-shadow:var(--sombra-panel);font-size:13px}
+.lab.izq{left:10px}.lab.der{right:10px}
+.rc{position:absolute;left:12px;right:12px;bottom:10px;width:calc(100% - 24px)}
+/* alertas */
+.tl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center}
+.play{width:44px;height:44px;border-radius:50%;border:0;background:var(--color-foco);color:#fff;font-size:15px}
+.tl-g{position:relative}.tl-g svg{width:100%;height:76px;display:block}
+.tl-g polyline{fill:none;stroke-width:1.3}.um{stroke:#F87171;stroke-dasharray:4 3;stroke-width:1}.cur{stroke:var(--texto);stroke-width:2}
+.tl-g input{width:100%;margin:0}
+.tl-ley{grid-column:2;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--texto-suave)}
+.tl-ley i{display:inline-block;width:12px;height:3px;margin-right:5px;vertical-align:3px}.um-i{border-top:2px dashed #F87171;height:0!important}
+.hora{font-size:22px;font-weight:700;margin:2px 0 10px}
+.res-g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}
+.feed{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.feed li{border:1px solid var(--borde);border-radius:var(--radio);padding:10px 12px}
+.feed .zt{font-weight:700;color:var(--color-riesgo-critico)}
+.canal{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:#2563EB1F;color:var(--t-obra);margin-right:4px}
+/* calidad */
+.cal-tot{display:flex;gap:24px;align-items:center;margin:14px 0}
+.cal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.cal{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);padding:14px;display:grid;gap:6px;align-content:start}
+.cal h3{margin:0;font-size:15px}.cal.cero .g{color:var(--color-medida-comunicar)}
+.ids{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.chip-id{border:1px solid var(--borde);background:var(--hover);border-radius:6px;padding:1px 7px;font-size:12px}
+/* público */
+.aviso-pub{display:inline-flex;gap:6px;align-items:center;background:#0596691F;color:var(--t-comunicar);border-radius:999px;padding:4px 12px;font-weight:600;font-size:13px}
+/* campo */
+.vis-res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.vis-res>div{background:var(--hover);border-radius:var(--radio);padding:8px 10px}
+.vis-z{display:grid;gap:2px}.vis-z select{padding:6px 8px;border:1px solid var(--borde);border-radius:6px;background:var(--superficie);color:var(--texto)}
+.fila.vis{grid-template-columns:44px 1fr auto}
+.tel{width:390px;margin:0 auto;border:10px solid #0F172A;border-radius:34px;background:#fff;color:#0F172A;overflow:hidden;box-shadow:var(--sombra-panel)}
+.tel-cab{padding:16px 18px;background:#F1F5F9;border-bottom:1px solid #E2E8F0}.tel .et{color:#64748B}
+.tel .niv-critico{color:#7F1D1D}.tel .niv-alto{color:#9A3412}.tel .niv-medio{color:#92400E}.tel .niv-bajo{color:#115E59}.tel .med-comunicar{color:#047857}
+.tel-form{padding:14px 18px;display:grid;gap:12px}.tel-form label{display:grid;gap:4px;font-size:13px;font-weight:600}
+.tel-form select,.tel-form input[type=number],.tel-form textarea{padding:10px;border:1px solid #CBD5E1;border-radius:8px;font-weight:400;background:#fff;color:#0F172A;min-height:44px}
+.tel-form fieldset{border:0;padding:0;margin:0;display:grid;gap:6px}.tel-form legend{font-size:13px;font-weight:600;margin-bottom:4px}
+.tel-form .op{display:inline-flex;gap:6px;font-weight:400;margin-right:16px}.tel-form .chk{display:flex;gap:8px;font-weight:400;align-items:center;min-height:32px}
+.tel-form .btn{min-height:44px;background:#fff;color:#0F172A;border-color:#CBD5E1}.tel-form .btn.prim{background:#0F172A;color:#fff;border-color:#0F172A}
+/* familia */
+.fam{max-width:620px;margin:0 auto;display:grid;gap:12px}.fam .hoja{width:auto;max-height:none;box-shadow:var(--sombra-panel)}
+.fam-b{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:end}.fam-b label{grid-column:1/-1}
+.fam-b input{padding:10px 12px;border:1px solid var(--borde);border-radius:8px;background:var(--superficie);color:var(--texto);font-size:16px;min-height:44px}
+/* ficha */
+#ficha{position:fixed;inset:0;background:rgb(15 23 42 / .55);display:grid;place-items:center;z-index:20;padding:20px}
+#ficha[hidden]{display:none}
+.hoja{background:#fff;color:#0F172A;width:560px;max-height:calc(100vh - 40px);overflow:auto;border-radius:12px;padding:28px 32px;box-shadow:var(--sombra-panel)}
+.hoja-acc{display:flex;justify-content:flex-end;gap:8px;margin:-10px -12px 8px 0}
+.hoja h2{font-size:22px}.hoja h3{font-size:15px;margin:18px 0 6px}.hoja ul{margin:0;padding-left:20px;display:grid;gap:4px}
+.nivel-g{border-radius:10px;padding:14px;text-align:center;font-size:26px;font-weight:800;color:#fff;margin:14px 0}
+.nivel-g.niv-critico{background:#991B1B}.nivel-g.niv-alto{background:#EA580C}.nivel-g.niv-medio{background:#F59E0B;color:#0F172A}.nivel-g.niv-bajo{background:#0D9488}
+.nivel-g::before{display:none}
+.linea123{margin-top:18px;border:2px solid #0F172A;border-radius:10px;padding:12px;text-align:center;font-size:18px;font-weight:800}
+@media print{body>*:not(#ficha){display:none!important}#ficha{position:static;background:none;padding:0}.hoja{box-shadow:none;width:auto;max-height:none}.hoja-acc{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-
-.sys{max-width:1440px;padding:40px 56px}.sys h1{margin:0 0 6px;font-size:28px}
-.sys section{margin-top:32px}.sys h2{font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--color-texto-suave);margin:0 0 12px}
-.fila-sw{display:flex;flex-wrap:wrap;gap:16px}figure{margin:0;width:150px;font-size:12px}
-.sw{height:64px;border-radius:var(--radio);border:1px solid var(--color-borde)}
-.esp{display:flex;gap:24px;align-items:flex-end}.caja{background:#CBD5E1}
-.comp{display:flex;gap:24px;align-items:flex-start}
-</style></head>
-<body><main class="sys">
-<header><h1>Sistema de diseño — Territorio Previene</h1>
-<p class="suave">Tipografía encontrada en <code>app/resources/css/app.css</code>. Colores, espaciado, sombras y movimiento: <b>propuesta</b> de <code>docs/diseno.md</code>, pendiente de aceptar.</p></header>
-<section><h2>Nivel de riesgo</h2><div class="fila-sw"><figure><div class="sw" style="background:#991B1B"></div><figcaption><code>--color-riesgo-critico</code><br><span class="num">#991B1B</span></figcaption></figure><figure><div class="sw" style="background:#EA580C"></div><figcaption><code>--color-riesgo-alto</code><br><span class="num">#EA580C</span></figcaption></figure><figure><div class="sw" style="background:#F59E0B"></div><figcaption><code>--color-riesgo-medio</code><br><span class="num">#F59E0B</span></figcaption></figure><figure><div class="sw" style="background:#0D9488"></div><figcaption><code>--color-riesgo-bajo</code><br><span class="num">#0D9488</span></figcaption></figure></div><p><span class="pastilla niv-critico">Crítico</span><span class="pastilla niv-alto">Alto</span><span class="pastilla niv-medio">Medio</span><span class="pastilla niv-bajo">Bajo</span></p></section>
+.sys{max-width:1440px;padding:40px 56px}.sys section{margin-top:30px}.sys h2{font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--texto-suave)}
+.fila-sw{display:flex;flex-wrap:wrap;gap:16px}figure{margin:0;width:150px;font-size:12px}.sw{height:64px;border-radius:var(--radio);border:1px solid var(--borde)}
+.esp{display:flex;gap:24px;align-items:flex-end}.caja{background:#CBD5E1}</style></head><body><main class="sys"><header><h1>Sistema de diseño — Territorio Previene</h1>
+<p class="et">Tipografía encontrada en <code>app/resources/css/app.css</code>. Colores, espaciado, sombras y movimiento: <b>propuesta</b> de <code>docs/diseno.md</code>, pendiente de aceptar.</p></header>
+<section><h2>Nivel de riesgo</h2><div class="fila-sw"><figure><div class="sw" style="background:#991B1B"></div><figcaption><code>--color-riesgo-critico</code><br><span class="num">#991B1B</span></figcaption></figure><figure><div class="sw" style="background:#EA580C"></div><figcaption><code>--color-riesgo-alto</code><br><span class="num">#EA580C</span></figcaption></figure><figure><div class="sw" style="background:#F59E0B"></div><figcaption><code>--color-riesgo-medio</code><br><span class="num">#F59E0B</span></figcaption></figure><figure><div class="sw" style="background:#0D9488"></div><figcaption><code>--color-riesgo-bajo</code><br><span class="num">#0D9488</span></figcaption></figure></div><p style="margin-top:10px"><span class="pastilla niv-critico">Crítico</span> <span class="pastilla niv-alto">Alto</span> <span class="pastilla niv-medio">Medio</span> <span class="pastilla niv-bajo">Bajo</span> </p></section>
 <section><h2>Mapa</h2><div class="fila-sw"><figure><div class="sw" style="background:#DC2626"></div><figcaption><code>--color-amenaza-alta</code><br><span class="num">#DC2626</span></figcaption></figure><figure><div class="sw" style="background:#FB923C"></div><figcaption><code>--color-amenaza-media</code><br><span class="num">#FB923C</span></figcaption></figure><figure><div class="sw" style="background:#0284C7"></div><figcaption><code>--color-cauce</code><br><span class="num">#0284C7</span></figcaption></figure></div></section>
-<section><h2>Medidas del plan</h2><div class="fila-sw"><figure><div class="sw" style="background:#7C3AED"></div><figcaption><code>--color-medida-reubicar</code><br><span class="num">#7C3AED</span></figcaption></figure><figure><div class="sw" style="background:#2563EB"></div><figcaption><code>--color-medida-mitigar</code><br><span class="num">#2563EB</span></figcaption></figure><figure><div class="sw" style="background:#64748B"></div><figcaption><code>--color-medida-vigilar</code><br><span class="num">#64748B</span></figcaption></figure><figure><div class="sw" style="background:#059669"></div><figcaption><code>--color-medida-comunicar</code><br><span class="num">#059669</span></figcaption></figure></div><p><span class="pastilla" style="background:#6D28D91F;color:#6D28D9">Reubicar</span><span class="pastilla" style="background:#1D4ED81F;color:#1D4ED8">Mitigar</span><span class="pastilla" style="background:#4755691F;color:#475569">Vigilar y controlar ocupación</span><span class="pastilla" style="background:#0478571F;color:#047857">Comunicar</span></p></section>
+<section><h2>Medidas del plan</h2><div class="fila-sw"><figure><div class="sw" style="background:#7C3AED"></div><figcaption><code>--color-medida-reubicar</code><br><span class="num">#7C3AED</span></figcaption></figure><figure><div class="sw" style="background:#2563EB"></div><figcaption><code>--color-medida-mitigar</code><br><span class="num">#2563EB</span></figcaption></figure><figure><div class="sw" style="background:#64748B"></div><figcaption><code>--color-medida-vigilar</code><br><span class="num">#64748B</span></figcaption></figure><figure><div class="sw" style="background:#059669"></div><figcaption><code>--color-medida-comunicar</code><br><span class="num">#059669</span></figcaption></figure></div><p style="margin-top:10px"><span class="pastilla med-reubicar">Reubicar</span> <span class="pastilla med-obra">Mitigar con obra</span> <span class="pastilla med-vigilar">Vigilar y controlar ocupación</span> <span class="pastilla med-comunicar">Comunicar</span> </p></section>
 <section><h2>Neutros</h2><div class="fila-sw"><figure><div class="sw" style="background:#F8FAFC"></div><figcaption><code>--color-fondo</code><br><span class="num">#F8FAFC</span></figcaption></figure><figure><div class="sw" style="background:#FFFFFF"></div><figcaption><code>--color-superficie</code><br><span class="num">#FFFFFF</span></figcaption></figure><figure><div class="sw" style="background:#E2E8F0"></div><figcaption><code>--color-borde</code><br><span class="num">#E2E8F0</span></figcaption></figure><figure><div class="sw" style="background:#64748B"></div><figcaption><code>--color-texto-suave</code><br><span class="num">#64748B</span></figcaption></figure><figure><div class="sw" style="background:#0F172A"></div><figcaption><code>--color-texto</code><br><span class="num">#0F172A</span></figcaption></figure><figure><div class="sw" style="background:#020617"></div><figcaption><code>--color-fondo-oscuro</code><br><span class="num">#020617</span></figcaption></figure></div></section>
-<section><h2>Tipografía</h2><p style="font-size:30px;font-weight:700;margin:0" class="num">88 inmuebles críticos</p><p style="font-size:16px;margin:4px 0">Texto de interfaz · pila de sistema (respaldo de Instrument Sans)</p><p class="suave" style="font-size:13px;margin:0">Texto suave para etiquetas y notas · cifras tabulares 0123456789</p></section>
-<section><h2>Espaciado y radio</h2><div class="esp"><div><div class="caja" style="width:4px;height:4px"></div><code>4px</code></div><div><div class="caja" style="width:8px;height:8px"></div><code>8px</code></div><div><div class="caja" style="width:12px;height:12px"></div><code>12px</code></div><div><div class="caja" style="width:16px;height:16px"></div><code>16px</code></div><div><div class="caja" style="width:24px;height:24px"></div><code>24px</code></div>
-<div><div class="caja" style="width:48px;height:32px;border-radius:8px"></div><code>--radio 8px</code></div></div></section>
-<section><h2>Sombras</h2><div class="esp"><div class="tarjeta" style="padding:16px">--sombra-sm</div><div class="tarjeta" style="padding:16px;box-shadow:var(--sombra-panel)">--sombra-panel</div></div></section>
+<section><h2>Tipografía</h2><p class="num" style="font-size:30px;font-weight:700">88 inmuebles críticos</p><p style="font-size:16px;margin:4px 0">Texto de interfaz · pila de sistema (respaldo de Instrument Sans)</p><p class="et">Texto suave para etiquetas y notas · cifras tabulares 0123456789</p></section>
+<section><h2>Espaciado, radio y sombras</h2><div class="esp"><div><div class="caja" style="width:4px;height:4px"></div><code>4px</code></div><div><div class="caja" style="width:8px;height:8px"></div><code>8px</code></div><div><div class="caja" style="width:12px;height:12px"></div><code>12px</code></div><div><div class="caja" style="width:16px;height:16px"></div><code>16px</code></div><div><div class="caja" style="width:24px;height:24px"></div><code>24px</code></div><div class="card">--sombra-sm · radio 8px</div><div class="card" style="box-shadow:var(--sombra-panel)">--sombra-panel</div></div></section>
 <section><h2>Movimiento</h2><p><code>--duracion-rapida 150ms</code> · <code>--duracion-media 250ms</code> · <code>--curva cubic-bezier(0.2,0,0,1)</code>. Con movimiento reducido: sin pulsos ni transiciones.</p></section>
-<section><h2>Componentes</h2><div class="comp">
-<div class="tarjeta" style="padding:12px 14px"><p class="suave" style="margin:0">Inmuebles críticos</p><p class="num" style="font-size:30px;font-weight:700;margin:2px 0">88</p><p class="suave num" style="margin:0">de 910 · 711 personas</p></div>
-<div class="tarjeta" style="padding:14px;width:320px"><p style="margin:0 0 8px;font-weight:600">¿Qué subió su puntaje?</p>
-<div style="display:flex;justify-content:space-between"><span>A 12 m del cauce</span><span class="num">+18.4</span></div><div class="barra"><span class="c-amenaza" style="width:90%"></span></div>
-<div style="display:flex;justify-content:space-between;margin-top:8px"><span>Materiales recuperados</span><span class="num">+9.1</span></div><div class="barra"><span class="c-vulnerabilidad_fisica" style="width:45%"></span></div></div>
-<div style="display:flex;gap:8px;align-items:center"><button class="chip" aria-pressed="true">Todas</button><button class="chip" aria-pressed="false">Inundación</button><button class="chip" aria-pressed="false">Deslizamiento</button></div>
-</div></section></main><script></script></body></html>
+<section><h2>Componentes</h2><div class="esp" style="align-items:flex-start">
+<div class="kpi"><p class="et">Inmuebles críticos</p><p class="g num">88</p><p class="et num">de 910 · 711 personas</p></div>
+<div class="card" style="width:320px"><p style="font-weight:600;margin-bottom:8px">¿Qué subió su puntaje?</p><ul class="aportes"><li><span>A 12 m del cauce</span><span class="num">+18.4</span><div class="barra"><span class="c-amenaza" style="width:90%"></span></div></li><li><span>Materiales recuperados</span><span class="num">+9.1</span><div class="barra"><span class="c-vulnerabilidad_fisica" style="width:45%"></span></div></li></ul></div>
+<button class="btn prim">Ficha para la familia</button></div></section></main></body></html>

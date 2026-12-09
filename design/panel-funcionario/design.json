@@ -1,25 +1,25 @@
 {
-  "title": "Panel del funcionario",
-  "brief": "Pantalla principal de Territorio Previene para el equipo de prevención del riesgo: dónde intervenir, con qué prioridad y por qué. Datos reales del motor (910 inmuebles, 14 zonas).",
+  "title": "Territorio Previene — app completa",
+  "brief": "App completa con los tres usuarios del reto: Planeación (Mapa, Plan por zona, Alertas, Calidad de datos), Campo (visitas desde el celular) y Ciudadanía (Consulta pública y Mi vivienda con la ficha para la familia). Datos reales del motor; el plan se simula con las reglas propuestas en docs/diseno.md.",
   "artboards": [
     {
       "file": "01-mapa-al-centro.html",
       "title": "Mapa al centro",
-      "tradeoff": "Todo a la vista: indicadores, lista, mapa y explicación en una pantalla; denso, pide pantalla de 1440 px o más",
+      "tradeoff": "Barra superior y tres columnas: todo a la vista y denso; pide pantalla de 1440 px o más",
       "width": 1440,
       "height": 900
     },
     {
       "file": "02-zonas-primero.html",
-      "title": "Zonas primero",
-      "tradeoff": "Decide a escala de zona, como pide el plan; el detalle de cada inmueble queda a un clic más",
+      "title": "Informe primero",
+      "tradeoff": "Menú lateral y tablas primero, como un informe de oficina; el mapa acompaña y queda más pequeño",
       "width": 1440,
       "height": 900
     },
     {
       "file": "03-sala-de-monitoreo.html",
       "title": "Sala de monitoreo",
-      "tradeoff": "Impacta en la demo y cuenta la alerta por lluvia en vivo; menos denso y oscuro, peor para trabajo de oficina e impresión",
+      "tradeoff": "Mapa a pantalla completa con paneles flotantes y tema oscuro: impacta en la demo; peor para leer tablas largas e imprimir",
       "width": 1440,
       "height": 900
     }
