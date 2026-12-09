@@ -59,6 +59,8 @@ pub struct Condicion {
     pub zonas: Vec<CondicionZona>,
     /// Entrada «API» del simulador de escenarios: el clima de cada zona según las APIs.
     pub entrada_api: std::collections::BTreeMap<String, escenario::Clima>,
+    /// Entradas «Historial guardado» y «Pronóstico 72 h»: la serie por hora de Open-Meteo por zona.
+    pub serie_api: Option<escenario::SerieApi>,
     /// Lluvia normal de cada mes (NASA POWER desde 1981): temporada seca, de transición o de lluvias.
     pub temporada: Vec<Mes>,
     pub parametros: Parametros,

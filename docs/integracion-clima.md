@@ -18,7 +18,7 @@ Nunca reimplementes las reglas en la app: las mismas funciones sirven a la condi
                    │
                    ▼  clima::leer_open_meteo / leer_nasa_diario / leer_nasa_climatologia
           clima::evaluar(...)  →  condición de hoy por zona
-          clima::escenario::clima_api(...)  →  entrada «APIs de hoy» del simulador
+          clima::escenario::SerieApi::desde(...)  →  serie por hora por zona («Historial guardado» y «Pronóstico 72 h»)
                    │
                    ▼
    GET /api/condicion · GET /api/fuentes · PATCH /api/fuentes/{id} · POST /api/escenarios
@@ -81,13 +81,15 @@ Cada tarea hace lo siguiente:
 Cuerpo de `POST /api/escenarios`:
 
 ```jsonc
-{ "entrada": "archivo", "hora": "2026-09-20 13:00" }   // estaciones del sample
-{ "entrada": "api" }                                     // entrada_api del último cálculo
+{ "entrada": "estaciones", "hora": "2026-09-20 13:00" } // «Estaciones propias»: lluvia cargada en Cargar datos (clima_archivo)
+{ "entrada": "historial", "hora": "2026-12-01T08:00" }   // «Historial guardado»: hora anterior a `ahora` de serie_api
+{ "entrada": "pronostico", "hora": "2026-12-10T15:00" }  // «Pronóstico 72 h»: de `ahora` a `ahora + 72`; 409 si Open-Meteo está apagada
 { "entrada": "manual", "zona": "ZD-01",                  // zona opcional: sin ella, todas
   "clima": { "lluvia_1h": 0, "lluvia_24h": 60, "lluvia_72h_pasada": 0, "suelo": null,
              "tmax": null, "hr_min": null, "viento": null, "dias_secos": 0, "mes_seco": null } }
 ```
 
+- **Serie por hora:** `condicion.json` trae `serie_api` (`horas`, `ahora` = índice de la hora actual, `dias`, `mes_seco` y por zona `lluvia`, `suelo` por hora y `lluvia_dia`, `tmax`, `hr_min`, `viento` por día). `SerieApi::clima(zona, t, parametros)` arma el clima de la hora `t` con las mismas ventanas que las estaciones: lluvia de la hora, de las 24 h que terminan en `t` y de las 72 h anteriores; suelo de la hora; temperatura, humedad y viento del día; días secos hasta ese día. `entrada_api` (resumen de hoy) se mantiene para `clima escenario api`.
 - **Validación:** el `clima` de la entrada manual es un struct tipado (`Valid<T>`; skill `validation-and-input`). Rechaza valores negativos y una humedad del suelo mayor que 1.
 - **Privacidad:** el resultado trae solo conteos por zona (inmuebles, personas, hogares con consentimiento), nunca hogares individuales. La lista de destinatarios se arma aparte y solo con `acepta_notificaciones = True`.
 

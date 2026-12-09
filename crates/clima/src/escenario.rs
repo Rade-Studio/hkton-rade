@@ -1,7 +1,8 @@
 //! Simulador «¿qué pasaría si?»: la misma regla con distinta entrada.
 //!
-//! La entrada puede venir del archivo del reto (estaciones de lluvia), de las APIs
-//! (Open-Meteo y NASA POWER) o escribirse a mano. El resultado dice, por zona, si se alerta,
+//! La entrada puede venir de las estaciones propias (lluvia cargada en «Cargar datos»), de la serie
+//! por hora de Open-Meteo (historial guardado y pronóstico de 72 h, con NASA POWER para el mes seco)
+//! o escribirse a mano. El resultado dice, por zona, si se alerta,
 //! a cuántos inmuebles y personas afecta y cuántos hogares recibirían mensaje.
 
 use crate::condicion::{
@@ -320,4 +321,106 @@ pub fn clima_api(s: &SerieOpenMeteo, mes_seco: Option<bool>, p: &Parametros) -> 
 pub fn mes_seco(nasa: &SerieNasa, clima: &[f64; 12], p: &Parametros) -> Option<bool> {
     let (llovio, normal, _) = lluvia_del_mes(nasa, clima)?;
     Some(normal > 0.0 && llovio < p.incendio_deficit * normal)
+}
+
+// ------------------------------------------------- serie por hora (historial y pronóstico)
+
+/// Serie de Open-Meteo de una zona: por hora (lluvia y suelo) y por día.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct SerieZona {
+    pub lluvia: Vec<Option<f64>>,
+    pub suelo: Vec<Option<f64>>,
+    pub lluvia_dia: Vec<Option<f64>>,
+    pub tmax: Vec<Option<f64>>,
+    pub hr_min: Vec<Option<f64>>,
+    /// km/h, máximo del día.
+    pub viento: Vec<Option<f64>>,
+}
+
+/// Entradas «Historial guardado» (horas antes de `ahora`) y «Pronóstico 72 h» (desde `ahora`):
+/// toda la ventana consultada a Open-Meteo, hora a hora, para reproducirla con la misma regla.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct SerieApi {
+    /// Horas locales (`2026-12-09T11:00`), comunes a todas las zonas.
+    pub horas: Vec<String>,
+    /// Índice de la hora actual en `horas`.
+    pub ahora: usize,
+    pub dias: Vec<String>,
+    /// Mes más seco de lo normal (NASA POWER); `None` si NASA está apagada o falló.
+    pub mes_seco: Option<bool>,
+    pub zonas: BTreeMap<String, SerieZona>,
+}
+
+impl SerieApi {
+    /// Une las series de Open-Meteo (una por punto, en el mismo orden) en una sola.
+    pub fn desde(
+        series: &[SerieOpenMeteo],
+        puntos: &[Punto],
+        mes_seco: Option<bool>,
+    ) -> Option<Self> {
+        let primera = series.first()?;
+        Some(SerieApi {
+            horas: primera.horas.clone(),
+            ahora: primera.indice_ahora()?,
+            dias: primera.dias.clone(),
+            mes_seco,
+            zonas: series
+                .iter()
+                .zip(puntos)
+                .map(|(s, p)| {
+                    (
+                        p.id_zona.clone(),
+                        SerieZona {
+                            lluvia: s.lluvia_h.clone(),
+                            suelo: s.suelo_h.clone(),
+                            lluvia_dia: s.lluvia_d.clone(),
+                            tmax: s.tmax_d.clone(),
+                            hr_min: s.hrmin_d.clone(),
+                            viento: s.viento_max_d.clone(),
+                        },
+                    )
+                })
+                .collect(),
+        })
+    }
+
+    /// Clima de una zona en la hora `t`, con las mismas ventanas que las estaciones:
+    /// lluvia de la hora, de las 24 h que terminan en `t` y de las 72 h anteriores a esas;
+    /// suelo de la hora; temperatura, humedad y viento del día; días secos hasta ese día.
+    pub fn clima(&self, zona: &str, t: usize, p: &Parametros) -> Option<Clima> {
+        let z = self.zonas.get(zona)?;
+        let hora = self.horas.get(t)?;
+        let suma = |a: usize, b: usize| {
+            z.lluvia
+                .get(a..=b.min(z.lluvia.len().saturating_sub(1)))
+                .map(|v| v.iter().flatten().sum::<f64>())
+                .unwrap_or(0.0)
+        };
+        let d = self.dias.iter().position(|d| hora.starts_with(d.as_str()));
+        let dia = |v: &Vec<Option<f64>>| d.and_then(|d| v.get(d).copied().flatten());
+        let secos = d
+            .and_then(|d| z.lluvia_dia.get(..=d))
+            .map(|v| {
+                v.iter()
+                    .rev()
+                    .take_while(|x| x.is_some_and(|x| x < p.incendio_lluvia_dia_seco))
+                    .count() as u32
+            })
+            .unwrap_or(0);
+        Some(Clima {
+            lluvia_1h: z.lluvia.get(t).copied().flatten().unwrap_or(0.0),
+            lluvia_24h: suma(t.saturating_sub(23), t),
+            lluvia_72h_pasada: if t >= 24 {
+                suma(t.saturating_sub(95), t - 24)
+            } else {
+                0.0
+            },
+            suelo: z.suelo.get(t).copied().flatten(),
+            tmax: dia(&z.tmax),
+            hr_min: dia(&z.hr_min),
+            viento: dia(&z.viento),
+            dias_secos: secos,
+            mes_seco: self.mes_seco,
+        })
+    }
 }

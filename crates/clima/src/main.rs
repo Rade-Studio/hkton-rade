@@ -294,6 +294,9 @@ fn main() -> Result<(), Error> {
         .zip(&pts)
         .filter_map(|(s, p)| Some((p.id_zona.clone(), escenario::clima_api(s, seco, &params)?)))
         .collect();
+    let serie_api = om
+        .as_deref()
+        .and_then(|s| escenario::SerieApi::desde(s, &pts, seco));
     let temporada = nasa
         .as_ref()
         .map(|(_, c)| clima::temporada(c))
@@ -303,6 +306,7 @@ fn main() -> Result<(), Error> {
         fuentes,
         zonas,
         entrada_api,
+        serie_api,
         temporada,
         parametros: params,
     };

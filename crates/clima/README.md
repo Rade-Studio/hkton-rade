@@ -7,7 +7,7 @@ Capa aparte del modelo de riesgo: **no cambia el puntaje ni el plan**. Dice cóm
 | `fuentes` | Catálogo de fuentes en palabras simples: qué aporta cada una, dónde se usa, licencia y cita. Indica qué fuentes están encendidas |
 | `lectura` | Arma las URL y lee las respuestas JSON de Open-Meteo y NASA POWER. No usa red |
 | `condicion` | Reglas de **ladera saturada** e **incendio**, con un motivo por dato (su fuente y su fecha) y los próximos días |
-| `escenario` | Simulador «¿qué pasaría si?»: la misma regla con entrada Archivo, API o Manual; inmuebles, personas y hogares con consentimiento por zona |
+| `escenario` | Simulador «¿qué pasaría si?»: la misma regla con entrada Estaciones propias, Historial guardado, Pronóstico 72 h (`SerieApi`, hora a hora) o Manual; inmuebles, personas y hogares con consentimiento por zona |
 
 La biblioteca no consulta la red: la app le pasa las respuestas. Solo el CLI, con la función `red` (activa por defecto), llama a las APIs.
 
