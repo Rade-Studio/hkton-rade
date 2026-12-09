@@ -1,0 +1,50 @@
+# app-real: la app de Territorio Previene, igual al diseño aprobado
+
+Implementar en `app/` (Laravel Rust 0.3 + Inertia + React + TypeScript + Tailwind, SQLite) el diseño elegido en gentle-design, `design/panel-funcionario/01-mapa-al-centro.html`, que genera `scripts/design/generar_artboards.py`.
+El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no reimplementa el modelo.
+
+## Specs
+
+- **S1** «listo, hagamosla, que sea tal cual con el diseño que se aprobo en gentle-design, no quiero ver nada diferente, porque todo me gusto, implementemos y ve agregando lso comentarios al gentle-design»
+  - La app se ve y se comporta igual que el lienzo: barra superior, menú en grupos Riesgo (Mapa, Plan) · Clima (Condición de hoy, Escenarios) · Datos (Cargar, Calidad, Fuentes), «Ver como» Planeación / Campo / Ciudadanía, y todas sus pestañas, paneles, textos, colores (`design/system.md`) e interacciones (Puntos / Calor, zoom y desplazamiento, cortina Hoy / Con el plan, presupuesto, ▶ y deslizador en Escenarios, ficha de la familia).
+  - El mapa es el mismo del lienzo: SVG con las calles reales de OpenStreetMap (`design/panel-funcionario/datos/osm.json`, ODbL), no MapLibre.
+  - Cada avance se reporta en gentle-design con `handoff` (comentario en el lienzo).
+- **S2** Obligatorio del reto (AGENTS.md):
+  1. Cargar y limpiar el sample.
+  2. Mapa interactivo con amenazas, cauces e inmuebles por nivel.
+  3. Puntaje 0–100 y nivel.
+  4. Lista priorizada con filtros por localidad, barrio, zona y tipo de amenaza.
+  5. Explicación por inmueble.
+  6. Plan por zona con medida, cubiertos, orden y regla.
+  7. Indicadores y meta de reducción.
+- **S3** Privacidad (Ley 1581):
+  - La vista pública muestra solo agregados por zona o barrio, nunca hogares ni inmuebles individuales.
+  - Mínimo dos roles, `funcionario` y `publico`. El servidor no envía datos individuales al rol público.
+  - Nunca se exponen teléfono, canal, sexo ni edad del jefe de hogar.
+- **S4** Decisiones previas del líder:
+  - El clima es una capa aparte: no cambia el puntaje ni el plan.
+  - El plan se ordena primero por críticos atendidos.
+  - La carga de datos se revisa antes de publicar, sin reiniciar.
+  - Escenarios tiene las entradas Estaciones propias, Historial guardado, Pronóstico 72 h y Lo escribo yo (condicion-clima S11).
+
+## Tasks
+
+| ID | Specs | Ruta | Commit |
+|---|---|---|---|
+| T1 | S1, S2.6, S2.7 | Motor `crates/riesgo/src/plan.rs`: medida por inmueble, puntaje y nivel con plan, plan por zona, orden, costos, meta y presupuesto, portados de `generar_artboards.py:99-224` y `:830-838`; pruebas que reproducen las cifras del lienzo (88 → 2 críticos, ZI-05 y ZI-01 primeros) | pendiente |
+| T2 | S1, S2, S3 | Backend `app/`: estado en memoria con `riesgo` (y `clima` sin `red`), `GET /api/panel` con la misma forma de datos que `DATA` del lienzo según el rol, roles `planeacion`/`campo`/`publico` con sesión y políticas, seeder; el rol público solo recibe agregados | pendiente |
+| T3 | S1 | Frontend: tokens de `design/system.md` en `app.css`, cascarón (barra, menú en grupos, «Ver como»), mapa SVG con OSM (Puntos / Calor, zoom, cortina), pestañas Mapa y Plan, contra un fixture extraído de `DATA` | pendiente |
+| T4 | S1, S4 | Frontend: pestañas Condición de hoy, Escenarios, Cargar, Calidad, Fuentes, Campo (visitas) y Ciudadanía (público, familia) | pendiente |
+| T5 | S1, S3 | Integración: el frontend consume `/api/panel`; comparación en el navegador contra el lienzo; `handoff` implementado con previewUrl | pendiente |
+| T6 | S4 | Cargar datos real: subir → revisar → publicar con versiones; vuelve a correr el motor sin reiniciar | pendiente |
+| T7 | S1 | Despliegue en Coolify con URL pública | pendiente |
+
+## Log
+
+- **L1** Pedido del líder (2026-12-09): «listo, hagamosla, que sea tal cual con el diseño que se aprobo en gentle-design, no quiero ver nada diferente, porque todo me gusto, implementemos y ve agregando lso comentarios al gentle-design».
+- **L2** Exploración:
+  - `app/` es el starter vacío: solo `/`, `/version` y `/up`, sin roles y sin maplibre.
+  - `riesgo` expone `cargar`, `limpiar`, `puntuar`, `calcular` y `explicar`, pero no `planear` ni `meta` (`Resultado.medida`, `puntaje_con_plan` y `nivel_con_plan` siempre `None`).
+  - El lienzo dibuja el mapa en SVG con OSM y calcula el plan en Python dentro del generador.
+  - Decisión, por S1 («no quiero ver nada diferente»): se conserva el mapa SVG del lienzo en vez de MapLibre.
+  - Contrato entre backend y frontend: la forma de `DATA` del lienzo.
