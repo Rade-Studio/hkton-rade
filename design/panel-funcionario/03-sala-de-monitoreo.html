@@ -201,6 +201,12 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 .b-principal{stroke:var(--osm-v1,#CBD5E1);stroke-width:2.2}.b-secundaria{stroke:var(--osm-v2,#CBD5E1);stroke-width:1.4}.b-terciaria{stroke:var(--osm-v3,#E2E8F0);stroke-width:1}
 .b-rio{stroke:#0284C766;stroke-width:1.6}.b-agua{fill:#0284C71F!important}.b-costa{stroke:var(--osm-costa,#94A3B8);stroke-width:1.2}
 .atr{font-size:13px;fill:var(--texto-suave);text-anchor:end;paint-order:stroke;stroke:var(--mapa-fondo);stroke-width:3px}
+/* zoom */
+.mapa-svg{cursor:grab}.mapa-svg.moviendo{cursor:grabbing}
+.mapa-svg .p,.mapa-svg .etq,.mapa-svg .est{transform-box:fill-box;transform-origin:center;transform:scale(calc(1 / var(--z,1)))}
+.zoom{position:absolute;right:10px;top:54px;display:grid;gap:4px;z-index:3}
+.zoom button{width:34px;height:34px;border-radius:8px;border:1px solid var(--borde);background:var(--superficie);color:var(--texto);font-size:18px;font-weight:700;line-height:1;box-shadow:var(--sombra-sm)}
+.cort .zoom{top:52px}
 /* ficha */
 #ficha{position:fixed;inset:0;background:rgb(15 23 42 / .55);display:grid;place-items:center;z-index:20;padding:20px}
 #ficha[hidden]{display:none}
@@ -251,6 +257,7 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 .cond-der{width:560px!important}.esc-der{width:580px!important}.flot .seg{grid-template-columns:1fr}
 .plan-der .pres{grid-template-columns:1fr}.plan-der .pres-r{text-align:left}.cz,.fu{background:#020617}
 .capa-tog{right:auto;left:392px;top:16px}
+.fondo .zoom{right:auto;left:392px;top:60px}[data-tab=condicion] .fondo .zoom,[data-tab=publico] .fondo .zoom,[data-tab=plan] .fondo .zoom{left:16px}
 /* tablet: los paneles flotantes pasan a una columna bajo el mapa */
 @media (max-width:1100px){
  .top{height:auto;flex-wrap:wrap;gap:8px 16px;padding:10px 16px}
@@ -267,6 +274,7 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
  .cort .lab.der{right:16px}
  .tel{width:100%;max-width:430px}
  .capa-tog{left:auto;right:10px;top:10px}
+ .fondo .zoom,[data-tab] .fondo .zoom{left:auto;right:10px;top:54px}
  .pres{grid-template-columns:minmax(0,1fr)}.pres-r{text-align:left}
 }
 /* celular */
@@ -326,7 +334,7 @@ const pasa=i=>{const f=ST.f;return(!f.t||i.t===f.t)&&(!f.l||i.l===f.l)&&(!f.b||i
 const fh=h=>{const d=new Date(h.replace(' ','T'));return d.toLocaleDateString('es-CO',{day:'numeric',month:'short'})+' · '+h.slice(11)};
 
 function svgMapa(o){
-  let s=`<svg viewBox="${D.vb}" class="mapa-svg${o.tenue?' tenue':''}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${o.label||'Mapa'}">`+D.base;
+  let s=`<svg viewBox="${ST.vb.join(' ')}" style="--z:${VB0[2]/ST.vb[2]}" class="mapa-svg${o.tenue?' tenue':''}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${o.label||'Mapa'}">`+D.base;
   for(const [id,z] of Object.entries(D.zonas)){
     if(o.zonas==='coro')s+=`<polygon class="z-coro${ST.zona===id&&o.selz?' sel':''}" data-zona="${id}" style="fill:${z.coro}" points="${z.media}"><title>${id} · ${esc(z.nom)}</title></polygon>`;
     else if(o.zonas==='estado'){const n=o.niv&&o.niv[id];s+=`<polygon class="z-e z-e-${n||'ninguna'}" data-zona="${id}" points="${z.media}"><title>${id} · ${esc(z.nom)}${n?' · '+NIVC[n]:''}</title></polygon>`}
@@ -490,7 +498,7 @@ function fEsc(){const r=simular(climaActual()),al=r.filter(x=>x.nivel==='alerta'
   const res=$('#esc-resumen');if(res){const t=ST.ent==='archivo'?'Archivo del reto · '+fh(D.ll.H[ST.t]):ST.ent==='api'?'APIs de hoy · próximas 24 horas':'Escenario escrito a mano';
     res.innerHTML=`<h2 class="h">3. ¿Qué pasaría?</h2><p class="et">${esc(t)}</p><div class="res-g r4"><div><p class="et">Zonas en alerta</p><p class="g num">${al.length}</p></div><div><p class="et">En atención</p><p class="g num">${at.length}</p></div><div><p class="et">Personas en zonas en alerta</p><p class="g num">${fmt(al.reduce((s,x)=>s+x.z.per,0))}</p></div><div><p class="et">Hogares que reciben mensaje</p><p class="g num">${fmt(al.reduce((s,x)=>s+x.msj,0))}</p></div></div><p class="et">En alerta se escribe a cada hogar que aceptó notificaciones (Ley 1581). En atención sale solo la alerta general de la zona.</p>`}
   const tb=$('#esc-tabla');if(tb)tb.innerHTML=r.length?`<table class="tb"><thead><tr><th>Zona</th><th>Nivel</th><th>Por qué</th><th>Personas</th><th>Mensajes</th></tr></thead><tbody>${r.map(x=>`<tr data-zona="${x.id}"${ST.zona===x.id?' aria-selected="true"':''}><td class="nw"><b>${x.id}</b><br><span class="et">${TIPO[x.z.tipo]}</span></td><td>${pC(x.nivel,x.etq)}</td><td class="regla">${esc(x.motivo)}</td><td class="num">${x.z.per}</td><td>${x.nivel==='alerta'?`<span class="canal">Correo</span><span class="canal">SMS</span><br><span class="num et">${x.msj} hogares</span>`:x.gen?'<span class="et">Alerta general</span>':'—'}</td></tr>`).join('')}</tbody></table>`:'<p class="vacio">No hay datos para esta entrada. Revisa las fuentes encendidas.</p>';
-  const m=$('#esc-mapa');if(m){const niv={};r.forEach(x=>niv[x.id]=x.nivel);m.innerHTML=svgMapa({zonas:'estado',niv,etq:1,est:ST.ent==='archivo',label:'Resultado del escenario por zona'})+leyC()}
+  const m=$('#esc-mapa');if(m){setTimeout(ponerZoom);const niv={};r.forEach(x=>niv[x.id]=x.nivel);m.innerHTML=svgMapa({zonas:'estado',niv,etq:1,est:ST.ent==='archivo',label:'Resultado del escenario por zona'})+leyC()}
   const c=$('#cur');if(c){c.setAttribute('x1',ST.t);c.setAttribute('x2',ST.t)}const ti=$('#t');if(ti&&+ti.value!==ST.t)ti.value=ST.t}
 
 /* ---------- presupuesto: el plan según lo que se pueda invertir ---------- */
@@ -501,8 +509,23 @@ function metaPres(){const t={crit:0,pcrit:0,m5:0,ma:0,di:0};for(const i of D.inm
 function fPresupuesto(el){const T=D.meta.costo,paso=500;el.innerHTML=`<div class="pres"><div><h2 class="h">¿Cuánto se puede invertir?</h2><p class="et">Se atienden las zonas en el orden de intervención hasta agotar el dinero; si una no alcanza, se pasa a la siguiente. Costos de <button class="origen" data-fuente="sample"><span aria-hidden="true">ⓘ</span> Datos del reto</button></p></div>
   <div class="pres-c"><input type="range" id="pres" min="0" max="${Math.ceil(T/paso)*paso}" step="${paso}" value="${ST.pres}" aria-label="Presupuesto en millones de pesos"><p class="pre">${[[5000,'$5 mil M'],[50000,'$50 mil M'],[T,'Todo el plan']].map(([v,t])=>`<button class="chip" data-pres="${v}" aria-pressed="${Math.abs(ST.pres-v)<1}">${t}</button>`).join('')}</p></div><p class="pres-r num" id="pres-r"></p></div>`;fPresR()}
 function fPresR(){const r=$('#pres-r');if(r)r.innerHTML=`Con <b>${cop(ST.pres)}</b> se atienden <b>${FIN.size} de ${D.plan.length}</b> zonas<br><span class="et">Se gastan ${cop(GASTO)}</span>`}
+
+/* ---------- zoom y desplazamiento en los mapas ---------- */
+const VB0=D.vb.split(' ').map(Number);ST.vb=VB0.slice();
+function aplicarVista(){const z=VB0[2]/ST.vb[2];$$('.mapa-svg').forEach(s=>{s.setAttribute('viewBox',ST.vb.join(' '));s.style.setProperty('--z',z)})}
+function zoomEn(f,px,py){const [x,y,w,h]=ST.vb,nw=Math.min(VB0[2],Math.max(VB0[2]/10,w*f)),k=nw/w;
+  ST.vb=nw>=VB0[2]?VB0.slice():[px-(px-x)*k,py-(py-y)*k,nw,h*k];aplicarVista()}
+function aSvg(svg,cx,cy){const p=svg.createSVGPoint();p.x=cx;p.y=cy;return p.matrixTransform(svg.getScreenCTM().inverse())}
+const zoomCtl=()=>'<div class="zoom" role="group" aria-label="Acercar o alejar el mapa"><button data-zoom="in" aria-label="Acercar" title="Acercar">+</button><button data-zoom="out" aria-label="Alejar" title="Alejar">−</button><button data-zoom="todo" aria-label="Ver todo el territorio" title="Ver todo">⟲</button></div>';
+function ponerZoom(){$$('.mapa-svg').forEach(s=>{const c=s.closest('.cort,.mapa,.fondo');if(c&&!c.querySelector(':scope > .zoom'))c.insertAdjacentHTML('beforeend',zoomCtl())})}
+document.addEventListener('wheel',e=>{const s=e.target.closest('.mapa-svg');if(!s)return;e.preventDefault();const p=aSvg(s,e.clientX,e.clientY);zoomEn(e.deltaY>0?1.25:0.8,p.x,p.y)},{passive:false});
+let PAN=null;
+document.addEventListener('pointerdown',e=>{const s=e.target.closest('.mapa-svg');if(!s||e.pointerType==='touch'||e.button!==0)return;PAN={s,x:e.clientX,y:e.clientY,vb:ST.vb.slice(),m:s.getScreenCTM().inverse(),mov:false}});
+document.addEventListener('pointermove',e=>{if(!PAN)return;const dx=e.clientX-PAN.x,dy=e.clientY-PAN.y;if(!PAN.mov&&Math.hypot(dx,dy)<5)return;
+  PAN.mov=true;PAN.s.classList.add('moviendo');ST.vb=[PAN.vb[0]-dx*PAN.m.a,PAN.vb[1]-dy*PAN.m.d,PAN.vb[2],PAN.vb[3]];aplicarVista()});
+document.addEventListener('pointerup',()=>{if(PAN&&PAN.mov){PAN.s.classList.remove('moviendo');ST.arrastro=true;setTimeout(()=>{ST.arrastro=false},0)}PAN=null});
 const FILL=[['#kpis',fKpis],['#metas',fMetas],['#filtros',fFiltros],['#lista',fLista],['#mapa',fMapa],['#detalle',fDetalle],['#cortina',fCortina],['#tabla-plan',fTablaPlan],['#zona-det',fZonaDet],['#calidad',fCalidad],['#pub-mapa',fPubMapa],['#pub-tabla',fPubTabla],['#vis-lista',fVisLista],['#vis-form',fVisForm],['#vis-mapa',fVisMapa],['#familia',fFamilia],['#fuentes',fFuentes],['#cond-cab',fCondCab],['#cond-lista',fCondLista],['#cond-mapa',fCondMapa],['#esc-entrada',fEscEntrada],['#presupuesto',fPresupuesto]];
-function fill(){for(const [s,f] of FILL){const e=$(s);if(e)f(e)}if($('#esc-resumen')||$('#esc-mapa'))fEsc()}
+function fill(){for(const [s,f] of FILL){const e=$(s);if(e)f(e)}if($('#esc-resumen')||$('#esc-mapa'))fEsc();ponerZoom()}
 function fNav(){const rol=ROL_DE[ST.tab],tabs=ROLES[rol].tabs;
   $$('[data-nav]').forEach(n=>n.innerHTML=tabs.map(([k,t])=>`<a href="#${k}"${ST.tab===k?' aria-current="page"':''}>${(window.ICO&&ICO[k])||''}<span>${t}</span></a>`).join(''));
   $$('[data-rolsel]').forEach(n=>n.innerHTML=`<div class="rol" role="group" aria-label="Ver como">${Object.entries(ROLES).map(([r,o])=>`<button data-rol="${r}" aria-pressed="${r===rol}">${o.nom}</button>`).join('')}</div>`)}
@@ -510,6 +533,8 @@ function render(){if(ST.timer){clearInterval(ST.timer);ST.timer=null}const v=$('
 function ruta(){const h=location.hash.slice(1);ST.tab=L[h]?h:'mapa';render()}
 addEventListener('hashchange',ruta);
 document.addEventListener('click',e=>{const t=e.target;
+  if(ST.arrastro){ST.arrastro=false;return}
+  const zb=t.closest('[data-zoom]');if(zb){const [x,y,w,h]=ST.vb,k=zb.dataset.zoom;if(k==='todo'){ST.vb=VB0.slice();aplicarVista()}else zoomEn(k==='in'?0.67:1.5,x+w/2,y+h/2);return}
   const sw=t.closest('[data-sw]');if(sw){const k=sw.dataset.sw;ST.fon[k]=!ST.fon[k];if(!ST.fon.open_meteo&&ST.ent==='api')ST.ent='archivo';fill();const n=$(`[data-sw="${k}"]`);if(n)n.focus();return}
   const fu=t.closest('[data-fuente]');if(fu){origen(fu.dataset.fuente);return}
   const en=t.closest('[data-ent]');if(en){if(ST.timer){clearInterval(ST.timer);ST.timer=null}ST.ent=en.dataset.ent;fill();return}

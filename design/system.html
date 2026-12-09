@@ -197,6 +197,12 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 .b-principal{stroke:var(--osm-v1,#CBD5E1);stroke-width:2.2}.b-secundaria{stroke:var(--osm-v2,#CBD5E1);stroke-width:1.4}.b-terciaria{stroke:var(--osm-v3,#E2E8F0);stroke-width:1}
 .b-rio{stroke:#0284C766;stroke-width:1.6}.b-agua{fill:#0284C71F!important}.b-costa{stroke:var(--osm-costa,#94A3B8);stroke-width:1.2}
 .atr{font-size:13px;fill:var(--texto-suave);text-anchor:end;paint-order:stroke;stroke:var(--mapa-fondo);stroke-width:3px}
+/* zoom */
+.mapa-svg{cursor:grab}.mapa-svg.moviendo{cursor:grabbing}
+.mapa-svg .p,.mapa-svg .etq,.mapa-svg .est{transform-box:fill-box;transform-origin:center;transform:scale(calc(1 / var(--z,1)))}
+.zoom{position:absolute;right:10px;top:54px;display:grid;gap:4px;z-index:3}
+.zoom button{width:34px;height:34px;border-radius:8px;border:1px solid var(--borde);background:var(--superficie);color:var(--texto);font-size:18px;font-weight:700;line-height:1;box-shadow:var(--sombra-sm)}
+.cort .zoom{top:52px}
 /* ficha */
 #ficha{position:fixed;inset:0;background:rgb(15 23 42 / .55);display:grid;place-items:center;z-index:20;padding:20px}
 #ficha[hidden]{display:none}
