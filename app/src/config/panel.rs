@@ -1,22 +1,47 @@
+use std::path::{Path, PathBuf};
+
 use laravel::config::Section;
 
-/// Archivos que alimentan el panel. Las rutas relativas parten de la carpeta `app/`.
+/// Archivos que alimentan el panel. Sin variable, se usan las carpetas del repositorio
+/// (relativas a `app/` al compilar), así el binario no depende del directorio de trabajo.
 #[derive(Debug, Clone, Section)]
 pub struct PanelConfig {
     /// Carpeta con el sample del reto (inmuebles, hogares, zonas, lluvia...).
-    #[env("PANEL_DATOS", default = "../docs/sample_datos_reto_prevencion")]
-    pub datos: String,
+    #[env("PANEL_DATOS")]
+    pub datos: Option<String>,
 
     /// Carpeta con `condicion-11.json`, `-01`, `-10` y `-00`, salida del CLI `clima`.
-    #[env("PANEL_CLIMA", default = "../design/panel-funcionario/datos")]
-    pub clima: String,
+    #[env("PANEL_CLIMA")]
+    pub clima: Option<String>,
 
     /// Calles, agua y costa de OpenStreetMap (ODbL).
-    #[env("PANEL_OSM", default = "../design/panel-funcionario/datos/osm.json")]
-    pub osm: String,
+    #[env("PANEL_OSM")]
+    pub osm: Option<String>,
+}
+
+impl PanelConfig {
+    pub fn ruta_datos(&self) -> PathBuf {
+        ruta(&self.datos, "../docs/sample_datos_reto_prevencion")
+    }
+
+    pub fn ruta_clima(&self) -> PathBuf {
+        ruta(&self.clima, "../design/panel-funcionario/datos")
+    }
+
+    pub fn ruta_osm(&self) -> PathBuf {
+        ruta(&self.osm, "../design/panel-funcionario/datos/osm.json")
+    }
+}
+
+fn ruta(variable: &Option<String>, por_defecto: &str) -> PathBuf {
+    match variable {
+        Some(ruta) => PathBuf::from(ruta),
+        None => Path::new(env!("CARGO_MANIFEST_DIR")).join(por_defecto),
+    }
 }
 
 /// Contraseñas de los usuarios de demostración que crea el seeder (nunca credenciales reales).
+/// `password` solo vale fuera de producción.
 #[derive(Debug, Clone, Section)]
 pub struct UsuariosDemo {
     #[env("DEMO_CLAVE_PLANEACION", default = "password")]
