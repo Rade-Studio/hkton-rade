@@ -346,7 +346,7 @@ DATA = {"vb": VB, "inm": INM, "od": orden_dibujo, "op": orden_prioridad, "zonas"
                 "z": sorted(zonas)}, "umbrales": {"critico": P["umbral_critico"], "alto": P["umbral_alto"], "medio": P["umbral_medio"]},
         "h0": horas.index("2026-09-20 13:00"), "pca": [lo * 100, hi * 100]}
 
-# Condición de hoy y entrada «API» del simulador: salida real del CLI `clima` (crates/clima) con las
+# Condición de hoy y serie por hora de Open-Meteo (entradas «Historial guardado» y «Pronóstico 72 h»): salida real del CLI `clima` (crates/clima) con las
 # 4 combinaciones de fuentes encendidas/apagadas (11, 01, 10, 00), guardada en design/panel-funcionario/datos.
 COND = {k: json.loads((DESTINO / "datos" / f"condicion-{k}.json").read_text(encoding="utf-8")) for k in ("11", "01", "10", "00")}
 for zid in Z:
@@ -367,8 +367,8 @@ DATA["base"] = ('<g class="base" aria-hidden="true">'
                 + "".join(f'<path class="b-{k}" d="{trazo(OSM["vias"].get(k, []))}"/>' for k in ("terciaria", "secundaria", "principal"))
                 + f'</g><text class="atr" x="{_ancho - 8:.0f}" y="{_alto - 8:.0f}">© OpenStreetMap</text>')
 DATA["cond"] = {"var": {k: v["zonas"] for k, v in COND.items()}, "fuentes": COND["11"]["fuentes"],
-                "gen": COND["11"]["generado_en"], "api": COND["11"]["entrada_api"], "P": COND["11"]["parametros"],
-                "temp": COND["11"]["temporada"]}
+                "gen": COND["11"]["generado_en"], "P": COND["11"]["parametros"],
+                "temp": COND["11"]["temporada"], "serie": COND["11"]["serie_api"]}
 
 # ------------------------------------------------------------------ CSS y JS compartidos
 
@@ -624,7 +624,7 @@ const GRUPO_DE={},ULTIMA={};for(const o of Object.values(ROLES)){o.tabs=o.grupos
 const ROL_DE={};for(const [r,o] of Object.entries(ROLES))for(const [t] of o.tabs)ROL_DE[t]=r;
 const IDX={};D.inm.forEach((i,k)=>IDX[i.id]=k);
 const PEND=D.op.filter(k=>D.inm[k].v);
-const ST={tab:'mapa',sel:D.op[0],zona:D.plan[0].z,f:{t:'',l:'',b:'',z:''},t:D.h0,cort:50,timer:null,vsel:PEND[0],vz:'',hechas:new Set(),cod:D.inm[D.op[0]].id};
+const ST={tab:'mapa',sel:D.op[0],zona:D.plan[0].z,f:{t:'',l:'',b:'',z:''},cort:50,timer:null,vsel:PEND[0],vz:'',hechas:new Set(),cod:D.inm[D.op[0]].id};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>Math.round(n).toLocaleString('es-CO');
 const cop=m=>m>=1000?'$'+(m/1000).toLocaleString('es-CO',{maximumFractionDigits:1})+' mil M':'$'+fmt(m)+' M';
@@ -691,9 +691,16 @@ function fZonaDet(el){const r=D.plan.find(x=>x.z===ST.zona)||D.plan[0],z=D.zonas
   <h3 class="sub">Meta en la zona</h3><p class="num">Críticos ${r.ca} → <b>${r.cd}</b> · personas en crítico ${r.pa} → <b>${r.pd}</b><br>Menores, mayores y discapacidad en crítico ${r.va} → <b>${r.vd}</b></p>
   <h3 class="sub">Mitigar vs. reubicar</h3><div class="cmp"><span>Plan propuesto</span><div class="barra g"><span class="c-plan" style="width:${(r.costo/mx*100).toFixed(1)}%"></span></div><span class="num">${cop(r.costo)}</span><span>Reubicar ${r.ncrub} críticos y altos</span><div class="barra g"><span class="c-reub" style="width:${(r.creub/mx*100).toFixed(1)}%"></span></div><span class="num">${cop(r.creub)}</span></div>
   <p class="et num" style="margin-top:8px">${r.pprot?`${r.pprot} personas bajan de nivel · ${cop(r.costo/r.pprot)} por persona`:'Ninguna persona baja de nivel con estas medidas'}</p>`}
-function fTimeline(el){let g='';const MX=50,y=v=>(78-v/MX*76).toFixed(1);
-  for(const [e,v] of Object.entries(D.ll.S))g+=`<polyline style="stroke:var(--serie-${e})" points="${v.map((x,i)=>i+','+y(x)).join(' ')}"/>`;
-  el.innerHTML=`<div class="tl"><button class="play" data-acc="play" aria-label="Reproducir">▶</button><div class="tl-g"><svg viewBox="0 0 ${D.ll.H.length} 80" preserveAspectRatio="none" aria-hidden="true">${g}<line class="um" x1="0" x2="${D.ll.H.length}" y1="${y(20)}" y2="${y(20)}"/><line id="cur" class="cur" x1="${ST.t}" x2="${ST.t}" y1="0" y2="80"/></svg><input id="t" type="range" min="0" max="${D.ll.H.length-1}" value="${ST.t}" aria-label="Hora de la repetición"></div><div class="tl-ley">${D.est.map(e=>`<span><i style="background:var(--serie-${e.id})"></i>${e.id} ${esc(e.nom)}</span>`).join('')}<span><i class="um-i"></i>Umbral más bajo: 20 mm/h</span></div></div>`}
+/* Serie que se reproduce en Escenarios: estaciones propias, historial guardado o pronóstico de 72 h. */
+function tlDatos(){const S=D.cond.serie;
+  if(ST.ent==='est')return {i0:0,n:D.ll.H.length,H:D.ll.H,lin:Object.entries(D.ll.S).map(([e,v])=>[`var(--serie-${e})`,v]),
+    ley:D.est.map(e=>`<span><i style="background:var(--serie-${e.id})"></i>${e.id} ${esc(e.nom)}</span>`).join('')};
+  const i0=ST.ent==='hist'?0:S.ahora,n=ST.ent==='hist'?S.ahora+1:Math.min(73,S.horas.length-S.ahora),zs=Object.values(S.zonas),
+    mx=Array.from({length:n},(_,k)=>Math.max(0,...zs.map(z=>z.lluvia[i0+k]||0)));
+  return {i0,n,H:S.horas.slice(i0,i0+n),lin:[['var(--serie-EST-01)',mx]],ley:'<span><i style="background:var(--serie-EST-01)"></i>Lluvia por hora en la zona que más llueve</span>'}}
+function fTimeline(el){const T=tlDatos(),MX=50,y=v=>(78-v/MX*76).toFixed(1),k=ST.pos[ST.ent];let g='';
+  for(const [c,v] of T.lin)g+=`<polyline style="stroke:${c}" points="${v.map((x,i)=>i+','+y(x||0)).join(' ')}"/>`;
+  el.innerHTML=`<div class="tl"><button class="play" data-acc="play" aria-label="Reproducir">▶</button><div class="tl-g"><svg viewBox="0 0 ${T.n} 80" preserveAspectRatio="none" aria-hidden="true">${g}<line class="um" x1="0" x2="${T.n}" y1="${y(20)}" y2="${y(20)}"/><line id="cur" class="cur" x1="${k}" x2="${k}" y1="0" y2="80"/></svg><input id="t" type="range" min="0" max="${T.n-1}" value="${k}" aria-label="Hora de la repetición"></div><div class="tl-ley">${T.ley}<span><i class="um-i"></i>Umbral más bajo: 20 mm/h</span></div></div>`}
 function fCalidad(el){const c=D.cal,t=c.tot;el.innerHTML=`<div class="cal-tot"><div><p class="et">Filas leídas</p><p class="g num">${c.leidas}</p></div><span class="flecha" style="font-size:24px">→</span><div><p class="et">Inmuebles limpios</p><p class="g num">${t.inmuebles}</p></div><p class="et num">${fmt(t.hogares)} hogares · ${fmt(t.personas)} personas · ${t.menores_5} menores de 5 · ${t.adultos_mayores} adultos mayores · ${t.personas_discapacidad} con discapacidad</p></div>
   <div class="cal-grid">${c.reglas.map(r=>`<article class="cal${r.conteo?'':' cero'}"><p class="g num">${r.conteo}</p><h3>${esc(r.titulo)} ${r.nueva?'<span class="pastilla nueva">No anunciado</span>':''}</h3><p>${esc(r.descripcion)}</p><p class="et">${esc(r.accion)}</p>${r.ids.length?`<p class="ids">${r.ids.slice(0,8).map(id=>IDX[id]!=null?`<button class="chip-id num" data-ir="${IDX[id]}" title="Ver en el mapa">${id}</button>`:`<span class="chip-id num">${id}</span>`).join('')}${r.ids.length>8?`<span class="et">y ${r.ids.length-8} más</span>`:''}</p>`:''}</article>`).join('')}</div>`}
 function fPubMapa(el){el.innerHTML=svgMapa({zonas:'coro',etq:1,selz:1,label:'Porcentaje de viviendas en riesgo alto o crítico por zona'})+`<div class="leyenda"><span>Viviendas en riesgo alto o crítico</span><span class="num">${Math.round(D.pca[0])} %</span><span class="grad"></span><span class="num">${Math.round(D.pca[1])} %</span></div>`}
@@ -740,7 +747,8 @@ const RANK={alerta:3,atencion:2,normal:1,sin_datos:0};
 const pC=(n,t)=>`<span class="pastilla ${CLS[n]}">${esc(t||NIVC[n])}</span>`;
 const FU={};D.cond.fuentes.forEach(f=>FU[f.id]=f);
 const NOMF={sample:'Datos del reto',open_meteo:'Open-Meteo',nasa_power:'NASA POWER'};
-Object.assign(ST,{fon:{open_meteo:true,nasa_power:true},capa:'puntos',ent:'archivo',pres:D.meta.costo,
+Object.assign(ST,{fon:{open_meteo:true,nasa_power:true},capa:'puntos',ent:'est',
+  pos:{est:D.h0,hist:D.cond.serie.ahora,pron:0},pres:D.meta.costo,
   man:{zona:'ZD-01',l1:0,l24:60,l72:0,suelo:'',tmax:'',hr:'',viento:'',secos:0,mes:false}});
 const clave=()=>(ST.fon.open_meteo?'1':'0')+(ST.fon.nasa_power?'1':'0');
 const fecha=iso=>new Date(iso).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
@@ -748,7 +756,7 @@ const chip=(f,extra)=>`<button class="origen" data-fuente="${f}" title="¿De dó
 const estadoF=f=>f==='sample'?'ok':ST.fon[f]?FU[f].estado:'apagada';
 const txtEstado=e=>e==='ok'?'● Funcionando':e==='apagada'?'○ Apagada':'● '+e;
 const SIAPAGAS={sample:'No se puede apagar: es la base del puntaje y del plan.',
-  open_meteo:'Sin pronóstico: la ladera usa solo el satélite (con días de retraso), el incendio usa promedios del satélite y en Escenarios se desactiva «APIs de hoy».',
+  open_meteo:'Sin pronóstico: la ladera usa solo el satélite (con días de retraso), el incendio usa promedios del satélite y en Escenarios se desactiva «Pronóstico 72 h».',
   nasa_power:'La ladera pierde la confirmación por satélite y el incendio deja de comparar con la lluvia normal del mes.'};
 function dlFuente(x){return `<dl class="dl"><dt>Qué aporta</dt><dd>${esc(x.aporta)}</dd><dt>Dónde se usa</dt><dd>${esc(x.usado_en)}</dd><dt>Cada cuánto</dt><dd>${esc(x.frecuencia)}</dd><dt>Ojo</dt><dd>${esc(x.detalle)}</dd><dt>Si la apagas</dt><dd>${esc(SIAPAGAS[x.id])}</dd><dt>Licencia</dt><dd>${esc(x.licencia)}</dd><dt>Cómo citarla</dt><dd class="et">${esc(x.cita)}</dd></dl>`}
 function origen(f){const x=FU[f],e=estadoF(f);$('#ficha').innerHTML=`<div class="hoja" role="dialog" aria-modal="true" aria-label="De dónde sale este dato"><div class="hoja-acc"><button class="btn" data-acc="cerrar">Cerrar</button></div>
@@ -772,10 +780,15 @@ function fCondMapa(el){const niv={};condZonas().forEach(z=>niv[z.id_zona]=z.nive
 /* ---------- escenarios: la misma regla con distinta entrada ---------- */
 function climaArchivo(t){const r={};for(const [id,z] of Object.entries(D.zonas)){if(!z.est)continue;const s=D.ll.S[z.est],sum=(a,b)=>{let x=0;for(let k=Math.max(0,a);k<=b;k++)x+=s[k];return x};
   r[id]={lluvia_1h:s[t],lluvia_24h:sum(t-23,t),lluvia_72h_pasada:t>=24?sum(t-95,t-24):0,suelo:null,tmax:null,hr_min:null,viento:null,dias_secos:0,mes_seco:null}}return r}
-function climaApi(){if(!ST.fon.open_meteo)return {};const r={};for(const [id,c] of Object.entries(D.cond.api))r[id]={...c,mes_seco:ST.fon.nasa_power?c.mes_seco:null};return r}
+/* Mismas ventanas que SerieApi::clima del motor (crates/clima/src/escenario.rs). */
+function climaSerie(t){const S=D.cond.serie,P=D.cond.P,h=S.horas[t],d=S.dias.findIndex(x=>h.startsWith(x)),r={};
+  for(const [id,z] of Object.entries(S.zonas)){const sum=(a,b)=>{let x=0;for(let k=Math.max(0,a);k<=Math.min(b,z.lluvia.length-1);k++)x+=z.lluvia[k]||0;return x},dia=v=>d>=0&&v[d]!=null?v[d]:null;
+    let sec=0;if(d>=0)for(let k=d;k>=0&&z.lluvia_dia[k]!=null&&z.lluvia_dia[k]<P.incendio_lluvia_dia_seco;k--)sec++;
+    r[id]={lluvia_1h:z.lluvia[t]||0,lluvia_24h:sum(t-23,t),lluvia_72h_pasada:t>=24?sum(t-95,t-24):0,suelo:z.suelo[t]??null,tmax:dia(z.tmax),hr_min:dia(z.hr_min),viento:dia(z.viento),dias_secos:sec,mes_seco:ST.fon.nasa_power?S.mes_seco:null}}return r}
+const horaSerie=()=>tlDatos().i0+ST.pos[ST.ent];
 function climaManual(){const m=ST.man,n=v=>v===''||v==null?null:+v,c={lluvia_1h:+m.l1||0,lluvia_24h:+m.l24||0,lluvia_72h_pasada:+m.l72||0,suelo:m.suelo===''?null:m.suelo/100,tmax:n(m.tmax),hr_min:n(m.hr),viento:n(m.viento),dias_secos:+m.secos||0,mes_seco:m.mes?true:null};
   const r={};for(const id of Object.keys(D.zonas))if(!m.zona||m.zona===id)r[id]=c;return r}
-const climaActual=()=>ST.ent==='archivo'?climaArchivo(ST.t):ST.ent==='api'?climaApi():climaManual();
+const climaActual=()=>ST.ent==='est'?climaArchivo(ST.pos.est):ST.ent==='manual'?climaManual():ST.ent==='pron'&&!ST.fon.open_meteo?{}:climaSerie(horaSerie());
 function regLadera(p24,pas,su){const P=D.cond.P,sat=su!=null&&su>=P.ladera_suelo_saturado,alS=sat&&pas>=P.ladera_lluvia_72h_con_suelo_saturado,porS=sat&&Math.max(pas,p24)>=P.ladera_lluvia_con_suelo_saturado_atencion;
   if(p24>=P.ladera_lluvia_24h_alerta||alS)return 'alerta';if(p24>=P.ladera_lluvia_24h_atencion||pas>=P.ladera_lluvia_72h_pasada_atencion||porS)return 'atencion';return 'normal'}
 function simular(clima){const P=D.cond.P,f0=x=>x==null?'sin dato':Math.round(x);
@@ -789,23 +802,29 @@ function simular(clima){const P=D.cond.P,f0=x=>x==null?'sin dato':Math.round(x);
 const PRESETS={aguacero:['Aguacero fuerte',{zona:'',l1:40,l24:60,l72:0,suelo:'',tmax:'',hr:'',viento:'',secos:0,mes:false}],
   temporal:['Temporal de 3 días',{zona:'',l1:15,l24:60,l72:50,suelo:42,tmax:'',hr:'',viento:'',secos:0,mes:false}],
   calor:['Ola de calor seca',{zona:'',l1:0,l24:0,l72:0,suelo:'',tmax:35,hr:40,viento:25,secos:15,mes:true}]};
-function fEscEntrada(el){const e=ST.ent,api=ST.fon.open_meteo;
-  el.innerHTML=`<h2 class="h">1. ¿De dónde sale el clima?</h2><div class="seg" role="radiogroup" aria-label="Entrada del escenario">${[['archivo','Archivo del reto','Lluvia de septiembre 2026 de las 4 estaciones'],['api','APIs de hoy',api?'Open-Meteo y NASA POWER, próximas 24 horas':'Open-Meteo está apagada'],['manual','Lo escribo yo','«¿Y si caen 60 mm?»']].map(([k,t,d])=>`<button role="radio" aria-checked="${e===k}" data-ent="${k}"${k==='api'&&!api?' disabled':''}><b>${t}</b><small>${d}</small></button>`).join('')}</div>
-  <h2 class="h" style="margin-top:14px">2. ${e==='archivo'?'Elige la hora (o pulsa reproducir)':e==='api'?'Datos consultados':'Escribe el escenario'}</h2><div id="esc-ctrl"></div>`;
+function fEscEntrada(el){const e=ST.ent,api=ST.fon.open_meteo,S=D.cond.serie,fs=x=>fh(S.horas[x]);
+  el.innerHTML=`<h2 class="h">1. ¿De dónde sale el clima?</h2><div class="seg" role="radiogroup" aria-label="Entrada del escenario">${[['est','Estaciones propias',`Lluvia de septiembre 2026 · ${D.est.length} estaciones cargadas en Cargar datos`],['hist','Historial guardado',`Open-Meteo guardado por hora · ${fs(0)} a ${fs(S.ahora)}`],['pron','Pronóstico 72 h',api?'Open-Meteo hora a hora desde ahora'+(ST.fon.nasa_power?' · NASA POWER para el mes seco':''):'Open-Meteo está apagada'],['manual','Lo escribo yo','«¿Y si caen 60 mm?»']].map(([k,t,d])=>`<button role="radio" aria-checked="${e===k}" data-ent="${k}"${k==='pron'&&!api?' disabled':''}><b>${t}</b><small>${d}</small></button>`).join('')}</div>
+  <h2 class="h" style="margin-top:14px">2. ${e==='manual'?'Escribe el escenario':'Elige la hora (o pulsa reproducir)'}</h2><div id="esc-ctrl"></div>`;
   const c=$('#esc-ctrl');
-  if(e==='archivo'){fTimeline(c);c.insertAdjacentHTML('beforeend',`<p style="margin-top:6px">${chip('sample','lluvia horaria de septiembre 2026')}</p>`)}
-  else if(e==='api')c.innerHTML=`<p>Lo que dicen hoy las fuentes para las próximas 24 horas: lluvia, humedad del suelo, temperatura, humedad del aire y viento.</p><p style="margin-top:8px">${chip('open_meteo','consultado '+fecha(FU.open_meteo.ultima_consulta))} ${ST.fon.nasa_power?chip('nasa_power','consultado '+fecha(FU.nasa_power.ultima_consulta)):'<span class="et">NASA POWER apagada: no se compara con la lluvia normal del mes.</span>'}</p>`;
+  const nasa=ST.fon.nasa_power?chip('nasa_power','consultado '+fecha(FU.nasa_power.ultima_consulta)):'<span class="et">NASA POWER apagada: no se compara con la lluvia normal del mes.</span>';
+  if(e==='est'){fTimeline(c);c.insertAdjacentHTML('beforeend',`<p style="margin-top:6px">${chip('sample','estaciones cargadas en Cargar datos · septiembre 2026')}</p>`)}
+  else if(e==='hist'){fTimeline(c);c.insertAdjacentHTML('beforeend',`<p style="margin-top:6px">Lo que la app ya consultó y guardó, hora a hora: lluvia, humedad del suelo, temperatura, humedad del aire y viento.</p><p style="margin-top:6px">${chip('open_meteo','guardado hasta '+fs(S.ahora))} ${nasa}</p>`)}
+  else if(e==='pron'){fTimeline(c);c.insertAdjacentHTML('beforeend',`<p style="margin-top:6px">Pronóstico de las próximas 72 horas: en cada hora, qué zonas pasarían a Atención o Alerta.</p><p style="margin-top:6px">${chip('open_meteo','consultado '+fecha(FU.open_meteo.ultima_consulta))} ${nasa}</p>`)}
   else{const m=ST.man,inp=(k,t,u,ph)=>`<label>${t}<span class="in"><input type="number" inputmode="decimal" min="0" data-man="${k}" value="${m[k]}" placeholder="${ph||''}"><small>${u}</small></span></label>`;
     c.innerHTML=`<p class="pre"><span class="et">Ejemplos:</span> ${Object.entries(PRESETS).map(([k,[t]])=>`<button class="chip" data-pre="${k}">${t}</button>`).join('')}</p>
     <div class="man"><label class="ancho">Zona<select data-man="zona">${opt('','Todas las zonas',m.zona)}${D.fil.z.map(x=>opt(x,x+' · '+D.zonas[x].nom,m.zona)).join('')}</select></label>
     <fieldset><legend>Lluvia</legend>${inp('l1','En la hora más fuerte','mm')}${inp('l24','En 24 horas','mm')}${inp('l72','En los 3 días anteriores','mm')}${inp('suelo','Humedad del suelo','%','opcional')}</fieldset>
     <fieldset><legend>Calor y sequía</legend>${inp('tmax','Temperatura máxima','°C','opcional')}${inp('hr','Humedad del aire mínima','%','opcional')}${inp('viento','Viento máximo','km/h','opcional')}${inp('secos','Días sin lluvia','días')}<label class="chk"><input type="checkbox" data-man="mes"${m.mes?' checked':''}> Mes más seco de lo normal</label></fieldset></div>`}}
 function fEsc(){const r=simular(climaActual()),al=r.filter(x=>x.nivel==='alerta'),at=r.filter(x=>x.nivel==='atencion');
-  const res=$('#esc-resumen');if(res){const t=ST.ent==='archivo'?'Archivo del reto · '+fh(D.ll.H[ST.t]):ST.ent==='api'?'APIs de hoy · próximas 24 horas':'Escenario escrito a mano';
-    res.innerHTML=`<h2 class="h">3. ¿Qué pasaría?</h2><p class="et">${esc(t)}</p><div class="res-g r4"><div><p class="et">Zonas en alerta</p><p class="g num">${al.length}</p></div><div><p class="et">En atención</p><p class="g num">${at.length}</p></div><div><p class="et">Personas en zonas en alerta</p><p class="g num">${fmt(al.reduce((s,x)=>s+x.z.per,0))}</p></div><div><p class="et">Hogares que reciben mensaje</p><p class="g num">${fmt(al.reduce((s,x)=>s+x.msj,0))}</p></div></div><p class="et">En alerta se escribe a cada hogar que aceptó notificaciones (Ley 1581). En atención sale solo la alerta general de la zona.</p>`}
+  const res=$('#esc-resumen');if(res){const S=D.cond.serie,t=ST.ent==='est'?'Estaciones propias · '+fh(D.ll.H[ST.pos.est]):ST.ent==='hist'?'Historial guardado · '+fh(S.horas[horaSerie()]):ST.ent==='pron'?'Pronóstico 72 h · '+fh(S.horas[horaSerie()])+(ST.pos.pron?` · dentro de ${ST.pos.pron} h`:' · ahora'):'Escenario escrito a mano';
+    res.innerHTML=`<h2 class="h">3. ¿Qué pasaría?</h2><p class="et">${esc(t)}</p><div class="res-g r4"><div><p class="et">Zonas en alerta</p><p class="g num">${al.length}</p></div><div><p class="et">En atención</p><p class="g num">${at.length}</p></div><div><p class="et">Personas en zonas en alerta</p><p class="g num">${fmt(al.reduce((s,x)=>s+x.z.per,0))}</p></div><div><p class="et">Hogares que reciben mensaje</p><p class="g num">${fmt(al.reduce((s,x)=>s+x.msj,0))}</p></div></div><p class="et">En alerta se escribe a cada hogar que aceptó notificaciones (Ley 1581). En atención sale solo la alerta general de la zona.</p>${ST.ent==='pron'&&ST.fon.open_meteo?cuando():''}`}
   const tb=$('#esc-tabla');if(tb)tb.innerHTML=r.length?`<table class="tb"><thead><tr><th>Zona</th><th>Nivel</th><th>Por qué</th><th>Personas</th><th>Mensajes</th></tr></thead><tbody>${r.map(x=>`<tr data-zona="${x.id}"${ST.zona===x.id?' aria-selected="true"':''}><td class="nw"><b>${x.id}</b><br><span class="et">${TIPO[x.z.tipo]}</span></td><td>${pC(x.nivel,x.etq)}</td><td class="regla">${esc(x.motivo)}</td><td class="num">${x.z.per}</td><td>${x.nivel==='alerta'?`<span class="canal">Correo</span><span class="canal">SMS</span><br><span class="num et">${x.msj} hogares</span>`:x.gen?'<span class="et">Alerta general</span>':'—'}</td></tr>`).join('')}</tbody></table>`:'<p class="vacio">No hay datos para esta entrada. Revisa las fuentes encendidas.</p>';
-  const m=$('#esc-mapa');if(m){setTimeout(ponerZoom);const niv={};r.forEach(x=>niv[x.id]=x.nivel);m.innerHTML=svgMapa({zonas:'estado',niv,etq:1,est:ST.ent==='archivo',label:'Resultado del escenario por zona'})+leyC()}
-  const c=$('#cur');if(c){c.setAttribute('x1',ST.t);c.setAttribute('x2',ST.t)}const ti=$('#t');if(ti&&+ti.value!==ST.t)ti.value=ST.t}
+  const m=$('#esc-mapa');if(m){setTimeout(ponerZoom);const niv={};r.forEach(x=>niv[x.id]=x.nivel);m.innerHTML=svgMapa({zonas:'estado',niv,etq:1,est:ST.ent==='est',label:'Resultado del escenario por zona'})+leyC()}
+  const k=ST.pos[ST.ent],c=$('#cur');if(c){c.setAttribute('x1',k);c.setAttribute('x2',k)}const ti=$('#t');if(ti&&+ti.value!==k)ti.value=k}
+/* Pronóstico: primera hora de las próximas 72 en que cada zona pasa a Atención o Alerta. */
+function cuando(){const T=tlDatos(),pri={};for(let k=0;k<T.n;k++)for(const x of simular(climaSerie(T.i0+k)))if(x.gen&&!(pri[x.id]&&RANK[pri[x.id].nivel]>=RANK[x.nivel]))pri[x.id]={nivel:x.nivel,etq:x.etq,k};
+  const l=Object.entries(pri).sort((a,b)=>a[1].k-b[1].k);
+  return `<p class="et" style="margin-top:8px">${l.length?'Próximas 72 h: '+l.map(([id,v])=>`<b>${id}</b> ${pC(v.nivel,v.etq)} ${fh(T.H[v.k])}`).join(' · '):'Próximas 72 h: ninguna zona pasa a Atención ni a Alerta.'}</p>`}
 
 /* ---------- presupuesto: el plan según lo que se pueda invertir ---------- */
 let FIN=new Set(D.plan.map(r=>r.z)),GASTO=D.meta.costo;
@@ -886,7 +905,7 @@ addEventListener('hashchange',ruta);
 document.addEventListener('click',e=>{const t=e.target;
   if(ST.arrastro){ST.arrastro=false;return}
   const zb=t.closest('[data-zoom]');if(zb){const [x,y,w,h]=ST.vb,k=zb.dataset.zoom;if(k==='todo'){ST.vb=VB0.slice();aplicarVista()}else zoomEn(k==='in'?0.67:1.5,x+w/2,y+h/2);return}
-  const sw=t.closest('[data-sw]');if(sw){const k=sw.dataset.sw;ST.fon[k]=!ST.fon[k];if(!ST.fon.open_meteo&&ST.ent==='api')ST.ent='archivo';fill();const n=$(`[data-sw="${k}"]`);if(n)n.focus();return}
+  const sw=t.closest('[data-sw]');if(sw){const k=sw.dataset.sw;ST.fon[k]=!ST.fon[k];if(!ST.fon.open_meteo&&ST.ent==='pron')ST.ent='est';fill();const n=$(`[data-sw="${k}"]`);if(n)n.focus();return}
   const fu=t.closest('[data-fuente]');if(fu){origen(fu.dataset.fuente);return}
   const en=t.closest('[data-ent]');if(en){if(ST.timer){clearInterval(ST.timer);ST.timer=null}ST.ent=en.dataset.ent;fill();return}
   const pr=t.closest('[data-pre]');if(pr){ST.man={...PRESETS[pr.dataset.pre][1]};fill();return}
@@ -908,7 +927,7 @@ document.addEventListener('click',e=>{const t=e.target;
     else if(a==='buscar'){ST.cod=$('#cod').value;fill()}else if(a==='imprimir')print();else if(a==='cerrar')$('#ficha').hidden=true;
     else if(a==='play'){if(ST.timer){clearInterval(ST.timer);ST.timer=null;ac.textContent='▶';ac.setAttribute('aria-label','Reproducir');return}
       ac.textContent='❚❚';ac.setAttribute('aria-label','Pausar');const paso=matchMedia('(prefers-reduced-motion: reduce)').matches?6:1;
-      ST.timer=setInterval(()=>{ST.t=(ST.t+paso)%D.ll.H.length;fEsc()},110)}return}
+      const n=tlDatos().n;ST.timer=setInterval(()=>{ST.pos[ST.ent]=(ST.pos[ST.ent]+paso)%n;fEsc()},110)}return}
   if(t.id==='ficha'){t.hidden=true;return}
   const ii=t.closest('[data-i]');if(ii){ST.sel=+ii.dataset.i;fill();return}
   const zz=t.closest('[data-zona]');if(zz){ST.zona=zz.dataset.zona;if(ST.tab==='mapa'){ST.f.z=ST.zona}fill()}});
@@ -926,7 +945,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('.rol-menu').forE
 document.addEventListener('change',e=>{if(e.target.matches('[data-archivos]'))leerArchivos([...e.target.files]);const s=e.target.closest('select[data-f]');if(s){ST.f[s.dataset.f]=s.value;fill()}const v=e.target.closest('select[data-vz]');if(v){ST.vz=v.value;const p=pendientes();if(p.length&&!p.includes(ST.vsel))ST.vsel=p[0];fill()}});
 document.addEventListener('submit',e=>{if(e.target.matches('[data-fam]')){e.preventDefault();ST.cod=$('#cod').value;fill()}});
 document.addEventListener('input',e=>{const t=e.target;
-  if(t.id==='t'){ST.t=+t.value;fEsc()}
+  if(t.id==='t'){ST.pos[ST.ent]=+t.value;fEsc()}
   if(t.dataset.man!==undefined){ST.man[t.dataset.man]=t.type==='checkbox'?t.checked:t.value;fEsc()}
   if(t.id==='pres'){ST.pres=+t.value;recalcular();fPresR();marcarPlan();const co=$('.cort');if(co&&ST.cort>0)moverCortina(co,0);for(const [s,f] of [['#metas',fMetas],['#tabla-plan',fTablaPlan],['#zona-det',fZonaDet]]){const e=$(s);if(e)f(e)}$$('[data-pres]').forEach(b=>b.setAttribute('aria-pressed',Math.abs(ST.pres-b.dataset.pres)<1))}});
 ruta();
