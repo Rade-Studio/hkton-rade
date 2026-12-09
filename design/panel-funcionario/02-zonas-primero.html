@@ -100,12 +100,13 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 .grad{height:8px;border-radius:4px;background:linear-gradient(90deg,rgba(153,27,27,.12),rgba(153,27,27,.62));width:120px}
 /* cortina */
 .cort{position:relative;height:100%;min-height:320px;background:var(--mapa-fondo);border-radius:var(--radio);overflow:hidden}
-.cort .capa{position:absolute;inset:0 0 44px 0}.cort .capa svg{width:100%;height:100%}
-.linea-c{position:absolute;top:0;bottom:44px;width:3px;margin-left:-1.5px;background:var(--texto);pointer-events:none}
-.linea-c::after{content:"⇆";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--texto);color:var(--superficie);border-radius:999px;width:30px;height:30px;display:grid;place-items:center;font-size:14px}
+.cort .capa{position:absolute;inset:0}.cort .capa svg{width:100%;height:100%}
+.linea-c{position:absolute;top:0;bottom:0;width:28px;margin-left:-14px;display:grid;place-items:center;cursor:ew-resize;touch-action:none;z-index:2}
+.linea-c::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:3px;margin-left:-1.5px;background:var(--texto)}
+.asa{position:relative;width:40px;height:40px;border-radius:999px;background:var(--texto);color:var(--superficie);display:grid;place-items:center;font-size:17px;box-shadow:var(--sombra-panel);cursor:grab;user-select:none}
+.linea-c.arrastrando .asa{cursor:grabbing;transform:scale(1.08)}
 .lab{position:absolute;top:10px;background:var(--superficie);padding:4px 10px;border-radius:999px;font-weight:600;box-shadow:var(--sombra-panel);font-size:13px}
 .lab.izq{left:10px}.lab.der{right:10px}
-.rc{position:absolute;left:12px;right:12px;bottom:10px;width:calc(100% - 24px)}
 /* alertas */
 .tl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center}
 .play{width:44px;height:44px;border-radius:50%;border:0;background:var(--color-foco);color:#fff;font-size:15px}
@@ -371,7 +372,7 @@ function fDetalle(el){if(ST.sel==null){el.innerHTML='<p class="vacio">Elige un i
   <h3 class="sub">Personas</h3><p class="num">${i.pe} personas · ${i.m5} menores de 5 · ${i.ma} adultos mayores · ${i.di} con discapacidad</p>
   ${i.v||i.q.length?`<h3 class="sub">Calidad del dato</h3><p style="display:flex;flex-wrap:wrap;gap:4px">${i.v?'<span class="pastilla nueva">Requiere visita técnica</span>':''}${i.q.map(m=>`<span class="pastilla marca-q">${MARCA[m]}</span>`).join('')}</p>`:''}
   <p style="margin-top:16px"><button class="btn prim" data-acc="ficha">Ficha para la familia</button></p>`}
-function fCortina(el){el.innerHTML=`<div class="cort"><div class="capa">${svgMapa({puntos:1,campo:'n',r:3.6,label:'Hoy'})}</div><div class="capa plan" style="clip-path:inset(0 0 0 ${ST.cort}%)">${svgMapa({puntos:1,campo:nivelPlan,r:3.6,label:'Con el plan'})}</div><div class="linea-c" style="left:${ST.cort}%"></div><span class="lab izq">Hoy · ${D.meta.antes.crit} críticos</span><span class="lab der">Con el plan · ${metaPres().crit} críticos</span><input type="range" class="rc" min="0" max="100" value="${ST.cort}" aria-label="Comparar hoy y con el plan"></div>`}
+function fCortina(el){el.innerHTML=`<div class="cort"><div class="capa">${svgMapa({puntos:1,campo:'n',r:3.6,label:'Hoy'})}</div><div class="capa plan" style="clip-path:inset(0 0 0 ${ST.cort}%)">${svgMapa({puntos:1,campo:nivelPlan,r:3.6,label:'Con el plan'})}</div><div class="linea-c" style="left:${ST.cort}%"><span class="asa" role="slider" tabindex="0" aria-label="Comparar hoy y con el plan: arrastra o usa las flechas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(ST.cort)}" aria-valuetext="${Math.round(ST.cort)} % con el plan" title="Arrastra para comparar">⇆</span></div><span class="lab izq">Hoy · ${D.meta.antes.crit} críticos</span><span class="lab der">Con el plan · ${metaPres().crit} críticos</span></div>`}
 function fTablaPlan(el){const c=el.dataset.forma==='compacta';
   el.innerHTML=`<table class="tb"><thead><tr><th>Orden</th><th>Zona</th>${c?'':'<th>Amenaza</th>'}<th>Medida principal</th><th>Presupuesto</th><th>Críticos</th>${c?'':'<th>Personas en crítico</th><th>Costo</th><th>Regla</th>'}</tr></thead><tbody>${D.plan.map(r=>`<tr data-zona="${r.z}" tabindex="0"${ST.zona===r.z?' aria-selected="true"':''}><td class="num"><b>${r.orden}</b></td><td class="nw"><b>${r.z}</b>${c?'':`<br><span class="et">${esc(D.zonas[r.z].nom)}</span>`}</td>${c?'':`<td>${TIPO[r.tipo]}</td>`}<td>${pM(r.med)}</td><td>${FIN.has(r.z)?'<span class="pastilla med-comunicar">Alcanza</span>':'<span class="pastilla marca-q">No alcanza</span>'}</td><td class="num nw">${r.ca} → <b>${FIN.has(r.z)?r.cd:r.ca}</b></td>${c?'':`<td class="num nw">${r.pa} → <b>${FIN.has(r.z)?r.pd:r.pa}</b></td><td class="num nw">${cop(r.costo)}</td><td class="regla">${esc(r.regla)}</td>`}</tr>`).join('')}</tbody></table>`}
 function fZonaDet(el){const r=D.plan.find(x=>x.z===ST.zona)||D.plan[0],z=D.zonas[r.z],mx=Math.max(r.costo,r.creub,1);
@@ -532,11 +533,17 @@ document.addEventListener('click',e=>{const t=e.target;
   if(t.id==='ficha'){t.hidden=true;return}
   const ii=t.closest('[data-i]');if(ii){ST.sel=+ii.dataset.i;fill();return}
   const zz=t.closest('[data-zona]');if(zz){ST.zona=zz.dataset.zona;if(ST.tab==='mapa'){ST.f.z=ST.zona}fill()}});
+function moverCortina(c,v){ST.cort=Math.max(0,Math.min(100,v));c.querySelector('.plan').style.clipPath=`inset(0 0 0 ${ST.cort}%)`;
+  const l=c.querySelector('.linea-c'),a=l.querySelector('.asa'),n=Math.round(ST.cort);l.style.left=ST.cort+'%';a.setAttribute('aria-valuenow',n);a.setAttribute('aria-valuetext',n+' % con el plan')}
+document.addEventListener('pointerdown',e=>{const l=e.target.closest('.linea-c');if(!l)return;const c=l.closest('.cort');e.preventDefault();try{l.setPointerCapture(e.pointerId)}catch{}l.classList.add('arrastrando');
+  const mv=ev=>{const r=c.getBoundingClientRect();moverCortina(c,(ev.clientX-r.left)/r.width*100)},fin=()=>{l.classList.remove('arrastrando');l.removeEventListener('pointermove',mv);l.removeEventListener('pointerup',fin);l.removeEventListener('pointercancel',fin)};
+  l.addEventListener('pointermove',mv);l.addEventListener('pointerup',fin);l.addEventListener('pointercancel',fin)});
+document.addEventListener('keydown',e=>{const a=e.target.closest&&e.target.closest('.asa');if(a){const k={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5,PageDown:-20,PageUp:20}[e.key],c=a.closest('.cort');
+  if(k!=null){e.preventDefault();moverCortina(c,ST.cort+k)}else if(e.key==='Home'){e.preventDefault();moverCortina(c,0)}else if(e.key==='End'){e.preventDefault();moverCortina(c,100)}}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ficha').hidden)$('#ficha').hidden=true;if(e.key==='Enter'&&e.target.matches('tr[tabindex]'))e.target.click()});
 document.addEventListener('change',e=>{if(e.target.id==='pres'){const c=$('#cortina');if(c)fCortina(c)}const s=e.target.closest('select[data-f]');if(s){ST.f[s.dataset.f]=s.value;fill()}const v=e.target.closest('select[data-vz]');if(v){ST.vz=v.value;const p=pendientes();if(p.length&&!p.includes(ST.vsel))ST.vsel=p[0];fill()}});
 document.addEventListener('submit',e=>{if(e.target.matches('[data-fam]')){e.preventDefault();ST.cod=$('#cod').value;fill()}});
 document.addEventListener('input',e=>{const t=e.target;
-  if(t.classList.contains('rc')){ST.cort=+t.value;const c=t.closest('.cort');c.querySelector('.plan').style.clipPath=`inset(0 0 0 ${ST.cort}%)`;c.querySelector('.linea-c').style.left=ST.cort+'%'}
   if(t.id==='t'){ST.t=+t.value;fEsc()}
   if(t.dataset.man!==undefined){ST.man[t.dataset.man]=t.type==='checkbox'?t.checked:t.value;fEsc()}
   if(t.id==='pres'){ST.pres=+t.value;recalcular();fPresR();for(const [s,f] of [['#metas',fMetas],['#tabla-plan',fTablaPlan],['#zona-det',fZonaDet]]){const e=$(s);if(e)f(e)}$$('[data-pres]').forEach(b=>b.setAttribute('aria-pressed',Math.abs(ST.pres-b.dataset.pres)<1))}});
