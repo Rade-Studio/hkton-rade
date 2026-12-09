@@ -275,7 +275,11 @@ pub fn clima_archivo(dir: &Path, hora: &str) -> Result<BTreeMap<String, Clima>, 
 /// de las próximas 24 h, mayor humedad del suelo de las próximas 72 h).
 pub fn resumen_open_meteo(s: &SerieOpenMeteo) -> Option<(f64, f64, f64, Option<f64>)> {
     let i = s.indice_ahora()?;
-    let fin = (i + 72).min(s.lluvia_h.len().saturating_sub(1));
+    // Si la API dejó de enviar una variable, la serie llega vacía o corta: nunca cortar fuera de rango.
+    if i >= s.lluvia_h.len() {
+        return None;
+    }
+    let fin = (i + 72).min(s.lluvia_h.len() - 1);
     let suma = |a: usize, b: usize| s.lluvia_h[a..=b].iter().flatten().sum::<f64>();
     let pasada = suma(i.saturating_sub(71), i);
     let proxima24 = (i + 1..=fin.saturating_sub(23))
@@ -286,11 +290,10 @@ pub fn resumen_open_meteo(s: &SerieOpenMeteo) -> Option<(f64, f64, f64, Option<f
         .flatten()
         .copied()
         .fold(0.0, f64::max);
-    let suelo = s.suelo_h[i..=fin]
-        .iter()
-        .flatten()
-        .copied()
-        .reduce(f64::max);
+    let suelo = s
+        .suelo_h
+        .get(i..=fin.min(s.suelo_h.len().saturating_sub(1)))
+        .and_then(|v| v.iter().flatten().copied().reduce(f64::max));
     Some((pasada, proxima24, max1h, suelo))
 }
 
@@ -298,7 +301,9 @@ pub fn resumen_open_meteo(s: &SerieOpenMeteo) -> Option<(f64, f64, f64, Option<f
 pub fn clima_api(s: &SerieOpenMeteo, mes_seco: Option<bool>, p: &Parametros) -> Option<Clima> {
     let (pasada, proxima24, max1h, suelo) = resumen_open_meteo(s)?;
     let h = s.indice_hoy()?;
-    let secos = s.lluvia_d[..=h]
+    let secos = s
+        .lluvia_d
+        .get(..=h)?
         .iter()
         .rev()
         .take_while(|v| v.is_some_and(|x| x < p.incendio_lluvia_dia_seco))

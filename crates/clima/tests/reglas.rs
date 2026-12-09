@@ -380,3 +380,24 @@ fn umbral_de_ladera_sale_de_las_emergencias_del_sample() {
     assert_eq!(pts.iter().filter(|p| p.amenaza == "ladera").count(), 5);
     assert_eq!(pts.iter().filter(|p| p.amenaza == "incendio").count(), 2);
 }
+
+#[test]
+fn series_vacias_o_cortas_no_rompen_el_calculo() {
+    // Si Open-Meteo deja de enviar una variable, llega vacía; el cálculo sigue sin entrar en pánico.
+    let mut s = serie_seca();
+    s.suelo_h.clear();
+    s.lluvia_d.truncate(2);
+    let p = Parametros::default();
+    assert_eq!(
+        ladera(&punto("ladera"), Some(&s), None, TODAS, &p).nivel,
+        Nivel::SinDatos,
+        "sin suelo no hay resumen"
+    );
+    let _ = incendio(&punto("incendio"), Some(&s), None, TODAS, &p);
+    assert!(clima::escenario::clima_api(&s, None, &p).is_none());
+    s.lluvia_h.clear();
+    assert_eq!(
+        ladera(&punto("ladera"), Some(&s), None, TODAS, &p).nivel,
+        Nivel::SinDatos
+    );
+}

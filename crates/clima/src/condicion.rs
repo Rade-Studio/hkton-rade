@@ -416,7 +416,7 @@ pub fn ladera(
 
 /// Días seguidos sin lluvia que terminan en `hasta`.
 fn dias_secos(lluvia: &[Option<f64>], hasta: usize, limite: f64) -> u32 {
-    lluvia[..=hasta]
+    lluvia[..=hasta.min(lluvia.len().saturating_sub(1))]
         .iter()
         .rev()
         .take_while(|v| v.is_some_and(|x| x < limite))
