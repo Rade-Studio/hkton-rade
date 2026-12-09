@@ -32,6 +32,23 @@
         "height": 844
       },
       "resolution": "03 adaptable: en ≤1100 px los paneles flotantes van en columna bajo el mapa; sin desborde verificado a 390, 768 y 1024 px en las 7 pestañas."
+    },
+    {
+      "id": "ew15wbyn",
+      "file": "01-mapa-al-centro.html",
+      "selector": "#mapa > svg",
+      "excerpt": "© OpenStreetMap",
+      "comment": "Mira como se ve el mapa en tablet y en mobile, debes ajustarlo para que por lo menos esas sidebar laterales se puedan ocultar o alguna otra cosa, no se puede ver siquiera el mapa",
+      "createdAt": "2026-12-09T18:46:54.565Z",
+      "status": "resolved",
+      "sentAt": "2026-12-09T18:46:54.587Z",
+      "resolvedAt": "2026-12-09T18:51:24.924Z",
+      "screenshot": ".screenshots/ew15wbyn.png",
+      "viewport": {
+        "width": 820,
+        "height": 1180
+      },
+      "resolution": "Bajo 1200 px el mapa ocupa todo el ancho; lista/filtros y detalle son paneles laterales con botones («☰ Lista y filtros», «Detalle del inmueble»); al elegir un inmueble se abre su detalle; en móvil el menú queda en íconos. Escritorio sin cambios."
     }
   ]
 }
