@@ -207,7 +207,8 @@ for zid, xs in por_zona.items():
         "pprot": sum(i["personas"] for i in bajan), "beneficio": beneficio,
         "ratio": beneficio / costo if costo else 0.0, "regla": regla,
     })
-plan.sort(key=lambda r: (-r["ratio"], -r["ca"]))
+# Decisión del líder (2026-12-09): primero críticos atendidos; el costo se muestra pero no ordena.
+plan.sort(key=lambda r: (-r["ca"], -r["va"], -r["pa"], r["costo"]))
 for k, r in enumerate(plan, 1):
     r["orden"] = k
 
@@ -350,6 +351,21 @@ DATA = {"vb": VB, "inm": INM, "od": orden_dibujo, "op": orden_prioridad, "zonas"
 COND = {k: json.loads((DESTINO / "datos" / f"condicion-{k}.json").read_text(encoding="utf-8")) for k in ("11", "01", "10", "00")}
 for zid in Z:
     Z[zid]["per"] = ind_zona[zid]["total"]["personas"]
+# Mapa base: calles, agua y costa reales de OpenStreetMap (ODbL), proyectadas igual que las zonas.
+OSM = json.loads((DESTINO / "datos" / "osm.json").read_text(encoding="utf-8"))
+
+
+def trazo(lineas, cerrar=False):
+    return " ".join("M" + " L".join("%s %s" % xy(*c) for c in ln) + (" Z" if cerrar else "") for ln in lineas if len(ln) > 1)
+
+
+_ancho, _alto = (float(v) for v in VB.split()[2:])
+DATA["base"] = ('<g class="base" aria-hidden="true">'
+                f'<path class="b-agua" d="{trazo(OSM["agua_areas"], True)}"/>'
+                f'<path class="b-rio" d="{trazo(OSM["agua_lineas"])}"/>'
+                f'<path class="b-costa" d="{trazo(OSM["costa"])}"/>'
+                + "".join(f'<path class="b-{k}" d="{trazo(OSM["vias"].get(k, []))}"/>' for k in ("terciaria", "secundaria", "principal"))
+                + f'</g><text class="atr" x="{_ancho - 8:.0f}" y="{_alto - 8:.0f}">© OpenStreetMap</text>')
 DATA["cond"] = {"var": {k: v["zonas"] for k, v in COND.items()}, "fuentes": COND["11"]["fuentes"],
                 "gen": COND["11"]["generado_en"], "api": COND["11"]["entrada_api"], "P": COND["11"]["parametros"]}
 
@@ -548,6 +564,11 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 .capa-tog button[aria-pressed=true]{background:var(--texto);color:var(--superficie)}
 .grad-c{height:8px;width:110px;border-radius:4px;background:linear-gradient(90deg,#B91C1C14,#B91C1CCC)}
 
+/* mapa base OpenStreetMap */
+.base path{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.b-principal{stroke:var(--osm-v1,#CBD5E1);stroke-width:2.2}.b-secundaria{stroke:var(--osm-v2,#CBD5E1);stroke-width:1.4}.b-terciaria{stroke:var(--osm-v3,#E2E8F0);stroke-width:1}
+.b-rio{stroke:#0284C766;stroke-width:1.6}.b-agua{fill:#0284C71F!important}.b-costa{stroke:var(--osm-costa,#94A3B8);stroke-width:1.2}
+.atr{font-size:13px;fill:var(--texto-suave);text-anchor:end;paint-order:stroke;stroke:var(--mapa-fondo);stroke-width:3px}
 /* ficha */
 #ficha{position:fixed;inset:0;background:rgb(15 23 42 / .55);display:grid;place-items:center;z-index:20;padding:20px}
 #ficha[hidden]{display:none}
@@ -586,7 +607,7 @@ const pasa=i=>{const f=ST.f;return(!f.t||i.t===f.t)&&(!f.l||i.l===f.l)&&(!f.b||i
 const fh=h=>{const d=new Date(h.replace(' ','T'));return d.toLocaleDateString('es-CO',{day:'numeric',month:'short'})+' · '+h.slice(11)};
 
 function svgMapa(o){
-  let s=`<svg viewBox="${D.vb}" class="mapa-svg${o.tenue?' tenue':''}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${o.label||'Mapa'}">`;
+  let s=`<svg viewBox="${D.vb}" class="mapa-svg${o.tenue?' tenue':''}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${o.label||'Mapa'}">`+D.base;
   for(const [id,z] of Object.entries(D.zonas)){
     if(o.zonas==='coro')s+=`<polygon class="z-coro${ST.zona===id&&o.selz?' sel':''}" data-zona="${id}" style="fill:${z.coro}" points="${z.media}"><title>${id} · ${esc(z.nom)}</title></polygon>`;
     else if(o.zonas==='estado'){const n=o.niv&&o.niv[id];s+=`<polygon class="z-e z-e-${n||'ninguna'}" data-zona="${id}" points="${z.media}"><title>${id} · ${esc(z.nom)}${n?' · '+NIVC[n]:''}</title></polygon>`}
@@ -823,7 +844,7 @@ CSS_ROL = """
 
 L01 = {
     "mapa": '<div class="a-mapa"><aside class="col"><section id="kpis" class="kpis"></section><section class="card"><h2 class="h">Filtros</h2><div id="filtros" class="filtros"></div></section><section class="card lista"><h2 class="h">Priorización</h2><div id="lista" class="scroll"></div></section></aside><section class="card mapa" id="mapa"></section><aside class="card scroll" id="detalle" aria-live="polite"></aside></div>',
-    "plan": '<div class="a-plan"><section class="card" id="presupuesto"></section><section id="metas" class="metas"></section><div class="a-plan-g"><section class="card" style="padding:0"><div id="cortina" class="h100"></div></section><aside class="card scroll" id="zona-det"></aside></div><section class="card"><h2 class="h">Orden de intervención · costo-efectividad (reducción de riesgo ponderada por personas vulnerables ÷ costo)</h2><div id="tabla-plan"></div></section></div>',
+    "plan": '<div class="a-plan"><section class="card" id="presupuesto"></section><section id="metas" class="metas"></section><div class="a-plan-g"><section class="card" style="padding:0"><div id="cortina" class="h100"></div></section><aside class="card scroll" id="zona-det"></aside></div><section class="card"><h2 class="h">Orden de intervención · primero las zonas con más inmuebles críticos; en empate, más personas vulnerables</h2><div id="tabla-plan"></div></section></div>',
     "condicion": '<div class="a-cond"><section class="card" id="cond-cab"></section><div class="a-cond-g"><section class="card mapa" id="cond-mapa"></section><section class="scroll cz-lista" id="cond-lista"></section></div></div>',
     "escenarios": '<div class="a-esc"><aside class="card scroll" id="esc-entrada"></aside><div class="a-esc-c"><section class="card" id="esc-resumen"></section><section class="card mapa" id="esc-mapa"></section></div><section class="card scroll" id="esc-tabla"></section></div>',
     "fuentes": '<div class="pag scroll"><h1>Fuentes de datos</h1><div id="fuentes"></div></div>',
@@ -854,7 +875,7 @@ CSS01 = CSS_ROL + """
 
 L02 = {
     "mapa": '<div class="pag"><header class="ph"><div><h1>Priorización de inmuebles</h1><p class="et">Ordenados por puntaje de riesgo; en empate, más personas vulnerables primero.</p></div><section id="kpis" class="kpis k3"></section></header><div id="filtros" class="filtros fila"></div><div class="b-mapa"><section class="card scroll"><div id="lista" data-forma="tabla"></div></section><aside class="b-der"><section class="card mapa" id="mapa" data-r="5" data-sinley></section><section class="card scroll" id="detalle" aria-live="polite"></section></aside></div></div>',
-    "plan": '<div class="pag"><header class="ph"><div><h1>¿Qué zonas atiendo primero?</h1><p class="et">Orden por costo-efectividad: reducción de riesgo ponderada por personas vulnerables, dividida por el costo.</p></div></header><section class="card" id="presupuesto"></section><section id="metas" class="metas"></section><section class="card scroll" style="max-height:360px;margin-top:14px"><div id="tabla-plan"></div></section><div class="b-plan"><aside class="card" id="zona-det"></aside><section class="card" style="padding:0"><div id="cortina" class="h100"></div></section></div></div>',
+    "plan": '<div class="pag"><header class="ph"><div><h1>¿Qué zonas atiendo primero?</h1><p class="et">Primero las zonas con más inmuebles críticos; en empate, más niños, adultos mayores y personas con discapacidad en riesgo crítico. El costo se muestra para decidir cuánto invertir.</p></div></header><section class="card" id="presupuesto"></section><section id="metas" class="metas"></section><section class="card scroll" style="max-height:360px;margin-top:14px"><div id="tabla-plan"></div></section><div class="b-plan"><aside class="card" id="zona-det"></aside><section class="card" style="padding:0"><div id="cortina" class="h100"></div></section></div></div>',
     "condicion": '<div class="pag"><header class="ph"><div id="cond-cab"></div></header><div class="b-cond"><section class="cz-lista" id="cond-lista"></section><section class="card mapa" id="cond-mapa"></section></div></div>',
     "escenarios": '<div class="pag"><header class="ph"><div><h1>Escenarios: ¿qué pasaría si…?</h1><p class="et">La misma regla de alerta con el clima que elijas: el archivo del reto, las APIs de hoy o un escenario que escribas.</p></div></header><section class="card" id="esc-entrada"></section><section class="card" id="esc-resumen"></section><div class="b-esc"><section class="card scroll" id="esc-tabla"></section><section class="card mapa" id="esc-mapa"></section></div></div>',
     "fuentes": '<div class="pag"><header class="ph"><div><h1>Fuentes de datos</h1></div></header><div id="fuentes"></div></div>',
@@ -960,7 +981,7 @@ L03 = {
 SHELL03 = f'<header class="top"><div class="marca">{MARCA_SVG}<span>Territorio Previene</span></div><nav data-nav aria-label="Secciones"></nav><div data-rolsel></div></header><main id="vista" class="c"></main><div id="ficha" hidden></div>'
 CSS03 = CSS_ROL + """
 :root{--fondo:#020617;--superficie:#0F172A;--borde:#1E293B;--texto:#E2E8F0;--texto-suave:#94A3B8;--hover:#1E293B;--mapa-fondo:#020617;
- --z-alta-f:#DC262633;--z-alta-b:#F8717199;--z-media-f:#33415580;--z-media-b:#475569;--z-al-f:#1E293B;--z-al-b:#334155;
+ --z-alta-f:#DC262633;--z-alta-b:#F8717199;--osm-v1:#334155;--osm-v2:#1E293B;--osm-v3:#1E293B;--osm-costa:#475569;--z-media-f:#33415580;--z-media-b:#475569;--z-al-f:#1E293B;--z-al-b:#334155;
  --t-critico:#FCA5A5;--t-alto:#FDBA74;--t-medio:#FCD34D;--t-bajo:#5EEAD4;--t-reubicar:#C4B5FD;--t-obra:#93C5FD;--t-mejoramiento:#93C5FD;--t-vigilar:#CBD5E1;--t-comunicar:#6EE7B7;
  --color-foco:#60A5FA}
 .niv-critico{background:#991B1B4D}.niv-alto{background:#EA580C33}.niv-medio{background:#F59E0B26}.niv-bajo{background:#0D948833}

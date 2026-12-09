@@ -191,6 +191,11 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 .capa-tog button[aria-pressed=true]{background:var(--texto);color:var(--superficie)}
 .grad-c{height:8px;width:110px;border-radius:4px;background:linear-gradient(90deg,#B91C1C14,#B91C1CCC)}
 
+/* mapa base OpenStreetMap */
+.base path{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.b-principal{stroke:var(--osm-v1,#CBD5E1);stroke-width:2.2}.b-secundaria{stroke:var(--osm-v2,#CBD5E1);stroke-width:1.4}.b-terciaria{stroke:var(--osm-v3,#E2E8F0);stroke-width:1}
+.b-rio{stroke:#0284C766;stroke-width:1.6}.b-agua{fill:#0284C71F!important}.b-costa{stroke:var(--osm-costa,#94A3B8);stroke-width:1.2}
+.atr{font-size:13px;fill:var(--texto-suave);text-anchor:end;paint-order:stroke;stroke:var(--mapa-fondo);stroke-width:3px}
 /* ficha */
 #ficha{position:fixed;inset:0;background:rgb(15 23 42 / .55);display:grid;place-items:center;z-index:20;padding:20px}
 #ficha[hidden]{display:none}

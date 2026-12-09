@@ -3,6 +3,8 @@
 Este documento define **qué se construye, cómo fluye, qué algoritmos usa y cómo se ve**.
 Lo que se apruebe aquí es la referencia de dev1 y dev2: las maquetas dan la intención visual; los **tokens, textos y reglas de este documento mandan** cuando haya diferencias.
 
+> El lienzo de `design/panel-funcionario/` usa como mapa base calles, ríos y costa reales de **© OpenStreetMap contributors (licencia ODbL)**, descargados una vez con `scripts/design/descargar_osm.py`. En la app, el mapa base lo pone MapLibre con OpenFreeMap (también datos de OpenStreetMap).
+
 > Las maquetas de `docs/diseno/*.png` son conceptos generados con IA. Sus cifras (por ejemplo «88 → 21») y algunos textos son de relleno; las cifras reales salen del motor.
 
 ---
@@ -28,7 +30,7 @@ flowchart LR
         PR[4 Priorización]
         PL[5 Plan por zona<br/>tabla de decisión]
         ME[6 Meta de reducción<br/>re-puntuar con medida]
-        CO[7 Costeo y orden<br/>costo-efectividad]
+        CO[7 Costeo y orden<br/>críticos primero]
     end
     subgraph App["app/ Laravel Rust (mismo binario)"]
         API[API REST + GeoJSON]
@@ -92,7 +94,7 @@ flowchart LR
 | 8 | Priorización | Orden por puntaje; desempate por personas vulnerables (menores de 5, mayores, discapacidad); luego id | Prioriza a la población que más pesa en el criterio de impacto (25 %) |
 | 9 | Medida por inmueble y zona | **Tabla de decisión** (sección 2.1) según tipo de amenaza, nivel y qué componente domina | Cada medida queda con su regla escrita: lo que pide el jurado |
 | 10 | Meta de reducción | **Simulación contrafactual**: aplicar la medida a las variables y re-puntuar | Lo sugiere el enunciado; la cortina lo hace visible |
-| 11 | Orden de intervención | **Voraz por costo-efectividad**: zonas ordenadas por reducción de riesgo ponderada por vulnerables ÷ costo (con presupuesto opcional, estilo mochila) | Responde «qué atiendo primero» con un criterio defendible |
+| 11 | Orden de intervención | **Críticos primero**: zonas ordenadas por inmuebles críticos; en empate, personas vulnerables en crítico (menores de 5, mayores, discapacidad) y personas en crítico. Con presupuesto: se atienden en ese orden hasta agotar el dinero, saltando las que no alcanzan | Decisión del líder: costo-efectividad dejaba al final las zonas de inundación (canalizar ~2 km cuesta ~36 mil millones) aunque son las de más críticos. El costo se muestra, no ordena |
 | 12 | Alerta por lluvia | Serie horaria por estación → zonas cubiertas; alerta al superar `umbral_lluvia_mm_h`, con **histéresis** (se cierra tras 3 h bajo el umbral) | Evita alertas repetidas en la misma tormenta |
 | 13 | Notificaciones | Filtro de consentimiento (`acepta_notificaciones`) + canal preferido; alertas generales por zona sin restricción | Cumple Ley 1581 y la regla del reto |
 | 14 | Vista pública | Agregación por zona o barrio con **supresión de celdas pequeñas** (< 5 inmuebles) | Evita reidentificar hogares en barrios pequeños |
