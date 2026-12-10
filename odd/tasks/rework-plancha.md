@@ -23,7 +23,7 @@ Mapa a pantalla completa con hojas flotantes, pestañas verticales a la derecha,
 
 | ID | Specs | Ruta | Commit |
 |---|---|---|---|
-| T1 | S1, S5 | Cascarón y sistema:<br>- tokens de DESIGN.md en app.css;<br>- Barlow y Barlow Semi Condensed servidas por la app, no desde Google;<br>- mapa a pantalla completa;<br>- rótulo arriba a la izquierda con rol, cuenta y Salir;<br>- pestañas verticales de 40×88, una sola hoja abierta, hojas de 304/344 px;<br>- barra «Plancha» con código y nombre, escala viva, norte, −/+/ajustar y atribución;<br>- Convenciones con Riesgo/Clima;<br>- Login como Login.dc.html;<br>- logo cuadrado con trama;<br>- reglas responsive. | pendiente |
+| T1 | S1, S5 | Cascarón y sistema:<br>- tokens de DESIGN.md en app.css;<br>- Barlow y Barlow Semi Condensed servidas por la app, no desde Google;<br>- mapa a pantalla completa;<br>- rótulo arriba a la izquierda con rol, cuenta y Salir;<br>- pestañas verticales de 40×88, una sola hoja abierta, hojas de 304/344 px;<br>- barra «Plancha» con código y nombre, escala viva, norte, −/+/ajustar y atribución;<br>- Convenciones con Riesgo/Clima;<br>- Login como Login.dc.html;<br>- logo cuadrado con trama;<br>- reglas responsive. | feat/rework-cascaron |
 | T2 | S2 | Mapa MapLibre con el aspecto del diseño:<br>- pintura del estilo positron con los tokens;<br>- tramas `fill-pattern` alta/media;<br>- calor por zona con el puntaje medio y desenfoque, más el halo verde;<br>- puntos de radio fijo con selección negra;<br>- rótulos Barlow;<br>- estaciones en triángulo con «mm 24 h»;<br>- modo Clima con bordes por nivel;<br>- `flyTo` con desplazamiento. | feat/rework-mapa |
 | T3 | S1, S5 | Datos del servidor:<br>- `mp` (puntaje medio) por zona;<br>- Campo con clima por zona y los campos de la ficha del diseño (`ap`, `c`, `np`, `pp`).<br>Pruebas de privacidad. | feat/rework-datos |
 | T4 | S1, S3 | Hojas de Planeación como el diseño:<br>- Resumen, Filtros, Prioridad;<br>- Plan, con presupuesto y además cortina y calendario;<br>- Clima: Hoy/Septiembre con «Avisar a N hogares» conectado al envío real, y Escenarios;<br>- Datos: Calidad, Fuentes y Cargar con versiones;<br>- hojas de Zona e Inmueble. | pendiente |
@@ -49,3 +49,8 @@ Mapa a pantalla completa con hojas flotantes, pestañas verticales a la derecha,
     - Sin rótulos propios de la ciénaga y el río a escala ciudad.
   - Decisión técnica: el calor usa el rango real de los datos (los puntajes medios reales van de 21 a 31, no de 48 a 63 como en los datos sintéticos del diseño), como dice su leyenda «Menor → Mayor».
   - RDD: riesgo medio.
+- **L6** T1 verificado en Chromium a 1440×900 y 390×844 (Planeación y Campo, Riesgo y Clima, ingreso), sin errores de consola. 47 pruebas de cliente.
+  - Revisiones nativas aprobadas: ingreso (ítem 2) review-6deaa24f49e1a2ec; dependencias @fontsource (ítem 5) review-a014916bea4f8664.
+  - Aviso no bloqueante: el ingreso carga el mapa base de OpenFreeMap como el resto del panel (S2).
+  - El servidor lee el manifiesto de Vite al arrancar: tras `npm run build` hay que reiniciarlo.
+  - Pendiente para T4: encuadre inicial con margen para la barra inferior y atribución de MapLibre duplicada con la de la barra.
