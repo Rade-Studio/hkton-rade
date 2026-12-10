@@ -52,18 +52,29 @@ export interface ConsultaVivienda {
     zona?: string;
 }
 
-export async function buscarVivienda(c: ConsultaVivienda): Promise<RespuestaVivienda> {
+/** Estado del formulario: sin clave se ve la zona; la dirección solo cuenta con la clave (S3, S11). */
+export function formularioVivienda(clave: string, direccion: string) {
+    const conClave = clave.trim() !== '';
+    return {
+        conClave,
+        boton: conClave ? 'Ver mi vivienda' : 'Ver mi zona',
+        direccionSinClave: !conClave && direccion.trim() !== '',
+    };
+}
+
+/** Cuerpo de `POST /api/vivienda`: vacíos en null y, sin clave, la dirección no sale del navegador. */
+export function cuerpoVivienda(c: ConsultaVivienda) {
     const o = (t: string) => t.trim() || null;
+    const clave = o(c.clave);
+    return { barrio: o(c.barrio), direccion: clave ? o(c.direccion) : null, clave, zona: c.zona ?? null };
+}
+
+export async function buscarVivienda(c: ConsultaVivienda): Promise<RespuestaVivienda> {
     try {
         const r = await fetch('/api/vivienda', {
             method: 'POST',
             headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                barrio: o(c.barrio),
-                direccion: o(c.direccion),
-                clave: o(c.clave),
-                zona: c.zona ?? null,
-            }),
+            body: JSON.stringify(cuerpoVivienda(c)),
         });
         const cuerpo = (await r.json()) as RespuestaVivienda & { message?: string };
         if (r.ok) return cuerpo;

@@ -2,16 +2,21 @@ import { useState } from 'react';
 
 import { DIR_VACIA, formatear, mismoBarrio, type Direccion } from '../../../lib/direccion';
 import { NOM, TIPO } from '../../../lib/panel';
-import { buscarVivienda, type ConsultaVivienda, type RespuestaVivienda } from '../../../lib/vivienda';
+import {
+    buscarVivienda,
+    formularioVivienda,
+    type ConsultaVivienda,
+    type RespuestaVivienda,
+} from '../../../lib/vivienda';
 import { useEstado } from '../estado';
 import { BarrioCombo } from '../familia/BarrioCombo';
 import { DireccionCampos } from '../familia/DireccionCampos';
 import { ZonasPorAmenaza } from '../familia/ZonasPorAmenaza';
 
 /**
- * Pestaña Mi vivienda (fFamilia y fichaFam del lienzo). La familia elige su barrio (lista pública) y, si tiene la
- * clave que le dejó la visita, escribe su dirección (S5): con la clave ve la ficha de su casa; sin ella, la de su
- * zona. No se autocompleta la dirección: revelaría cuáles están en el registro (S3, S9).
+ * Pestaña Mi vivienda (fFamilia y fichaFam del lienzo). Primero el barrio (lista pública), que lleva a la zona; la
+ * dirección se pide solo al escribir la clave de la visita (S5, S11): con la clave se ve la ficha de la casa. No se
+ * autocompleta la dirección: revelaría cuáles están en el registro (S3, S9).
  */
 export default function Familia() {
     const { d } = useEstado();
@@ -21,6 +26,7 @@ export default function Familia() {
     const [r, setR] = useState<RespuestaVivienda | null>(null);
     const [buscando, setBuscando] = useState(false);
     const elegido = d.barrios.find((b) => mismoBarrio(b.b, barrio));
+    const form = formularioVivienda(clave, formatear(dir));
 
     const buscar = async (zona?: string) => {
         const consulta: ConsultaVivienda = { barrio: elegido?.b ?? barrio, direccion: formatear(dir), clave, zona };
@@ -35,8 +41,8 @@ export default function Familia() {
                 <div>
                     <h1>Mi vivienda</h1>
                     <p className="et">
-                        Elige tu barrio para ver el riesgo de tu zona y qué hacer. Si el funcionario te dejó una clave
-                        en la visita, escribe también tu dirección para ver la ficha de tu vivienda.
+                        Elige tu barrio para ver el riesgo de tu zona y qué hacer. Si te dejaron una clave en la visita,
+                        escríbela con tu dirección para ver la ficha de tu casa.
                     </p>
                 </div>
                 <form
@@ -47,7 +53,10 @@ export default function Familia() {
                     }}
                 >
                     <div className="fam-campo">
-                        <label htmlFor="barrio">Barrio</label>
+                        <label htmlFor="barrio" className="fam-paso">
+                            1. Tu barrio
+                        </label>
+                        <p className="fam-ayuda">Con tu barrio te mostramos el riesgo de tu zona y qué hacer.</p>
                         <BarrioCombo barrios={d.barrios} valor={barrio} onCambio={setBarrio} />
                         <p id="barrio-ayuda" className="fam-ayuda">
                             {elegido ? (
@@ -63,26 +72,38 @@ export default function Familia() {
                             )}
                         </p>
                     </div>
-                    <DireccionCampos valor={dir} onCambio={setDir} />
-                    <div className="fam-campo fam-clave">
-                        <label htmlFor="cod">Clave de la visita (opcional)</label>
-                        <input
-                            id="cod"
-                            className="fam-in"
-                            value={clave}
-                            onChange={(e) => setClave(e.target.value.toUpperCase())}
-                            placeholder="8 letras y números"
-                            maxLength={20}
-                            autoComplete="off"
-                            autoCapitalize="characters"
-                            spellCheck={false}
-                        />
+                    <div className="fam-bloque">
+                        <div className="fam-campo fam-clave">
+                            <label htmlFor="cod" className="fam-paso fam-paso-2">
+                                2. ¿Te dejaron una clave en la visita?
+                            </label>
+                            <input
+                                id="cod"
+                                className="fam-in"
+                                value={clave}
+                                onChange={(e) => setClave(e.target.value.toUpperCase())}
+                                placeholder="8 letras y números"
+                                maxLength={20}
+                                autoComplete="off"
+                                autoCapitalize="characters"
+                                spellCheck={false}
+                            />
+                        </div>
+                        {form.conClave ? (
+                            <DireccionCampos valor={dir} onCambio={setDir} />
+                        ) : (
+                            <p className="fam-ayuda">Con la clave y tu dirección verás la ficha de tu casa.</p>
+                        )}
+                        {form.direccionSinClave && (
+                            <p className="fam-ayuda fam-aviso" role="status">
+                                Tu dirección solo se usa con la clave. Sin ella te mostramos tu zona.
+                            </p>
+                        )}
                     </div>
                     <div className="fam-acc">
                         <button className="btn prim" disabled={buscando}>
-                            Ver mi ficha
+                            {form.boton}
                         </button>
-                        <span className="fam-ayuda">Con la dirección y la clave verás tu vivienda.</span>
                     </div>
                 </form>
                 {r && <Resultado r={r} elegir={(zona) => void buscar(zona)} />}
