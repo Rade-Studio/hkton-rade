@@ -23,7 +23,7 @@ pub struct Rutas<'a> {
 const MARGEN: f64 = 30.0;
 const HORA_INICIAL: &str = "2026-09-20 13:00";
 const COMBINACIONES_CLIMA: [&str; 4] = ["11", "01", "10", "00"];
-const MARCAS_PUBLICAS: [&str; 11] = [
+const MARCAS_PUBLICAS: [&str; 14] = [
     "coordenadas_invertidas_corregidas",
     "barrio_normalizado",
     "dato_imputado",
@@ -35,6 +35,9 @@ const MARCAS_PUBLICAS: [&str; 11] = [
     "visita_anterior_a_construccion",
     "evento_anterior_a_construccion",
     "direccion_repetida",
+    "zona_inexistente",
+    "fuera_del_territorio",
+    "en_poligono_de_otra_zona",
 ];
 /// Reglas que encontramos en los datos y que el organizador no anunció.
 const REGLAS_NO_ANUNCIADAS: [&str; 7] = [
@@ -426,6 +429,10 @@ fn titulo_regla(regla: &str) -> &str {
         "evento_anterior_a_construccion" => "Evento antes de la construcción",
         "jefe_mayor_sin_adultos_mayores" => "Jefe de 60+ sin adultos mayores",
         "direccion_repetida" => "Dirección repetida en dos barrios",
+        "zona_inexistente" => "Zona que no está en el mapa",
+        "fuera_del_territorio" => "Fuera del territorio",
+        "en_poligono_de_otra_zona" => "Dentro del polígono de otra zona",
+        "geometria_invalida" => "Geometría de zona inválida",
         otra => otra,
     }
 }

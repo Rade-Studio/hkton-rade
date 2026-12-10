@@ -29,6 +29,9 @@ export const MARCA: Record<string, string> = {
     visita_anterior_a_construccion: 'Visita antes de construir',
     evento_anterior_a_construccion: 'Evento antes de construir',
     direccion_repetida: 'Dirección repetida',
+    zona_inexistente: 'Zona inexistente',
+    fuera_del_territorio: 'Fuera del territorio',
+    en_poligono_de_otra_zona: 'En otra zona',
 };
 /** Rango de nivel: mayor es mejor (crítico 0 … bajo 3). */
 export const RN: Record<Nivel, number> = { critico: 0, alto: 1, medio: 2, bajo: 3 };

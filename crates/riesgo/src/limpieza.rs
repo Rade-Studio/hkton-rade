@@ -106,6 +106,9 @@ pub fn limpiar(mut datos: Datos) -> (Datos, Calidad) {
     let mut reglas = vec![
         quitar_duplicados(&mut datos.inmuebles),
         corregir_coordenadas(&mut datos),
+        marcar_fuera_del_territorio(&mut datos),
+        verificar_geometrias(&datos),
+        marcar_zona_inexistente(&mut datos),
         normalizar_barrios(&mut datos.inmuebles),
     ];
     let mut imputacion = Imputacion::default();
@@ -115,6 +118,7 @@ pub fn limpiar(mut datos: Datos) -> (Datos, Calidad) {
     reglas.extend(marcar_construcciones_nuevas(&mut datos.inmuebles));
     reglas.push(verificar_amenaza_geometrica(&mut datos));
     reglas.push(marcar_multiamenaza(&mut datos));
+    reglas.push(marcar_poligono_de_otra_zona(&mut datos));
     reglas.push(marcar_fechas_invalidas(&datos));
     reglas.push(marcar_eventos_posteriores_al_corte(&mut datos));
     reglas.push(marcar_sin_poblacion(&mut datos.inmuebles));
@@ -210,6 +214,99 @@ fn corregir_coordenadas(datos: &mut Datos) -> ReglaCalidad {
         "coordenadas_invertidas",
         "Latitud y longitud intercambiadas: el punto cae fuera del territorio y al invertirlo cae dentro.",
         "Se intercambian latitud y longitud.",
+        ids,
+    )
+}
+
+/// Puntos que, ya corregidas las invertidas, siguen fuera de la caja del territorio.
+fn marcar_fuera_del_territorio(datos: &mut Datos) -> ReglaCalidad {
+    let (min_lon, min_lat, max_lon, max_lat) = caja_territorio(datos);
+    let mut ids = Vec::new();
+    for i in &mut datos.inmuebles {
+        if !((min_lat..=max_lat).contains(&i.latitud) && (min_lon..=max_lon).contains(&i.longitud))
+        {
+            i.marcar("fuera_del_territorio");
+            ids.push(i.id_inmueble.clone());
+        }
+    }
+    regla(
+        "fuera_del_territorio",
+        "Coordenadas que, después de corregir las invertidas, siguen fuera del territorio del GeoJSON.",
+        "Se conserva el inmueble y se marca para verificar su ubicación.",
+        ids,
+    )
+}
+
+/// Un anillo sirve si tiene al menos 4 posiciones, cierra y todas son (lon, lat) finitas en rango.
+fn anillo_valido(anillo: &serde_json::Value) -> bool {
+    let Some(posiciones) = anillo.as_array() else {
+        return false;
+    };
+    let punto = |p: &serde_json::Value| -> Option<(f64, f64)> {
+        let (x, y) = (p.get(0)?.as_f64()?, p.get(1)?.as_f64()?);
+        (x.is_finite()
+            && y.is_finite()
+            && (-180.0..=180.0).contains(&x)
+            && (-90.0..=90.0).contains(&y))
+        .then_some((x, y))
+    };
+    let puntos: Option<Vec<(f64, f64)>> = posiciones.iter().map(punto).collect();
+    puntos.is_some_and(|p| p.len() >= 4 && p.first() == p.last())
+}
+
+/// Zonas cuya geometría no sirve: falta el polígono alto o el medio, o alguno de sus anillos es
+/// inválido (ver [`anillo_valido`]). Se lee el GeoJSON original. No revisa autointersecciones.
+fn verificar_geometrias(datos: &Datos) -> ReglaCalidad {
+    let mut niveles: BTreeMap<&str, Vec<(&str, bool)>> = BTreeMap::new();
+    for f in datos.geojson["features"].as_array().into_iter().flatten() {
+        let p = &f["properties"];
+        let (Some(id), Some("zona")) = (p["id_zona"].as_str(), p["elemento"].as_str()) else {
+            continue;
+        };
+        let g = &f["geometry"];
+        let valida = g["type"].as_str() == Some("Polygon")
+            && g["coordinates"]
+                .as_array()
+                .is_some_and(|anillos| !anillos.is_empty() && anillos.iter().all(anillo_valido));
+        niveles
+            .entry(id)
+            .or_default()
+            .push((p["nivel_amenaza"].as_str().unwrap_or_default(), valida));
+    }
+    let ids = datos
+        .zonas
+        .keys()
+        .filter(|id| {
+            let poligonos = niveles
+                .get(id.as_str())
+                .map(Vec::as_slice)
+                .unwrap_or_default();
+            let tiene = |nivel: &str| poligonos.iter().any(|(n, _)| *n == nivel);
+            !tiene("alta") || !tiene("media") || poligonos.iter().any(|(_, valida)| !valida)
+        })
+        .cloned()
+        .collect();
+    regla(
+        "geometria_invalida",
+        "Zonas del GeoJSON sin polígono de amenaza alta o media, con un anillo de menos de 4 posiciones o que no cierra, o con coordenadas no finitas o fuera de rango.",
+        "Se reportan las zonas; no se corrige la geometría ni se revisa si un polígono se cruza consigo mismo.",
+        ids,
+    )
+}
+
+/// Inmuebles cuyo `id_zona` no está en el GeoJSON. Se conservan con su zona declarada.
+fn marcar_zona_inexistente(datos: &mut Datos) -> ReglaCalidad {
+    let mut ids = Vec::new();
+    for i in &mut datos.inmuebles {
+        if !datos.zonas.contains_key(&i.id_zona) {
+            i.marcar("zona_inexistente");
+            ids.push(i.id_inmueble.clone());
+        }
+    }
+    regla(
+        "zona_inexistente",
+        "Inmuebles cuyo id_zona no existe en el GeoJSON de zonas.",
+        "Se conservan y se marcan; quedan sin verificación geométrica de su amenaza.",
         ids,
     )
 }
@@ -474,6 +571,32 @@ fn marcar_multiamenaza(datos: &mut Datos) -> ReglaCalidad {
         "multiamenaza",
         "El inmueble cae dentro del polígono de otra zona con un tipo de amenaza distinto (no anunciado por el organizador).",
         "Se conserva su zona y su amenaza; se marca para revisar las dos amenazas en campo.",
+        ids,
+    )
+}
+
+/// Inmuebles dentro del polígono (alta o media) de otra zona con el mismo tipo de amenaza.
+/// El caso de otro tipo de amenaza lo cubre `multiamenaza`.
+fn marcar_poligono_de_otra_zona(datos: &mut Datos) -> ReglaCalidad {
+    let mut ids = Vec::new();
+    for i in &mut datos.inmuebles {
+        let otra_zona = datos.zonas.values().any(|z| {
+            z.id_zona != i.id_zona
+                && z.tipo_amenaza == i.tipo_amenaza
+                && [&z.poligono_alta, &z.poligono_media].into_iter().any(|p| {
+                    p.as_ref()
+                        .is_some_and(|a| punto_en_poligono(i.longitud, i.latitud, a))
+                })
+        });
+        if otra_zona {
+            i.marcar("en_poligono_de_otra_zona");
+            ids.push(i.id_inmueble.clone());
+        }
+    }
+    regla(
+        "en_poligono_de_otra_zona",
+        "El inmueble cae dentro del polígono de otra zona con el mismo tipo de amenaza.",
+        "Se conserva su zona; se marca para verificar a qué zona pertenece.",
         ids,
     )
 }

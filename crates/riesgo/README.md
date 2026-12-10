@@ -32,6 +32,10 @@ cargo test --manifest-path crates/riesgo/Cargo.toml
 | Construcciones 2026 / sin visita | 41 / 30 | Marca para control de ocupación / visita |
 | Nivel de amenaza distinto del polígono (no anunciado) | 7 | Se conserva el declarado y se marca para verificar |
 | Dentro del polígono de otra amenaza (`multiamenaza`, no anunciado) | 19 | Se marca para revisar las dos amenazas |
+| `id_zona` que no está en el GeoJSON (`zona_inexistente`) | 0 | Se conserva y se marca |
+| Fuera del territorio después de corregir invertidas (`fuera_del_territorio`) | 0 | Se conserva y se marca para verificar la ubicación |
+| Dentro del polígono de otra zona del mismo tipo (`en_poligono_de_otra_zona`) | 0 | Se conserva su zona y se marca |
+| Zona sin polígono alto o medio, anillo corto o abierto, coordenadas fuera de rango (`geometria_invalida`) | 0 | Se listan las zonas; no se revisan autointersecciones |
 | Fecha que no se lee como `AAAA-MM-DD` (`fecha_invalida`) | 0 | No se compara con el corte ni con el año de construcción |
 | Evento posterior al corte 2026-12-09 (no anunciado) | 1 | Se conserva y se marca |
 | Visita anterior al año de construcción (no anunciado) | 27 | Se marca para verificar |
