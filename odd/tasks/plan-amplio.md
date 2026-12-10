@@ -26,9 +26,9 @@ Pruebas: `cargo test` y `cargo clippy --all-targets` en `app/`; `npm run check`,
 
 | ID | Specs | Ruta | Commit |
 |---|---|---|---|
-| T1 | S5, S6 | Servidor: `tipo`, `sujeto` y `medida` en los hechos; `partes` en objeciones y mejora; pruebas | pendiente |
-| T2 | S2, S3, S4, S7 | Interfaz: hoja Plan amplia en dos columnas y segunda opinión rediseñada; tipos y helpers con pruebas | pendiente |
-| T3 | S2–S4 | Recorrido en navegador con el servidor real, capturas y ajustes | pendiente |
+| T1 | S5, S6 | Servidor: `tipo`, `sujeto` y `medida` en los hechos; `partes` en objeciones y mejora; pruebas | 0b5a759 |
+| T2 | S2, S3, S4, S7 | Interfaz: hoja Plan amplia en dos columnas y segunda opinión rediseñada; tipos y helpers con pruebas | 0b5a759 |
+| T3 | S2–S4 | Recorrido en navegador con el servidor real, capturas y ajustes | 0b5a759 |
 
 ## Log
 
