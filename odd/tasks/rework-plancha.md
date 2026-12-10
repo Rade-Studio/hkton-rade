@@ -26,7 +26,7 @@ Mapa a pantalla completa con hojas flotantes, pestañas verticales a la derecha,
 | T1 | S1, S5 | Cascarón y sistema:<br>- tokens de DESIGN.md en app.css;<br>- Barlow y Barlow Semi Condensed servidas por la app, no desde Google;<br>- mapa a pantalla completa;<br>- rótulo arriba a la izquierda con rol, cuenta y Salir;<br>- pestañas verticales de 40×88, una sola hoja abierta, hojas de 304/344 px;<br>- barra «Plancha» con código y nombre, escala viva, norte, −/+/ajustar y atribución;<br>- Convenciones con Riesgo/Clima;<br>- Login como Login.dc.html;<br>- logo cuadrado con trama;<br>- reglas responsive. | feat/rework-cascaron |
 | T2 | S2 | Mapa MapLibre con el aspecto del diseño:<br>- pintura del estilo positron con los tokens;<br>- tramas `fill-pattern` alta/media;<br>- calor por zona con el puntaje medio y desenfoque, más el halo verde;<br>- puntos de radio fijo con selección negra;<br>- rótulos Barlow;<br>- estaciones en triángulo con «mm 24 h»;<br>- modo Clima con bordes por nivel;<br>- `flyTo` con desplazamiento. | feat/rework-mapa |
 | T3 | S1, S5 | Datos del servidor:<br>- `mp` (puntaje medio) por zona;<br>- Campo con clima por zona y los campos de la ficha del diseño (`ap`, `c`, `np`, `pp`).<br>Pruebas de privacidad. | feat/rework-datos |
-| T4 | S1, S3 | Hojas de Planeación como el diseño:<br>- Resumen, Filtros, Prioridad;<br>- Plan, con presupuesto y además cortina y calendario;<br>- Clima: Hoy/Septiembre con «Avisar a N hogares» conectado al envío real, y Escenarios;<br>- Datos: Calidad, Fuentes y Cargar con versiones;<br>- hojas de Zona e Inmueble. | pendiente |
+| T4 | S1, S3 | Hojas de Planeación como el diseño:<br>- Resumen, Filtros, Prioridad;<br>- Plan, con presupuesto y además cortina y calendario;<br>- Clima: Hoy/Septiembre con «Avisar a N hogares» conectado al envío real, y Escenarios;<br>- Datos: Calidad, Fuentes y Cargar con versiones;<br>- hojas de Zona e Inmueble. | feat/rework-hojas |
 | T5 | S1, S3 | Campo como el diseño: Filtros, Prioridad, Visitas (pendientes/hechas) y Zona/Inmueble con la clave. «Realizar visita» abre el formulario completo con el estilo nuevo. | feat/rework-campo |
 
 ## Log
@@ -60,3 +60,11 @@ Mapa a pantalla completa con hojas flotantes, pestañas verticales a la derecha,
     - Las filas hechas muestran «Otra visita» en vez de «Deshacer», porque las visitas guardadas no se borran.
     - La clave de la visita es `cl` de 8 caracteres.
     - Los textos de material, estado y señales son los que valida el servidor.
+- **L8** T4 verificado en Chromium a 1440×900 contra las capturas 02–13, con 1–6 % de píxeles distintos en la franja de hojas; Zona e Inmueble difieren más porque los datos reales son otros. 390×844 se puede usar. 53 pruebas.
+  - «Avisar a N hogares»: revisiones nativas aprobadas, review-906ba00bede0eba4 y review-2874c1a3bd062212.
+  - Correcciones tras la revisión:
+    - Solo envía con datos de hoy o del pronóstico.
+    - Después de enviar muestra «Avisado a las HH:MM».
+    - No envía si la fuente cambió con la confirmación abierta.
+    - Las zonas que fallaron se pueden reintentar.
+  - Sin hacer: «13 si las obras rinden menos», porque el servidor no da ese número.
