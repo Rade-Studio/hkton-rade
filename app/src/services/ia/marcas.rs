@@ -194,3 +194,44 @@ fn codigo_de_zona(c: &[char], k: usize, zonas: &[String]) -> Option<usize> {
     let codigo: String = c[k..fin].iter().collect();
     ((1..=3).contains(&digitos) && suelto(fin) && zonas.contains(&codigo)).then_some(fin)
 }
+
+/// Motivo fijo de una cifra escrita con palabras.
+pub const EN_PALABRAS: &str = "cifra en palabras";
+
+/// Lista cerrada de cardinales desde «dos», sin tildes: ni «un», «una», «uno» (artículos) ni ordinales.
+const CARDINALES: [&str; 61] = [
+    "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce",
+    "quince", "dieciseis", "diecisiete", "dieciocho", "diecinueve", "veinte", "veintiun", "veintiuno", "veintiuna",
+    "veintidos", "veintitres", "veinticuatro", "veinticinco", "veintiseis", "veintisiete", "veintiocho", "veintinueve",
+    "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa", "cien", "ciento", "doscientos",
+    "doscientas", "trescientos", "trescientas", "cuatrocientos", "cuatrocientas", "quinientos", "quinientas",
+    "seiscientos", "seiscientas", "setecientos", "setecientas", "ochocientos", "ochocientas", "novecientos",
+    "novecientas", "mil", "millon", "millones", "docena", "decena", "centenar",
+];
+
+/// Minúsculas y sin tildes, para comparar palabras.
+pub fn sin_tildes(texto: &str) -> String {
+    texto
+        .to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'á' | 'à' | 'ä' => 'a',
+            'é' | 'è' | 'ë' => 'e',
+            'í' | 'ì' | 'ï' => 'i',
+            'ó' | 'ò' | 'ö' => 'o',
+            'ú' | 'ù' | 'ü' => 'u',
+            otra => otra,
+        })
+        .collect()
+}
+
+/// Las palabras del texto, en minúsculas y sin tildes.
+pub fn palabras(texto: &str) -> Vec<String> {
+    sin_tildes(texto).split(|c: char| !c.is_alphabetic()).filter(|p| !p.is_empty()).map(str::to_owned).collect()
+}
+
+/// Error si el texto trae una cifra escrita con palabras («ochenta y cinco», «doscientas»), como
+/// palabra entera, sin importar mayúsculas ni tildes. Vale para lo que escribe el modelo y lo que edita una persona.
+pub fn sin_cifras_en_palabras(texto: &str) -> Result<(), &'static str> {
+    if palabras(texto).iter().any(|p| CARDINALES.contains(&p.as_str())) { Err(EN_PALABRAS) } else { Ok(()) }
+}

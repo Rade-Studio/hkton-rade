@@ -46,12 +46,23 @@ impl Fallo {
     }
 }
 
-/// El modelo de `QVAC_MODELO` o, si falta, el primero de `GET {QVAC_URL}/models`.
+/// El modelo de `QVAC_MODELO` o, si falta, el primero de `GET {QVAC_URL}/models` que no es de
+/// embeddings ni de voz.
 pub async fn modelo(config: &Ia) -> Option<String> {
     if let Some(m) = config.modelo() {
         return Some(m.to_owned());
     }
-    modelos(config).await?.into_iter().next()
+    de_texto(&modelos(config).await?)
+}
+
+/// El primer id que no es de embeddings ni de voz.
+fn de_texto(lista: &[String]) -> Option<String> {
+    lista.iter().find(|id| !es(id, &EMBEDDINGS) && !es(id, &VOZ)).cloned()
+}
+
+fn es(id: &str, marcas: &[&str]) -> bool {
+    let id = id.to_lowercase();
+    marcas.iter().any(|m| id.contains(m))
 }
 
 /// Qué ofrece el servidor de IA, según los modelos que publica (ia-comunidad S4).
@@ -72,21 +83,19 @@ pub async fn servidor(config: &Ia) -> (Option<String>, Capacidades) {
         return (None, Capacidades::default());
     }
     let lista = modelos(config).await.unwrap_or_default();
-    let modelo = config.modelo().map(str::to_owned).or_else(|| lista.first().cloned());
+    let modelo = config.modelo().map(str::to_owned).or_else(|| de_texto(&lista));
     (modelo, capacidades(config, &lista))
 }
 
 fn capacidades(config: &Ia, lista: &[String]) -> Capacidades {
-    let ids: Vec<String> = lista.iter().map(|m| m.to_lowercase()).collect();
-    let es = |id: &String, marcas: &[&str]| marcas.iter().any(|m| id.contains(m));
     Capacidades {
-        texto: config.modelo().is_some() || ids.iter().any(|id| !es(id, &EMBEDDINGS) && !es(id, &VOZ)),
-        embeddings: ids.iter().any(|id| es(id, &EMBEDDINGS)),
-        voz: ids.iter().any(|id| es(id, &VOZ)),
+        texto: config.modelo().is_some() || de_texto(lista).is_some(),
+        embeddings: lista.iter().any(|id| es(id, &EMBEDDINGS)),
+        voz: lista.iter().any(|id| es(id, &VOZ)),
     }
 }
 
-/// Ids de `GET {QVAC_URL}/models`, una vez por proceso y por URL. Un fallo no se guarda.
+/// Ids de `GET {QVAC_URL}/models`, una vez por proceso y por URL. Un fallo o una lista vacía no se guarda.
 async fn modelos(config: &Ia) -> Option<Vec<String>> {
     static LISTAS: Mutex<BTreeMap<String, Vec<String>>> = Mutex::new(BTreeMap::new());
     let (url, clave) = (config.url()?, config.clave()?);
@@ -106,6 +115,10 @@ async fn modelos(config: &Ia) -> Option<Vec<String>> {
         .iter()
         .filter_map(|m| m["id"].as_str().map(str::to_owned))
         .collect();
+    // Una lista vacía cuenta como consulta fallida: no se guarda.
+    if lista.is_empty() {
+        return None;
+    }
     LISTAS.lock().ok()?.insert(url.to_owned(), lista.clone());
     Some(lista)
 }

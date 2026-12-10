@@ -19,7 +19,7 @@ El modelo corre en el servidor de inferencia de QVAC que la organización del re
 |---|---|
 | `QVAC_URL` | Base de la API, termina en `/v1` |
 | `QVAC_API_KEY` | Token (secreto). Solo se lee de la configuración del servidor y solo viaja en el encabezado `Authorization` hacia `QVAC_URL`; nunca va a registros, respuestas al navegador ni la base |
-| `QVAC_MODELO` | Opcional; si falta, el primero de `GET {QVAC_URL}/models` |
+| `QVAC_MODELO` | Opcional; si falta, el primero de `GET {QVAC_URL}/models` que no es de embeddings ni de voz |
 | `QVAC_ORIGEN` | Texto que se muestra junto al modelo; por defecto «Servidor del reto» |
 
 Sin `QVAC_URL` o sin `QVAC_API_KEY` la IA aparece como no disponible y no se llama a nadie. El interruptor (`POST /api/ia`) empieza apagado, se guarda en la base y vale para toda la app.
@@ -40,7 +40,7 @@ Sin `QVAC_URL` o sin `QVAC_API_KEY` la IA aparece como no disponible y no se lla
 
 ## Capacidades del servidor
 
-`GET /api/ia` y `POST /api/ia` devuelven `capacidades: { texto, embeddings, voz }`, deducidas de los ids que publica `GET {QVAC_URL}/models` (embeddings: `embed`, `gte`, `bge`, `e5`; voz: `tts`, `speech`, `supertonic`, `chatterbox`; cualquier otro es de texto). La lista se pide una vez por proceso y por URL; un fallo no se guarda y deja solo `texto` si `QVAC_MODELO` está fijado. Sin configuración las tres son `false` y no sale ninguna petición. La pantalla las muestra en una línea junto al interruptor («Capacidades: texto»).
+`GET /api/ia` y `POST /api/ia` devuelven `capacidades: { texto, embeddings, voz }`, deducidas de los ids que publica `GET {QVAC_URL}/models` (embeddings: `embed`, `gte`, `bge`, `e5`; voz: `tts`, `speech`, `supertonic`, `chatterbox`; cualquier otro es de texto). La lista se pide una vez por proceso y por URL; un fallo o una lista vacía no se guarda y deja solo `texto` si `QVAC_MODELO` está fijado. Sin configuración las tres son `false` y no sale ninguna petición. La pantalla las muestra en una línea junto al interruptor («Capacidades: texto»).
 
 Resultado real del servidor del reto (comprobado el 2026-12-10): `GET /models` devuelve solo `qwen4-mtp`; `/embeddings`, `/audio/speech`, `/audio/transcriptions` y `/rerank` responden 404. Por eso RF-E2 (búsqueda semántica) y RF-E3 (voz) no aplican y la app no ofrece nada de ellas (RF-E4). La transcripción de voz queda fuera de alcance por privacidad.
 
@@ -89,3 +89,7 @@ El cliente de chat (`services/ia`) y la verificación de marcas (`services/ia/ma
 ## Acta de la decisión
 
 `services/actas.rs` y `POST`/`GET /api/decisiones/{id}/acta` (solo Planeación). Las cifras son hechos numerados de la decisión guardada y sus intervenciones (monto, gasto, críticos antes y después esperados, población protegida y, por zona, costo y críticos que bajan); los críticos por zona salen del plan de la versión de la decisión solo si es la que está en uso, si no la tabla dice «Sin dato». Al modelo sale una sola petición sin herramientas, con `json_schema` estricto: estrategia, zonas con medida y estado, hechos y títulos y gravedades de las objeciones de la última segunda opinión de esa estrategia, monto y versión. Nunca notas, nombres, correos ni inmuebles. Devuelve tres párrafos (contexto, estrategia, verificación) con marcas `{Hn}` que pasan por `ia::marcas::sustituir` y por una lista corta de expresiones de resultado logrado; un reintento y luego plantilla fija. Las tablas, el aviso fijo de riesgo esperado y la línea de quién aprobó las arma el código. Con la IA apagada, sin configurar o caída, el acta sale con plantilla. Cada redacción agrega una fila a `actas`.
+
+Cada párrafo del modelo debe ser un solo párrafo de texto llano: sin saltos de línea, sin `#`, `<`, `>`, `[`, `]`, `|` ni acento grave y sin empezar como bloque de Markdown («formato Markdown»); la lista de resultado logrado incluye los pretéritos («redujo», «bajó», «disminuyó», «ya está protegida»…), sin tildes ni mayúsculas. Todo lo que el código pone en el Markdown (prosa, nombre de quien aprobó, zonas, medidas, objeciones) pasa por un solo escape: saltos de línea a espacio, `<` y `>` como entidades y signos de Markdown con `\`; el JSON de la pantalla queda en texto llano.
+
+Boletín, biblioteca y acta comparten `ia::marcas::sin_cifras_en_palabras`: una lista cerrada de cardinales desde «dos» (también «cien», «mil», «millón», «docena», «decena», «centenar»), como palabras enteras y sin tildes ni mayúsculas, rechaza con «cifra en palabras» el texto del modelo y las ediciones de Planeación; «un», «una», «uno» y los ordinales pasan. La biblioteca rechaza cualquier id del archivo de guías dentro del texto, revisada o no.
