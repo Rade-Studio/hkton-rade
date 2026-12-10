@@ -686,7 +686,7 @@ async fn la_explicacion_de_mi_vivienda_solo_trae_texto_y_acciones(app: Applicati
     let datos = app.get("/api/panel").acting_as(&planeacion).await.json();
     let i = datos["inm"].as_array().unwrap().iter().find(|i| i["dir"].as_str().is_some_and(|d| !d.is_empty())).unwrap().clone();
     let actual = laravel::resolve::<Panel>().await?.actual();
-    let c = explicaciones::de_vivienda(actual.motor().unwrap(), i["z"].as_str().unwrap(), i["n"].as_str().unwrap()).unwrap();
+    let c = explicaciones::de_vivienda(actual.motor().unwrap(), i["z"].as_str().unwrap(), i["n"].as_str().unwrap(), i["me"].as_str().unwrap()).unwrap();
     let r = explicaciones::con_plantilla(&c, explicaciones::SIN_SERVIDOR, std::time::Instant::now());
     create!(Explicacion {
         version: actual.v, clave: c.clave(), estado: EstadoExplicacion::Aprobada, contenido: JsonColumna(explicaciones::contenido(&c, &r)),

@@ -19,6 +19,8 @@ use crate::services::panel::{Motor, Version, nombre_de_medida};
 /// Presupuesto de una petición de generación (S7): lo que no alcance queda pendiente.
 pub const PRESUPUESTO: Duration = Duration::from_secs(90);
 
+/// Combinaciones que se piden a la vez dentro del presupuesto.
+pub const A_LA_VEZ: usize = 3;
 const PALABRAS: usize = 60;
 const FRASES: usize = 3;
 const GUIAS: usize = 3;
@@ -121,19 +123,21 @@ impl Combinacion {
 /// Las combinaciones que existen en la versión, sin repetir y en orden (S2).
 pub fn combinaciones(motor: &Motor) -> Vec<Combinacion> {
     let mut todas: Vec<Combinacion> =
-        motor.resultados.iter().filter_map(|r| de_vivienda(motor, &r.id_zona, &r.nivel)).collect();
+        motor.resultados.iter().filter_map(|r| de_vivienda(motor, &r.id_zona, &r.nivel, r.medida.as_deref()?)).collect();
     todas.sort();
     todas.dedup();
     todas
 }
 
-/// La combinación de una vivienda de la zona `zona` con nivel `nivel`; `None` si la zona no está en el plan.
-pub fn de_vivienda(motor: &Motor, zona: &str, nivel: &str) -> Option<Combinacion> {
+/// La combinación de una vivienda: la amenaza de su zona, y su nivel y su medida, los mismos que
+/// muestra `POST /api/vivienda` (así `{medida}` dice lo mismo que el texto). `None` si la zona no
+/// está en el plan o falta el nivel o la medida.
+pub fn de_vivienda(motor: &Motor, zona: &str, nivel: &str, medida: &str) -> Option<Combinacion> {
     let plan = motor.plan.zonas.iter().find(|p| p.zona == zona)?;
-    (!nivel.is_empty()).then(|| Combinacion {
+    (!nivel.is_empty() && !medida.is_empty()).then(|| Combinacion {
         amenaza: guias::clave(&plan.tipo).to_owned(),
         nivel: nivel.to_owned(),
-        medida: plan.medida.clone(),
+        medida: medida.to_owned(),
     })
 }
 
@@ -223,14 +227,14 @@ pub fn plantilla(c: &Combinacion) -> Texto {
     };
     let por_medida = match c.medida.as_str() {
         "reubicar" => "Reubicar es la medida que más protege a las familias cuando el terreno no es seguro.",
-        "obra" => "Una obra en la zona reduce la amenaza para las viviendas cercanas.",
+        "obra" => "Una obra en la zona reduce la amenaza para tu vivienda y las cercanas.",
         "mejoramiento" => "Reforzar las viviendas más frágiles reduce el daño si llega una emergencia.",
         "vigilar" => "Vigilar la zona evita que se construya donde el terreno no es seguro.",
         _ => "Informar a las familias ayuda a actuar a tiempo ante una emergencia.",
     };
     Texto {
         resumen: format!(
-            "Tu vivienda en el barrio {{barrio}} tiene riesgo {{nivel}} por {amenaza}, con un puntaje de {{puntaje}} sobre cien. En tu zona, el plan es: {medida}."
+            "Tu vivienda en el barrio {{barrio}} tiene riesgo {{nivel}} por {amenaza}, con un puntaje de {{puntaje}} sobre cien. Para tu vivienda, el plan propone: {medida}."
         ),
         por_que: vec![
             por_nivel.to_owned(),
@@ -248,24 +252,35 @@ pub fn con_plantilla(c: &Combinacion, motivo: &'static str, desde: Instant) -> R
 
 // ------------------------------------------------------------------ generación (S4, S7)
 
-/// Una tras otra mientras quede presupuesto y la IA siga encendida; `None` es pendiente. Un fallo
-/// del servidor en una deja esa con plantilla y sigue con las demás.
+/// De a [`A_LA_VEZ`], en el orden recibido, mientras quede presupuesto y la IA siga encendida;
+/// `None` es pendiente. Un fallo del servidor en una deja esa con plantilla y sigue con las demás.
 pub async fn generar(config: &Ia, combinaciones: &[Combinacion], presupuesto: Duration) -> Vec<Option<Redaccion>> {
     let inicio = Instant::now();
     let mut modelo: Option<Option<String>> = None;
     let mut salida = Vec::with_capacity(combinaciones.len());
-    for c in combinaciones {
+    for tanda in combinaciones.chunks(A_LA_VEZ) {
         if inicio.elapsed() >= presupuesto || !boletines::sigue_encendida().await {
-            salida.push(None);
+            salida.extend(tanda.iter().map(|_| None));
             continue;
         }
         if modelo.is_none() {
             modelo = Some(ia::modelo(config).await);
         }
-        salida.push(match modelo.clone().flatten() {
-            Some(m) => redactar(config, &m, c, inicio, presupuesto).await,
-            None => Some(con_plantilla(c, SIN_SERVIDOR, Instant::now())),
-        });
+        let Some(m) = modelo.clone().flatten() else {
+            salida.extend(tanda.iter().map(|c| Some(con_plantilla(c, SIN_SERVIDOR, Instant::now()))));
+            continue;
+        };
+        let una = |k: usize| {
+            let m = m.clone();
+            async move {
+                match tanda.get(k) {
+                    Some(c) => Some(redactar(config, &m, c, inicio, presupuesto).await),
+                    None => None,
+                }
+            }
+        };
+        let (a, b, c) = tokio::join!(una(0), una(1), una(2));
+        salida.extend([a, b, c].into_iter().flatten());
     }
     salida
 }
@@ -372,10 +387,10 @@ fn de_ejemplo(c: &Combinacion, nombre: &str) -> Option<String> {
     Some(match nombre {
         "nivel" => nombre_de_nivel(&c.nivel).to_owned(),
         "puntaje" => match c.nivel.as_str() {
-            "critico" => "85",
-            "alto" => "65",
-            "medio" => "45",
-            _ => "20",
+            "critico" => "85,0",
+            "alto" => "65,0",
+            "medio" => "45,0",
+            _ => "20,0",
         }
         .to_owned(),
         "medida" => nombre_de_medida(&c.medida).to_owned(),
@@ -419,8 +434,8 @@ pub async fn para_vivienda(version: &Version, respuesta: &Value) -> laravel::Res
     if respuesta["estado"] != "vivienda" {
         return Ok(None);
     }
-    let (zona, nivel) = (respuesta["zona"]["id"].as_str().unwrap_or_default(), respuesta["vivienda"]["n"].as_str().unwrap_or_default());
-    let Some(c) = de_vivienda(motor, zona, nivel) else {
+    let campo = |grupo: &str, clave: &str| respuesta[grupo][clave].as_str().unwrap_or_default();
+    let Some(c) = de_vivienda(motor, campo("zona", "id"), campo("vivienda", "n"), campo("vivienda", "me")) else {
         return Ok(None);
     };
     let aprobada = Explicacion::query()
@@ -451,7 +466,8 @@ fn valor_de_vivienda(respuesta: &Value, nombre: &str) -> Option<String> {
     let texto = match valor {
         Value::String(s) if nombre == "nivel" => nombre_de_nivel(s).to_owned(),
         Value::String(s) => s.clone(),
-        Value::Number(n) => n.to_string(),
+        // Como lo muestra la app (`toLocaleString('es-CO')` con un decimal): «83,7».
+        Value::Number(n) => format!("{:.1}", n.as_f64()?).replace('.', ","),
         _ => return None,
     };
     (!texto.trim().is_empty()).then_some(texto)

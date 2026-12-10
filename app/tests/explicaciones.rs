@@ -15,6 +15,8 @@ use laravel::testing::prelude::*;
 use serde_json::Value;
 
 const URL_CHAT: &str = "ia.prueba/v1/chat/completions";
+/// Tríos (amenaza de la zona, nivel y medida de la vivienda) de los datos del reto.
+const COMBINACIONES_DEL_EJEMPLO: usize = 25;
 
 fn con_ia() -> Application {
     app::testing::configure()
@@ -404,5 +406,63 @@ async fn generar_sin_ia_configurada_da_422(app: Application) -> laravel::Result<
     response.assert_status(422);
     assert!(response.json()["errors"]["ia"][0].as_str().unwrap().contains("QVAC_URL"));
     http.assert_nothing_sent();
+    Ok(())
+}
+
+#[laravel::test]
+async fn la_medida_de_la_clave_es_la_que_ve_la_familia(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let inm = app.get("/api/panel").acting_as(&planeacion).await.json()["inm"].as_array().unwrap().clone();
+    let actual = laravel::resolve::<Panel>().await?.actual();
+    let motor = actual.motor().unwrap();
+    let todas = explicaciones::combinaciones(motor);
+    assert_eq!(todas.len(), COMBINACIONES_DEL_EJEMPLO);
+
+    let mut distintas = 0;
+    for i in inm.iter().filter(|i| i["me"].is_string()) {
+        let (z, me) = (i["z"].as_str().unwrap(), i["me"].as_str().unwrap());
+        let c = explicaciones::de_vivienda(motor, z, i["n"].as_str().unwrap(), me).unwrap();
+        assert_eq!(c.medida, me, "{}", c.clave());
+        assert!(todas.contains(&c), "{}", c.clave());
+        if motor.plan.zonas.iter().find(|p| p.zona == z).unwrap().medida != me {
+            distintas += 1;
+        }
+    }
+    assert!(distintas > 0, "el ejemplo tiene viviendas con otra medida que la de su zona");
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn de_a_tres_el_orden_del_resultado_se_mantiene_y_un_fallo_no_detiene_el_lote(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    encender(&app, &planeacion, true).await;
+    let config = laravel::config().section::<Ia>().clone();
+    let todas = combinaciones().await?;
+    let falla = todas[1].clone();
+    let clave = falla.clave();
+    let http = client::fake()
+        .with(URL_CHAT, move |request: &client::Request| {
+            let p = pedido_de(request);
+            let k = format!("{}|{}|{}", p["amenaza"]["clave"].as_str().unwrap(), p["nivel"]["clave"].as_str().unwrap(), p["medida"]["clave"].as_str().unwrap());
+            if k == clave {
+                client::response().status(500)
+            } else {
+                client::response().body(respuesta(&valida(&p).to_string()).to_string())
+            }
+        })
+        .prevent_stray_requests();
+
+    let redacciones = explicaciones::generar(&config, &todas, explicaciones::PRESUPUESTO).await;
+    assert_eq!(redacciones.len(), todas.len());
+    for (k, (c, r)) in todas.iter().zip(&redacciones).enumerate() {
+        let r = r.as_ref().unwrap();
+        assert_eq!(r.texto_de, if k == 1 { "plantilla" } else { "ia" }, "{}", c.clave());
+        if r.texto_de == "ia" {
+            let primera = r.texto.guias[0].as_str();
+            assert!(c.guias().iter().any(|g| g.id == primera), "la redacción de {} es la suya", c.clave());
+        }
+    }
+    assert_eq!(chats(&http).len(), todas.len());
+    assert_eq!(explicaciones::A_LA_VEZ, 3);
     Ok(())
 }
