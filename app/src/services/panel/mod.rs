@@ -1,5 +1,6 @@
 mod armado;
 pub mod carga;
+mod estados;
 mod vivienda;
 
 use std::collections::{BTreeMap, HashMap};
@@ -17,7 +18,8 @@ use crate::config::panel::PanelConfig;
 use crate::models::{Rol, VersionDatos};
 use crate::services::escenarios::Escenarios;
 
-pub use armado::{Rutas, armar};
+pub use armado::{Motor, Rutas, armar};
+pub use estados::agregar_estados;
 pub use vivienda::{CLAVE_ERRADA, llave_claves, normalizar_direccion};
 
 /// Datos del panel en uso. Publicar o volver a una versión reemplaza la versión entera
@@ -40,6 +42,7 @@ pub struct Version {
     campo: Value,
     publico: Value,
     escenarios: Result<Arc<Escenarios>, String>,
+    motor: Option<Motor>,
 }
 
 /// Cifras que compara Cargar datos entre la versión en uso y la nueva.
@@ -121,6 +124,7 @@ impl Panel {
                 Timestamp::UNIX_EPOCH,
                 completo,
                 Err("sin escenarios".into()),
+                None,
             ))),
             config: PanelConfig {
                 datos: None,
@@ -176,6 +180,7 @@ impl Version {
         desde: Timestamp,
         completo: Value,
         escenarios: Result<Arc<Escenarios>, String>,
+        motor: Option<Motor>,
     ) -> Self {
         Self {
             v,
@@ -186,7 +191,14 @@ impl Version {
             publico: vista_publico(&completo),
             planeacion: completo,
             escenarios,
+            motor,
         }
+    }
+
+    /// El plan y los resultados tipados del motor para esta versión.
+    /// `None` si la versión no viene del motor (por ejemplo, la armada con `Panel::desde`).
+    pub fn motor(&self) -> Option<&Motor> {
+        self.motor.as_ref()
     }
 
     pub fn vista(&self, rol: Rol) -> &Value {
@@ -205,7 +217,7 @@ fn calcular(config: &PanelConfig, secreto: &[u8], v: i64, carpeta: &Path) -> Res
         clima: &clima,
         osm: &osm,
     };
-    let mut completo = armar(&rutas).map_err(|e| format!("no se pudieron armar los datos del panel: {e}"))?;
+    let (mut completo, motor) = armar(&rutas).map_err(|e| format!("no se pudieron armar los datos del panel: {e}"))?;
     vivienda::agregar_claves(&mut completo, secreto);
 
     let escenarios = Escenarios::cargar(carpeta, &completo)
@@ -218,6 +230,7 @@ fn calcular(config: &PanelConfig, secreto: &[u8], v: i64, carpeta: &Path) -> Res
         laravel::now().into(),
         completo,
         escenarios,
+        Some(motor),
     ))
 }
 

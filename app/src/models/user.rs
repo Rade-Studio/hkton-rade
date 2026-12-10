@@ -75,6 +75,11 @@ impl PanelPolicy {
         user.rol.hace_visitas()
     }
 
+    /// Ver estrategias y aprobar un presupuesto del plan.
+    pub fn decidir(user: &User) -> bool {
+        user.rol == Rol::Planeacion
+    }
+
     /// Ver los reportes de la ciudadanía: Planeación y Campo.
     pub fn reportes(user: &User) -> bool {
         user.rol.hace_visitas()

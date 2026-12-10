@@ -3,7 +3,8 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use crate::models::{PanelPolicy, Rol, User};
-use crate::services::panel::Panel;
+use crate::services::decisiones;
+use crate::services::panel::{Panel, agregar_estados};
 
 #[laravel::query]
 pub struct VerComo {
@@ -29,5 +30,19 @@ pub async fn show(auth: Auth<User>, Query(consulta): Query<VerComo>) -> laravel:
         }
     };
 
-    Ok(Json(panel.vista(vista)).into_response())
+    let actual = panel.actual();
+    // Si falla la consulta de estados, el panel sale sin ellos en vez de caerse...
+    let ultimas = match decisiones::ultimas(actual.v).await {
+        Ok(ultimas) => ultimas,
+        Err(error) => {
+            laravel::report(error);
+            Default::default()
+        }
+    };
+    if ultimas.is_empty() {
+        return Ok(Json(actual.vista(vista)).into_response());
+    }
+    let mut datos = actual.vista(vista).clone();
+    agregar_estados(&mut datos, &ultimas);
+    Ok(Json(datos).into_response())
 }

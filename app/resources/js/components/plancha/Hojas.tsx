@@ -15,6 +15,7 @@ import { FuentesHoja } from '../panel/secciones/Fuentes';
 import { PlanExtras } from '../panel/secciones/Plan';
 import Visitas, { ReportesLista, useHechas } from './VisitasHoja';
 import { ClimaEsc, ClimaHoy, ClimaSep } from './Clima';
+import DecisionesPlan from './DecisionesPlan';
 
 export type Pest = 'resumen' | 'filtros' | 'prioridad' | 'plan' | 'clima' | 'datos' | 'visitas' | 'zona' | 'inmueble';
 export type VistaClima = 'hoy' | 'sep' | 'esc';
@@ -306,6 +307,7 @@ function Plan({ elegirZona }: PropsHoja) {
                     <span style={{ textAlign: 'right' }}>{fmt(r.costo)}</span>
                 </button>
             ))}
+            <DecisionesPlan />
             <PlanExtras />
         </>
     );

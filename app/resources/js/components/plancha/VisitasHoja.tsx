@@ -18,6 +18,7 @@ import {
     visitados,
 } from '../../lib/visitas';
 import { useEstado } from '../panel/estado';
+import DecisionesCampo, { useIntervencionesCampo } from './DecisionesCampo';
 import type { Pedida } from './Hojas';
 
 const NIV: Record<string, string> = { critico: '#a61b1b', alto: '#dd5a12', medio: '#e3a008', bajo: '#2a8c80' };
@@ -63,7 +64,14 @@ export default function VisitasHoja({
     atender: () => void;
 }) {
     const { d, f, zona } = useEstado();
-    const pend = useMemo(() => d.op.filter((k) => d.inm[k].v && pasa(f, d.inm[k])), [d, f]);
+    const inter = useIntervencionesCampo();
+    const { zonas } = inter;
+    const enZona = useCallback((k: number) => zonas.has(d.inm[k].z) && d.inm[k].n === 'critico', [d, zonas]);
+    // Las viviendas críticas de zonas en intervención van primero, aunque no estén marcadas para visita.
+    const pend = useMemo(() => {
+        const xs = d.op.filter((k) => (d.inm[k].v || enZona(k)) && pasa(f, d.inm[k]));
+        return [...xs.filter(enZona), ...xs.filter((k) => !enZona(k))];
+    }, [d, f, enZona]);
     const { hechas, sinCargar, cargar, marcar } = useHechas();
     const [form, setForm] = useState<number | null>(null);
     const [zf, setZf] = useState(f.z);
@@ -165,7 +173,7 @@ export default function VisitasHoja({
                     </button>
                 </p>
             )}
-            {/* Decisiones: componente de la otra sesión */}
+            <DecisionesCampo lista={inter.lista} recargar={inter.recargar} />
             {visibles.length ? (
                 visibles.slice(0, 60).map((k) => {
                     const i = d.inm[k];
@@ -184,6 +192,7 @@ export default function VisitasHoja({
                                         <span>{i.b}</span>
                                         {i.cl && <span> · clave {i.cl}</span>}
                                     </span>
+                                    {enZona(k) && <span className="marca">Zona en intervención</span>}
                                 </span>
                             </button>
                             <button

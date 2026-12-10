@@ -6,6 +6,7 @@ import type { NivelClima, PanelDatos } from '../../types/panel';
 import { useClave, useEstado } from '../panel/estado';
 import { MapaBase } from '../panel/MapaBase';
 import { CLIMA, CLN, GRIS, NIV, NOMF, TINTA, conteo, nivelZona, ordenRiesgo } from './comun';
+import DecisionesEstadoZona from '../plancha/DecisionesPublico';
 
 /** «La ciudad hoy» (captura 28): tabla de zonas, aviso de clima y el plano (MapLibre con el aspecto de la plancha, S2). */
 export function Ciudad({
@@ -103,6 +104,7 @@ export function Ciudad({
                             <span className="civ-zn" role="cell">
                                 {i + 1}. {z.nom}
                                 {id === zona && <span className="civ-tu">Tu zona</span>}
+                                <DecisionesEstadoZona estado={z.estado} />
                                 <span className="civ-zl">{z.loc}</span>
                             </span>
                             <span
