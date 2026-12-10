@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Fragment } from 'react';
+import { Fragment, useMemo } from 'react';
 
 import { AMZ, NIVC, RANK, consultado, fDia } from '../../../lib/clima';
 import type { CondicionZona, Fuente, NivelClima } from '../../../types/panel';
@@ -73,8 +73,14 @@ function Cabecera() {
 
 function MapaCond({ zonas }: { zonas: CondicionZona[] }) {
     const { setZona } = useEstado();
-    const niv: Record<string, NivelClima> = {};
-    zonas.forEach((z) => (niv[z.id_zona] = z.nivel));
+    // memoizado por contenido: el mapa solo repinta si cambia algún nivel
+    const clave = zonas.map((z) => `${z.id_zona}:${z.nivel}`).join();
+    const niv = useMemo(() => {
+        const n: Record<string, NivelClima> = {};
+        zonas.forEach((z) => (n[z.id_zona] = z.nivel));
+        return n;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [clave]);
     return (
         <>
             <MapaBase zonas="estado" niv={niv} etq label="Condición de hoy por zona" onZona={setZona} />
