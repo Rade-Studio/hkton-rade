@@ -22,7 +22,7 @@ Pruebas: `DB_CONNECTION=sqlite cargo test` y `cargo clippy --all-targets -- -D w
 | T4 | S1 (RF-A1 a RF-A7) | Bloque A: boletín por zona | pendiente |
 | T5 | S1 (RF-B1 a RF-B6) | Bloque B: biblioteca para «Mi vivienda» | pendiente |
 | T6 | S1 (RF-D1 a RF-D3) | Bloque D: acta de la decisión | pendiente |
-| T7 | S4 (RF-E1, RF-E4) | Bloque E: capacidades | pendiente |
+| T7 | S4 (RF-E1, RF-E4) | Bloque E: capacidades | 46fd665 |
 
 ## Log
 
