@@ -16,6 +16,15 @@ URL pública: https://previene.radestudio.org (despliegue en [docs/despliegue.md
 | 4 | Documento de integración | [docs/integracion.md](docs/integracion.md) |
 | 5 | Pitch con demo en vivo | [docs/demo.md](docs/demo.md) |
 
+## Reto 2: «Sé tu propio Centro de Datos» (QVAC by Tether)
+
+Antes de aprobar un presupuesto, Planeación puede pedir una **segunda opinión**: un modelo servido con QVAC interroga al motor de riesgo con herramientas y ataca la estrategia elegida. La IA no calcula ni decide: toda cifra en pantalla sale del motor y una persona aprueba.
+
+- **Inferencia:** solo en el servidor de inferencia de QVAC que la organización pone a disposición de los equipos (modelo Qwen3.8-27B-Q4_K_M, que el servidor anuncia como `qwen4-mtp`), por su API compatible con OpenAI y con llamadas a herramientas. Ninguna nube de inferencia ni API de pago.
+- **Ruta de datos e inferencia, privacidad y límites:** [docs/arquitectura-ia.md](docs/arquitectura-ia.md).
+- **Configuración:** variables `QVAC_URL`, `QVAC_API_KEY` y `QVAC_MODELO` ([docs/despliegue.md](docs/despliegue.md)). Sin ellas la app funciona igual y la IA no aparece.
+- **Uso:** entrar como Planeación, abrir la hoja Plan, encender «IA» y pulsar «Pedir segunda opinión».
+
 ## Estructura
 
 | Carpeta | Qué es |

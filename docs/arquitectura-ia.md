@@ -4,7 +4,14 @@ Antes de aprobar un presupuesto, Planeación puede pedir una segunda opinión: u
 
 ## Dónde corre el modelo
 
-El modelo corre en un servidor QVAC de los organizadores del reto, no en la app ni en un equipo del grupo. La app lo llama directamente con su cliente HTTP, por la API compatible con OpenAI de ese servidor (`POST {QVAC_URL}/chat/completions`, con herramientas). No hay servicio aparte.
+```
+Navegador de Planeación ──> App (Rust) ──> Servidor de inferencia QVAC del reto
+                              │  ▲              POST /v1/chat/completions, token Bearer
+                              ▼  │
+                        Motor de riesgo (en memoria): responde a las herramientas
+```
+
+El modelo corre en el servidor de inferencia de QVAC que la organización del reto pone a disposición de los equipos, no en la app ni en un equipo del grupo. La convocatoria lo permite cuando el equipo no tiene cómputo para inferencia local, y nombra el modelo Qwen3.8-27B-Q4_K_M; el servidor lo anuncia como `qwen4-mtp`. La app no llama a ninguna otra IA: es la única salida de inferencia del código. La app lo llama directamente con su cliente HTTP, por la API compatible con OpenAI de ese servidor (`POST {QVAC_URL}/chat/completions`, con herramientas). No hay servicio aparte.
 
 ## Variables
 
