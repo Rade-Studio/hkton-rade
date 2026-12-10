@@ -1,0 +1,125 @@
+/* Portada con dos sectores (odd/tasks/inicio.md S2–S5): familia y funcionario, con la estética de ciudadania.css y del ingreso. */
+.civ-hoja.ini-hoja {
+    max-width: 1120px;
+}
+.ini {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+}
+.ini-et {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #4e6a66;
+}
+.ini-lead {
+    margin: 14px 0 0;
+    max-width: 32em;
+    font-size: 19px;
+    line-height: 1.45;
+    color: #2c4f4b;
+}
+.ini-acciones {
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid #033b37;
+}
+.ini-accion {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    min-height: 72px;
+    padding: 16px 8px;
+    border: 0;
+    border-bottom: 1px solid #d6d8db;
+    background: #fff;
+    color: #033b37;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.ini-accion:hover {
+    background: #f1f1ec;
+}
+.ini-accion-txt {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+}
+.ini-accion-t {
+    font-size: 19px;
+    font-weight: 600;
+}
+.ini-accion-d {
+    font-size: 15px;
+    line-height: 1.45;
+    color: #2c4f4b;
+}
+.ini-123 {
+    margin: 12px 0 0;
+    font-size: 16px;
+    color: #2c4f4b;
+}
+.ini-123 a {
+    font-weight: 600;
+}
+
+/* Sector del funcionario: el ingreso de /login dentro de una hoja con filete de tinta y el plano como franja. */
+.ini .ini-funcionario.ing {
+    display: block;
+    min-height: 0;
+    align-self: start;
+    border: 1px solid #033b37;
+    border-radius: 2px;
+    background: #fff;
+    overflow: hidden;
+}
+.ini-franja {
+    position: relative;
+    height: 140px;
+    border-bottom: 1px solid #033b37;
+    background: #f3f3f0;
+}
+.ini-func-cuerpo {
+    padding: 24px;
+}
+.ini-funcionario h2 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+}
+.ini-func-lead {
+    margin: 8px 0 20px;
+    font-size: 15px;
+    color: #2c4f4b;
+}
+.ini-roles {
+    margin: 16px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #4e6a66;
+}
+
+@media (min-width: 900px) {
+    .ini {
+        grid-template-columns: minmax(0, 1fr) 400px;
+        gap: 48px;
+    }
+    .ini.ini-solo {
+        grid-template-columns: minmax(0, 1fr);
+        max-width: 700px;
+    }
+}
+@media (max-width: 899px) {
+    .ini-franja {
+        height: 96px;
+    }
+}
