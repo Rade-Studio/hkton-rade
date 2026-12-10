@@ -31,6 +31,7 @@ import { fmt } from '../../lib/panel';
 const cifra = (n: number | null) => (n == null ? '—' : fmt(n));
 import { EnviarAviso } from '../panel/avisos/EnviarAviso';
 import { useEstado } from '../panel/estado';
+import SegundaOpinion from './SegundaOpinion';
 
 export function PastillaEstado({ estado }: { estado: EstadoIntervencion }) {
     const c = COLOR_ESTADO[estado];
@@ -148,6 +149,7 @@ export default function DecisionesPlan() {
                             {hecho}
                         </p>
                     )}
+                    <SegundaOpinion criterio={elegida} monto={monto} />
                     {confirmar && e && (
                         <Confirmacion
                             monto={monto}

@@ -37,6 +37,10 @@ Al arrancar, la imagen corre `migrate --force`, luego `db:seed --force` (idempot
 | `TELNYX_DESTINOS_PRUEBA` | 1 a 3 celulares del equipo en E.164, separados por coma. **Los únicos que reciben SMS reales** | Sí |
 | `TELNYX_PUBLIC_KEY` | Llave pública de Telnyx (base64) para verificar la firma del webhook (opcional) | No |
 | `AVISOS_AUTOMATICOS` | `true` (por defecto) o `false`: la revisión de cada hora de Condición de hoy | No |
+| `QVAC_URL` | Base de la API del servidor de IA del reto, termina en `/v1` (segunda opinión, ver `docs/arquitectura-ia.md`) | No |
+| `QVAC_API_KEY` | Token del servidor de IA. Sin esta o sin `QVAC_URL`, la IA aparece como no disponible | Sí |
+| `QVAC_MODELO` | Modelo a usar (opcional; si falta, el primero de `GET /v1/models`) | No |
+| `QVAC_ORIGEN` | Texto que ve Planeación junto al modelo (por defecto «Servidor del reto») | No |
 
 Las tres `DEMO_CLAVE_*` son obligatorias: en producción el seeder rechaza la clave por defecto `password` y el contenedor no arranca. Cambiarlas y volver a desplegar actualiza las contraseñas.
 

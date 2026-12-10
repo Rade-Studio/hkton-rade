@@ -133,12 +133,12 @@ pub fn bajan(motor: &Motor, zona: &str) -> i64 {
 }
 
 /// Millones de pesos del motor a miles de pesos enteros.
-fn miles(millones: f64) -> i64 {
+pub fn miles(millones: f64) -> i64 {
     (millones * 1000.0).round() as i64
 }
 
 /// 39299500 → «39.299.500».
-fn con_puntos(n: i64) -> String {
+pub fn con_puntos(n: i64) -> String {
     let digitos = n.to_string();
     let mut texto = String::new();
     for (k, c) in digitos.chars().enumerate() {

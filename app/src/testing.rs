@@ -30,6 +30,11 @@ pub fn configure() -> ApplicationBuilder {
             ("TELNYX_PERFIL", ""),
             ("TELNYX_DESTINOS_PRUEBA", ""),
             ("TELNYX_PUBLIC_KEY", ""),
+            // Nunca el servidor de IA real en las pruebas: cada prueba que lo usa pone uno falso...
+            ("QVAC_URL", ""),
+            ("QVAC_API_KEY", ""),
+            ("QVAC_MODELO", ""),
+            ("QVAC_ORIGEN", "Servidor del reto"),
             ("WORKFLOW_STORE", "memory"),
         ])
         .refresh_database()

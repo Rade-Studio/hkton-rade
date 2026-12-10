@@ -5,7 +5,9 @@
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
+use std::sync::OnceLock;
 
+use riesgo::robustez::{self, Robustez};
 use riesgo::salidas::{Indicadores, NIVELES, indicadores};
 use riesgo::{Calidad, Datos, Pesos, Plan, Resultado};
 use serde::Deserialize;
@@ -91,13 +93,42 @@ pub fn armar(rutas: &Rutas) -> Result<(Value, Motor), Error> {
         "clima": clima,
     });
 
-    Ok((data, Motor { plan, resultados }))
+    Ok((
+        data,
+        Motor {
+            plan,
+            resultados,
+            pesos,
+            calidad,
+            robustez: OnceLock::new(),
+        },
+    ))
 }
 
 /// Lo que el motor calculó para una versión, para llamar a `riesgo::presupuesto` sin recalcular.
 pub struct Motor {
     pub plan: Plan,
     pub resultados: Vec<Resultado>,
+    pub pesos: Pesos,
+    pub calidad: Calidad,
+    robustez: OnceLock<Robustez>,
+}
+
+impl Motor {
+    /// El análisis de `riesgo::robustez` con su semilla, corridas y rangos por defecto. Se calcula
+    /// la primera vez que una segunda opinión lo pide y queda con la versión...
+    pub fn robustez(&self) -> &Robustez {
+        self.robustez.get_or_init(|| {
+            robustez::analizar(
+                &self.resultados,
+                &self.calidad,
+                &self.pesos,
+                robustez::SEMILLA,
+                robustez::CORRIDAS,
+                &robustez::Rangos::default(),
+            )
+        })
+    }
 }
 
 // ------------------------------------------------------------------ zonas y proyección
