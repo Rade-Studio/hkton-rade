@@ -170,7 +170,7 @@ El flujo [.github/workflows/ci.yml](.github/workflows/ci.yml) corre en cada pull
 | Trabajo | Qué hace |
 |---|---|
 | `motor` | `cargo test` y `cargo clippy --all-targets -- -D warnings` de `crates/riesgo` y `crates/clima`; regenera `salidas/` con el CLI y falla si cambia algo más que el último decimal de un número ([scripts/ci/salidas_al_dia.py](scripts/ci/salidas_al_dia.py)) |
-| `app` | `cargo test -- --test-threads=1` y `cargo clippy --all-targets -- -D warnings` en `app/`, con `DB_CONNECTION=sqlite` |
+| `app` | `cargo test` y `cargo clippy --all-targets -- -D warnings` en `app/`, con `DB_CONNECTION=sqlite` |
 | `web` | `npm ci`, `npm run check`, `npm run types:check` y `npm test` en `app/` |
 | `deploy` | Solo en push a `main`: pide el despliegue a Coolify, espera su resultado (hasta 25 minutos), comprueba que https://previene.radestudio.org/up responda 200 y queda registrado en el entorno `production` de GitHub. No despliega si el push solo tocó documentación (`docs/`, `odd/`, `design/`, `*.md`) |
 
