@@ -674,3 +674,39 @@ async fn el_boletin_publico_va_dentro_de_la_zona_y_solo_con_agregados(app: Appli
     }
     Ok(())
 }
+
+#[laravel::test]
+async fn la_explicacion_de_mi_vivienda_solo_trae_texto_y_acciones(app: Application) -> laravel::Result<()> {
+    use app::models::{EstadoExplicacion, Explicacion};
+    use app::services::explicaciones;
+    use laravel::db::Json as JsonColumna;
+    use laravel::model::create;
+
+    let planeacion = User::factory().con_rol(Rol::Planeacion).create().await?;
+    let datos = app.get("/api/panel").acting_as(&planeacion).await.json();
+    let i = datos["inm"].as_array().unwrap().iter().find(|i| i["dir"].as_str().is_some_and(|d| !d.is_empty())).unwrap().clone();
+    let actual = laravel::resolve::<Panel>().await?.actual();
+    let c = explicaciones::de_vivienda(actual.motor().unwrap(), i["z"].as_str().unwrap(), i["n"].as_str().unwrap(), i["me"].as_str().unwrap()).unwrap();
+    let r = explicaciones::con_plantilla(&c, explicaciones::SIN_SERVIDOR, std::time::Instant::now());
+    create!(Explicacion {
+        version: actual.v, clave: c.clave(), estado: EstadoExplicacion::Aprobada, contenido: JsonColumna(explicaciones::contenido(&c, &r)),
+        modelo: Some("modelo-x".to_owned()), origen: None::<String>, ms: 0, aprobada_por: Some(planeacion.id), aprobada_en: Some(laravel::now()),
+    })
+    .await?;
+
+    let respuesta = app.post("/api/vivienda").json(json!({ "acepta": true, "direccion": i["dir"], "clave": i["cl"] })).await.json();
+    let e = &respuesta["explicacion"];
+    assert_eq!(claves(e), ["acciones", "con_ia", "por_que", "resumen"]);
+    for a in e["acciones"].as_array().unwrap() {
+        assert_eq!(claves(a), ["fuente", "texto", "url"]);
+    }
+    let texto = e.to_string();
+    for prohibido in ["modelo-x", "clave", "\"id\"", "aprobada", c.clave().as_str()] {
+        assert!(!texto.contains(prohibido), "la explicación pública contiene {prohibido}");
+    }
+
+    let zona = app.post("/api/vivienda").json(json!({ "acepta": true, "zona": i["z"] })).await.json();
+    assert_eq!(zona["estado"], "zona");
+    assert!(zona.get("explicacion").is_none(), "sin vivienda no hay explicación");
+    Ok(())
+}

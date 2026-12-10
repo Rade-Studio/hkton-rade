@@ -74,6 +74,17 @@ El cliente de chat (`services/ia`) y la verificación de marcas (`services/ia/ma
 - **Estados**: `borrador → publicado → retirado`, en la tabla `boletines`. A lo sumo un borrador y un publicado por decisión y zona; redactar de nuevo retira el borrador anterior y nunca el publicado; publicar retira el publicado anterior y se niega (422) si el título, el resumen o el SMS quedan vacíos o si la intervención está cancelada; cancelar la intervención retira sus boletines. Editar pasa por la misma verificación (`{H1}` es la única forma de escribir una cifra). Publicar, editar y retirar no llaman al modelo.
 - **Público**: `zonas[id].boletin` en `/api/panel` (`titulo`, `resumen`, `que_haremos`, `acciones` con `texto`, `fuente` y `url`, `cuando_llamar`, `publicado_en`, `con_ia`), solo publicado, de la versión activa y con la intervención no cancelada; igual para los tres roles.
 
+## Biblioteca de explicaciones para «Mi vivienda»
+
+`services/explicaciones.rs` usa el cliente común (`services/ia`) y las guías revisadas.
+
+- **Combinaciones**: una por trío (amenaza de la zona, nivel y medida de la vivienda, los que muestra `POST /api/vivienda`) entre las viviendas de la versión activa, con las claves del motor: `inundacion|alto|obra`. Los datos del reto dan 25. Se generan de a tres a la vez, en orden.
+- **Qué sale**: la combinación (claves y nombres en español), la lista cerrada de marcadores con lo que significa cada uno y `id` y `texto` de las guías de la amenaza y las `general`. Nunca una vivienda, dirección, código, hogar, persona, zona concreta ni cifra. Una petición por combinación, sin herramientas, con `json_schema` estricto: `resumen` (hasta 60 palabras), `por_que` (de una a tres frases) y `guias` (hasta tres ids enviados). `tests/explicaciones.rs` captura cada petición.
+- **Marcadores** (lista cerrada, de campos que `POST /api/vivienda` ya devuelve): `{nivel}` (`vivienda.n`), `{puntaje}` (`vivienda.p`, con coma decimal y un decimal: «83,7»), `{medida}` (`vivienda.medida`), `{barrio}` (`vivienda.b`) y `{zona}` (`zona.nom`). Otro marcador, una llave suelta o un dígito invalidan el texto.
+- **Verificación**: lo anterior, sin ids de guía en el texto, sin meses ni plazos, guías revisadas de la amenaza o `general`. Si no pasa, un reintento; luego plantilla fija determinista. Si el servidor falla, plantilla para esa combinación y el lote sigue. Motivos fijos.
+- **Generación**: `POST /api/explicaciones/generar` atiende las combinaciones sin borrador ni aprobada (o las de `claves`, de nuevo) hasta agotar 90 s; las que no alcanzan quedan `pendiente` y la interfaz vuelve a pedir. La ruta tiene un límite de 110 s para que la tanda la corte el presupuesto y no el marco. Regenerar retira el borrador anterior y nunca la aprobada.
+- **Estados**: `borrador → aprobada`, y `retirada` para la aprobada anterior al aprobar otra o el borrador anterior al regenerar. Aprobar no llama al modelo.
+- **Público**: `POST /api/vivienda`, con clave de visita, agrega `explicacion` (`resumen` y `por_que` con los valores puestos, `acciones` con `texto`, `fuente` y `url`, y `con_ia`) solo si hay una aprobada de la versión activa para la combinación de esa vivienda. Nunca llama al modelo y sigue con la IA apagada.
 
 ## Acta de la decisión
 

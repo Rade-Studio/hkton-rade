@@ -25,6 +25,7 @@ import {
 import { Consentimiento } from './Consentimiento';
 import { FichaImprimible } from './FichaImprimible';
 import { BoletinZona } from './TarjetaBoletin';
+import { ExplicacionDeCasa } from './ExplicacionCasa';
 import DecisionesEstadoZona from '../plancha/DecisionesPublico';
 
 export interface EstadoPasos {
@@ -391,6 +392,7 @@ function Paso1({ d, s, set }: { d: PanelDatos; s: EstadoPasos; set: Props['set']
                                 <FichaImprimible r={r} />
                             </div>
                         )}
+                        {casa && r?.estado === 'vivienda' && <ExplicacionDeCasa r={r} />}
                         {casa && r?.estado === 'vivienda' && (
                             <BoletinZona boletin={d.zonas[r.zona.id]?.boletin} className="civ-boletin-viv" />
                         )}
