@@ -746,3 +746,130 @@ async fn un_barrio_sin_zonas_publicas_ofrece_todas_las_zonas(app: Application) {
     ids.sort_unstable();
     assert_eq!(ids, ["ZT-01", "ZT-02"]);
 }
+
+// ------------------------------------------------------------------ explicación aprobada (ia-biblioteca S9)
+
+fn con_ia() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("QVAC_URL", "https://ia.prueba/v1"),
+            ("QVAC_API_KEY", "CLAVE-DE-PRUEBA"),
+            ("QVAC_MODELO", "modelo-de-prueba"),
+        ])
+        .create()
+}
+
+/// Guarda con la plantilla la explicación de la combinación de la vivienda `i`, en la versión
+/// activa más `otra_version`.
+async fn explicacion_de(i: &Value, estado: app::models::EstadoExplicacion, otra_version: i64) -> laravel::Result<()> {
+    use app::models::Explicacion;
+    use app::services::explicaciones;
+    use laravel::db::Json as JsonColumna;
+    use laravel::model::create;
+
+    let actual = laravel::resolve::<Panel>().await?.actual();
+    let c = explicaciones::de_vivienda(actual.motor().unwrap(), i["z"].as_str().unwrap(), i["n"].as_str().unwrap(), i["me"].as_str().unwrap()).unwrap();
+    let r = explicaciones::con_plantilla(&c, explicaciones::SIN_SERVIDOR, std::time::Instant::now());
+    create!(Explicacion {
+        version: actual.v + otra_version, clave: c.clave(), estado, contenido: JsonColumna(explicaciones::contenido(&c, &r)),
+        modelo: None::<String>, origen: None::<String>, ms: 0, aprobada_por: None::<u64>, aprobada_en: Some(laravel::now()),
+    })
+    .await?;
+    Ok(())
+}
+
+async fn mi_vivienda(app: &Application, i: &Value) -> Value {
+    let response = app
+        .post("/api/vivienda")
+        .json(json!({ "acepta": true, "direccion": i["dir"], "clave": i["cl"] }))
+        .await;
+    response.assert_ok();
+    response.json()
+}
+
+#[laravel::test(app = con_ia)]
+async fn la_explicacion_aprobada_llega_llena_y_sin_llamar_al_modelo(app: Application) -> laravel::Result<()> {
+    use app::models::EstadoExplicacion;
+    use laravel::http::client;
+
+    let planeacion = User::factory().con_rol(Rol::Planeacion).create().await?;
+    app.post("/api/ia").acting_as(&planeacion).json(json!({ "encendida": true })).await.assert_ok();
+    let http = client::fake().prevent_stray_requests();
+    let inm = inmuebles(&app, Rol::Planeacion).await?;
+    let i = unica(&inm);
+
+    assert!(mi_vivienda(&app, i).await.get("explicacion").is_none(), "sin aprobada, la respuesta de hoy");
+    explicacion_de(i, EstadoExplicacion::Borrador, 0).await?;
+    explicacion_de(i, EstadoExplicacion::Aprobada, 1).await?;
+    assert!(mi_vivienda(&app, i).await.get("explicacion").is_none(), "ni un borrador ni otra versión");
+
+    explicacion_de(i, EstadoExplicacion::Aprobada, 0).await?;
+    let r = mi_vivienda(&app, i).await;
+    let e = &r["explicacion"];
+    let resumen = e["resumen"].as_str().unwrap();
+    assert!(resumen.contains(i["b"].as_str().unwrap()), "{resumen}");
+    // Como el resto de la app (`toLocaleString('es-CO')` con un decimal): «83,7».
+    let puntaje = format!("{:.1}", i["p"].as_f64().unwrap()).replace('.', ",");
+    assert!(resumen.contains(&puntaje), "{resumen}");
+    assert!(!resumen.contains(&i["p"].to_string()), "{resumen}");
+    for t in std::iter::once(resumen).chain(e["por_que"].as_array().unwrap().iter().map(|p| p.as_str().unwrap())) {
+        assert!(!t.contains('{') && !t.contains('}'), "quedan llaves: {t}");
+    }
+    assert_eq!(e["con_ia"], false);
+    assert!(!e["acciones"].as_array().unwrap().is_empty());
+    sin_datos_personales(&r);
+    http.assert_nothing_sent();
+    Ok(())
+}
+
+#[laravel::test]
+async fn con_la_ia_apagada_la_explicacion_aprobada_sigue_visible(app: Application) -> laravel::Result<()> {
+    use app::models::EstadoExplicacion;
+    use laravel::http::client;
+
+    let http = client::fake().prevent_stray_requests();
+    let inm = inmuebles(&app, Rol::Planeacion).await?;
+    let i = unica(&inm);
+    explicacion_de(i, EstadoExplicacion::Aprobada, 0).await?;
+
+    let r = mi_vivienda(&app, i).await;
+    assert!(r["explicacion"]["resumen"].is_string());
+    http.assert_nothing_sent();
+    Ok(())
+}
+
+#[laravel::test]
+async fn una_vivienda_con_otra_medida_que_su_zona_recibe_la_explicacion_de_su_medida(app: Application) -> laravel::Result<()> {
+    use app::models::{EstadoExplicacion, Explicacion};
+    use app::services::explicaciones::{self, Combinacion};
+    use laravel::db::Json as JsonColumna;
+    use laravel::model::create;
+
+    let inm = inmuebles(&app, Rol::Planeacion).await?;
+    let actual = laravel::resolve::<Panel>().await?.actual();
+    let motor = actual.motor().unwrap();
+    let principal = |z: &str| motor.plan.zonas.iter().find(|p| p.zona == z).unwrap().medida.clone();
+    let i = inm
+        .iter()
+        .find(|i| {
+            i["me"].as_str().is_some_and(|me| me != principal(i["z"].as_str().unwrap()))
+                && inm.iter().filter(|j| j["dir"] == i["dir"]).count() == 1
+        })
+        .expect("en el ejemplo hay viviendas con otra medida que la de su zona");
+    let propia = explicaciones::de_vivienda(motor, i["z"].as_str().unwrap(), i["n"].as_str().unwrap(), i["me"].as_str().unwrap()).unwrap();
+    assert_eq!(propia.medida, i["me"].as_str().unwrap());
+    let de_la_zona = Combinacion { medida: principal(i["z"].as_str().unwrap()), ..propia.clone() };
+
+    for (c, por_que) in [(&de_la_zona, "Texto de la zona."), (&propia, "Texto de su medida.")] {
+        let mut r = explicaciones::con_plantilla(c, explicaciones::SIN_SERVIDOR, std::time::Instant::now());
+        r.texto.por_que = vec![por_que.to_owned()];
+        create!(Explicacion {
+            version: actual.v, clave: c.clave(), estado: EstadoExplicacion::Aprobada, contenido: JsonColumna(explicaciones::contenido(c, &r)),
+            modelo: None::<String>, origen: None::<String>, ms: 0, aprobada_por: None::<u64>, aprobada_en: Some(laravel::now()),
+        })
+        .await?;
+    }
+    let r = mi_vivienda(&app, i).await;
+    assert_eq!(r["explicacion"]["por_que"], json!(["Texto de su medida."]));
+    Ok(())
+}
