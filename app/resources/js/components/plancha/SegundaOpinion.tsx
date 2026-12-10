@@ -1,10 +1,12 @@
 import '../../../css/ia.css';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { CRITERIOS, type Criterio, dinero } from '../../lib/decisiones';
 import {
+    agruparEvidencia,
     cambiarIa,
+    conUnidad,
     type EstadoIa,
     GRAVEDADES,
     hechosCitados,
@@ -13,7 +15,10 @@ import {
     leerIa,
     nombresConsultas,
     ordenarObjeciones,
+    partesDe,
+    type Parte,
     pedirSegundaOpinion,
+    resumenOpinion,
     segundos,
     type SegundaOpinion as Opinion,
     textoDescartadas,
@@ -92,6 +97,12 @@ export default function SegundaOpinion({ criterio, monto }: Pedido) {
                     {cambiando ? 'Guardando…' : textoInterruptor(ia)}
                 </span>
             </div>
+            {!ia.encendida && (
+                <p className="pl-sub ia-que">
+                    Al encenderla, un modelo de lenguaje revisa la estrategia y el monto elegidos con cifras del motor y
+                    señala objeciones; no aprueba ni cambia nada.
+                </p>
+            )}
             {errorIa && (
                 <p className="ia-error" role="alert">
                     {errorIa}
@@ -105,9 +116,23 @@ export default function SegundaOpinion({ criterio, monto }: Pedido) {
                     <p className="pl-sub ia-para">
                         Para {CRITERIOS[criterio]} con {dinero(monto)}.
                     </p>
+                    {!res && !error && !esperando && (
+                        <div className="ia-vacia">
+                            <p className="et">Qué pasa al pedirla</p>
+                            <ul>
+                                <li>
+                                    El modelo interroga al motor de riesgo: compara las tres estrategias, revisa la
+                                    robustez y la calidad de datos de las zonas financiadas, la condición de hoy, la
+                                    siguiente zona que queda fuera y las intervenciones en curso.
+                                </li>
+                                <li>Devuelve hasta tres objeciones y una mejora.</li>
+                                <li>Toda cifra sale del motor. La decisión sigue siendo de Planeación.</li>
+                            </ul>
+                        </div>
+                    )}
                     <div role="status">
                         {esperando && (
-                            <p className="ia-espera">
+                            <p className={'ia-espera' + (res ? '' : ' hueco')}>
                                 El modelo está consultando el motor sobre {CRITERIOS[esperando.criterio]} con{' '}
                                 {dinero(esperando.monto)}. Puede tardar hasta dos minutos; puedes seguir usando la hoja
                                 y aprobar sin esperar.
@@ -135,6 +160,10 @@ export default function SegundaOpinion({ criterio, monto }: Pedido) {
 
 function Resultado({ opinion: o, criterio, monto, vigente }: Pedido & { opinion: Opinion; vigente: boolean }) {
     const objeciones = ordenarObjeciones(o.objeciones);
+    // Hecho resaltado: la cifra en el texto y su celda en la evidencia se encienden juntas.
+    const [activo, setActivo] = useState<string | null>(null);
+    const porId = new Map(o.hechos.map((h) => [h.id, h]));
+    const enlace = { activo, setActivo, porId, elegida: CRITERIOS[criterio] };
     return (
         <article className={'ia-res' + (vigente ? '' : ' vieja')} aria-label="Segunda opinión">
             {!vigente && (
@@ -143,50 +172,169 @@ function Resultado({ opinion: o, criterio, monto, vigente }: Pedido & { opinion:
                     una nueva para la estrategia y el monto elegidos.
                 </p>
             )}
-            <p className="et">Segunda opinión</p>
-            <p className={`ia-veredicto ${o.veredicto}`}>{VEREDICTOS[o.veredicto]}</p>
+            <header className={`ia-cab ${o.veredicto}`}>
+                <p className="et">Segunda opinión · veredicto</p>
+                <p className="ia-veredicto">{VEREDICTOS[o.veredicto]}</p>
+                <p className="ia-sobre">
+                    Sobre {CRITERIOS[criterio]} con {dinero(monto)}
+                </p>
+                <p className="ia-cuenta">{resumenOpinion(objeciones, !!o.mejora)}</p>
+            </header>
             {objeciones.length === 0 ? (
                 <p className="pl-nota">Sin objeciones con los hechos disponibles.</p>
             ) : (
                 <ol className="ia-objeciones">
                     {objeciones.map((x, k) => (
-                        <li key={k}>
+                        <li key={k} className={`ia-tarjeta ${x.gravedad}`}>
                             <span className={`ia-grav ${x.gravedad}`}>{GRAVEDADES[x.gravedad]}</span>
-                            <b>{x.titulo}</b>
-                            <p>{x.texto}</p>
-                            <Hechos hechos={hechosCitados(x.hechos, o.hechos)} />
+                            <b className="ia-tit">{x.titulo}</b>
+                            <Texto partes={partesDe(x)} {...enlace} />
+                            <Evidencia hechos={hechosCitados(x.hechos, o.hechos)} {...enlace} />
                         </li>
                     ))}
                 </ol>
             )}
             {o.mejora && (
-                <div className="ia-mejora">
-                    <span className="et">Mejora</span>
-                    <b>{o.mejora.titulo}</b>
-                    <p>{o.mejora.texto}</p>
-                    <Hechos hechos={hechosCitados(o.mejora.hechos, o.hechos)} />
-                </div>
+                <section className="ia-tarjeta ia-mejora" aria-label="Mejora propuesta">
+                    <span className="ia-grav">Mejora propuesta</span>
+                    <b className="ia-tit">{o.mejora.titulo}</b>
+                    <Texto partes={partesDe(o.mejora)} {...enlace} />
+                    <Evidencia hechos={hechosCitados(o.mejora.hechos, o.hechos)} {...enlace} />
+                </section>
             )}
-            <p className="pl-sub ia-meta">
-                Consultó: {o.consultas.length ? nombresConsultas(o.consultas).join(', ') : 'nada'}
-                {o.descartadas > 0 && ` · ${textoDescartadas(o.descartadas)}`}
-                {` · ${o.modelo} · ${o.origen} · ${segundos(o.ms)}`}
-            </p>
-            <p className="ia-leyenda">Cifras del motor. La decisión es de Planeación.</p>
+            <footer className="ia-pie">
+                <p className="pl-sub ia-meta">
+                    Consultó: {o.consultas.length ? nombresConsultas(o.consultas).join(', ') : 'nada'}
+                    {o.descartadas > 0 && ` · ${textoDescartadas(o.descartadas)}`}
+                    {` · ${o.modelo} · ${o.origen} · ${segundos(o.ms)}`}
+                </p>
+                <p className="ia-leyenda">Cifras del motor. La decisión es de Planeación.</p>
+            </footer>
         </article>
     );
 }
 
-function Hechos({ hechos }: { hechos: Hecho[] }) {
-    if (!hechos.length) return null;
+interface Enlace {
+    activo: string | null;
+    setActivo: (id: string | null) => void;
+    porId: Map<string, Hecho>;
+    elegida: string;
+}
+
+/** Props que encienden un hecho al pasar el cursor o enfocar, y lo apagan al salir. */
+const encender = (id: string, { setActivo }: Enlace) => ({
+    onMouseEnter: () => setActivo(id),
+    onMouseLeave: () => setActivo(null),
+    onFocus: () => setActivo(id),
+    onBlur: () => setActivo(null),
+});
+
+/** Texto del modelo como texto (nunca HTML), con cada cifra del motor marcada y enlazada a su hecho. */
+function Texto({ partes, ...e }: Enlace & { partes: Parte[] }) {
     return (
+        <p className="ia-texto">
+            {partes.map((p, k) => {
+                if (!('h' in p)) return p.t;
+                const h = e.porId.get(p.h);
+                if (!h) return p.v;
+                const desc = `${h.texto}: ${conUnidad(h)}`;
+                return (
+                    <mark
+                        key={k}
+                        className={'ia-cifra' + (e.activo === h.id ? ' on' : '')}
+                        tabIndex={0}
+                        aria-label={desc}
+                        data-desc={desc}
+                        {...encender(h.id, e)}
+                    >
+                        {p.v}
+                    </mark>
+                );
+            })}
+        </p>
+    );
+}
+
+/** Valor de un hecho con su unidad, enlazado a su cifra en el texto. */
+function Valor({ h, solo, ...e }: Enlace & { h: Hecho; solo?: boolean }) {
+    return (
+        <span
+            className={'ia-valor' + (e.activo === h.id ? ' on' : '')}
+            tabIndex={0}
+            aria-label={`${h.texto}: ${conUnidad(h)}`}
+            {...encender(h.id, e)}
+        >
+            {solo ? h.valor : conUnidad(h)}
+        </span>
+    );
+}
+
+/** Evidencia del motor de una tarjeta: estrategias en tabla, zonas agrupadas y el resto en lista. */
+function Evidencia({ hechos, ...e }: Enlace & { hechos: Hecho[] }) {
+    if (!hechos.length) return null;
+    const g = agruparEvidencia(hechos, e.elegida);
+    const t = g.estrategias;
+    const lista = (hs: Hecho[], f: (h: Hecho) => ReactNode) => (
         <dl className="ia-hechos">
-            {hechos.map((h) => (
+            {hs.map((h) => (
                 <div key={h.id}>
-                    <dt>{h.texto}</dt>
-                    <dd>{h.valor}</dd>
+                    <dt>{f(h)}</dt>
+                    <dd>
+                        <Valor h={h} {...e} />
+                    </dd>
                 </div>
             ))}
         </dl>
+    );
+    return (
+        <div className="ia-evidencia">
+            <p className="et">Evidencia del motor</p>
+            {t && (
+                <div className="ia-tabla-caja">
+                    <table className="ia-tabla">
+                        <thead>
+                            <tr>
+                                <th scope="col">Medida</th>
+                                {t.sujetos.map((s) => (
+                                    <th key={s} scope="col" className={s === e.elegida ? 'elegida' : undefined}>
+                                        {s}
+                                        {s === e.elegida && <span className="ia-elegida">elegida</span>}
+                                    </th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {t.medidas.map((m) => (
+                                <tr key={m}>
+                                    <th scope="row">
+                                        {m}
+                                        {t.unidad(m) && <span className="ia-unidad">{t.unidad(m)}</span>}
+                                    </th>
+                                    {t.sujetos.map((s) => {
+                                        const h = t.celda(m, s);
+                                        return (
+                                            <td key={s} className={s === e.elegida ? 'elegida' : undefined}>
+                                                {h ? (
+                                                    <Valor h={h} solo={!!t.unidad(m)} {...e} />
+                                                ) : (
+                                                    <span aria-label="Sin dato">—</span>
+                                                )}
+                                            </td>
+                                        );
+                                    })}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+            {g.zonas.map((z) => (
+                <div key={z.sujeto} className="ia-zona">
+                    <b>{z.sujeto}</b>
+                    {lista(z.hechos, (h) => h.medida)}
+                </div>
+            ))}
+            {g.generales.length > 0 && lista(g.generales, (h) => h.texto)}
+        </div>
     );
 }

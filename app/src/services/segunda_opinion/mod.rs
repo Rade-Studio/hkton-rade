@@ -1,6 +1,6 @@
 //! Segunda opinión antes de aprobar (S4, S9 a S12). Un modelo servido con QVAC, por su API
 //! compatible con OpenAI, interroga al motor con herramientas y ataca la estrategia elegida.
-//! El modelo no escribe cifras: cita hechos (`{H3}`) y aquí se ponen los valores del motor.
+//! El modelo no escribe cifras: cita hechos con marcas `{Hn}` y aquí se ponen los valores del motor.
 //! La clave sale de la configuración y solo viaja en `Authorization`; nunca a registros ni respuestas.
 
 pub mod herramientas;
@@ -39,21 +39,22 @@ const GRAVEDADES: [&str; 3] = ["alta", "media", "baja"];
 pub const SISTEMA: &str = r#"Eres el contralor del plan de prevención del riesgo de una ciudad. Planeación eligió una estrategia y un monto y está por aprobarlos. No justifiques la decisión: atácala y busca sus puntos débiles.
 
 Reglas:
-- Interroga al motor con las herramientas. Cada una devuelve hechos con identificador (H1, H2…), descripción, valor y unidad, solo agregados por zona. Todas usan ya el monto de la consulta: no conviertas ni pases montos.
+- Interroga al motor con las herramientas. Cada una devuelve hechos con identificador, descripción, valor y unidad, solo agregados por zona. Todas usan ya el monto de la consulta: no conviertas ni pases montos.
 - Lee la descripción de cada hecho al pie de la letra antes de usarlo y nunca afirmes lo contrario de un hecho.
-- No escribas cifras. Las marcas son solo para números: escribe {H1} donde va la cifra y la app pone el número; la unidad la escribes tú después, por ejemplo {H1} % o {H2} miles de pesos.
-- Un hecho cuyo valor es texto (sí o no, una zona, una lista de zonas, un nivel, un estado) se dice con tus palabras, sin marca, y se cita en la lista "hechos".
-- No escribas identificadores de hechos en la frase: los ids van solo en marcas {H3} y en la lista "hechos".
+- Toma cada id del resultado de herramienta cuya descripción dice lo mismo que tu frase. Los ids Hx, Hy y Hz de abajo son solo ejemplos: no existen.
+- No escribas cifras. Las marcas son solo para hechos cuyo valor es un número: escribe {Hx} donde va la cifra y la app pone el número; la unidad la escribes tú después, por ejemplo {Hx} % o {Hy} miles de pesos.
+- Un hecho cuyo valor es texto (sí o no, una zona, una lista de zonas, un nivel, un estado) nunca va en una marca: dilo con tus palabras y cítalo en la lista "hechos".
+- No escribas identificadores de hechos en la frase: los ids van solo en marcas y en la lista "hechos".
 - Los códigos de zona como ZD-01 sí puedes escribirlos.
 - Se descarta toda objeción o mejora con cifras escritas por ti o que cite un hecho que no existe.
 - Hasta tres objeciones, ordenadas por gravedad (alta, media, baja), y a lo sumo una mejora concreta, cada una con título, explicación en español sencillo y los hechos que la sostienen.
 - Si los hechos no alcanzan para objetar, responde sin objeciones. No inventes.
 - Veredicto: aprobar, aprobar_con_reservas o revisar.
 
-Ejemplo: "De los {H1} críticos de ZD-01, {H2} no son firmes: el plan puede prometer más de lo que logra."
+Ejemplo: "De los {Hx} críticos de ZD-01, {Hy} no son firmes: el plan puede prometer más de lo que logra."
 
 Respuesta final: solo un objeto JSON, sin texto alrededor:
-{"veredicto":"aprobar_con_reservas","objeciones":[{"titulo":"…","gravedad":"alta","texto":"…","hechos":["H1","H2"]}],"mejora":{"titulo":"…","texto":"…","hechos":["H3"]}}
+{"veredicto":"aprobar_con_reservas","objeciones":[{"titulo":"…","gravedad":"alta","texto":"…","hechos":["Hx","Hy"]}],"mejora":{"titulo":"…","texto":"…","hechos":["Hz"]}}
 "mejora" puede ser null y "objeciones" puede ir vacía."#;
 
 const SOLO_JSON: &str = "Tu respuesta no es el JSON pedido. Responde solo con el objeto JSON, sin texto alrededor.";
@@ -224,7 +225,17 @@ pub struct Punto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gravedad: Option<String>,
     pub texto: String,
+    /// `texto` troceado en orden; unir los `t` y los `v` da `texto` (plan-amplio S5).
+    pub partes: Vec<Parte>,
     pub hechos: Vec<String>,
+}
+
+/// Un trozo del texto: texto llano (`{ "t": … }`) o una cifra puesta por la app (`{ "h": "H7", "v": "3" }`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(untagged)]
+pub enum Parte {
+    Texto { t: String },
+    Hecho { h: String, v: String },
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -298,6 +309,8 @@ const FORMA: &str = "forma inválida";
 const INEXISTENTE: &str = "hecho inexistente";
 const SUELTA: &str = "cifra suelta";
 const SIN_HECHOS: &str = "sin hechos";
+const TEXTO: &str = "marca de texto";
+const MAL_MARCA: &str = "marca inválida";
 
 /// Cuenta un descarte y anota solo su motivo fijo: nunca el texto del modelo.
 fn descartar(descartadas: &mut usize, motivo: &'static str) {
@@ -309,8 +322,8 @@ fn punto(v: &Value, hechos: &[Hecho], zonas: &[String]) -> Result<Punto, &'stati
     let titulo = v["titulo"].as_str().map(str::trim).filter(|t| t.chars().count() <= TITULO_MAX).ok_or(FORMA)?;
     let texto = v["texto"].as_str().map(str::trim).filter(|t| t.chars().count() <= TEXTO_MAX).ok_or(FORMA)?;
     let mut citados = Vec::new();
-    let titulo = sustituir(titulo, hechos, zonas, &mut citados)?;
-    let texto = sustituir(texto, hechos, zonas, &mut citados)?;
+    let (titulo, _) = sustituir(titulo, hechos, zonas, &mut citados)?;
+    let (texto, partes) = sustituir(texto, hechos, zonas, &mut citados)?;
     if titulo.is_empty() || texto.is_empty() {
         return Err(FORMA);
     }
@@ -330,15 +343,28 @@ fn punto(v: &Value, hechos: &[Hecho], zonas: &[String]) -> Result<Punto, &'stati
         titulo,
         gravedad: None,
         texto,
+        partes,
         hechos: citados,
     })
 }
 
 /// Pone el valor de cada `{Hn}`; error si cita un hecho que no está, si una marca no está suelta
-/// o si queda un dígito fuera de una marca o de un código de zona del plan.
-fn sustituir(texto: &str, hechos: &[Hecho], zonas: &[String], citados: &mut Vec<String>) -> Result<String, &'static str> {
+/// si marca un hecho de texto, si trae algo que empieza como marca y no lo es, o si queda un
+/// dígito fuera de una marca o de un código de zona del plan. Devuelve también el
+/// texto en partes, con una parte `h` por cada marca puesta.
+fn sustituir(
+    texto: &str,
+    hechos: &[Hecho],
+    zonas: &[String],
+    citados: &mut Vec<String>,
+) -> Result<(String, Vec<Parte>), &'static str> {
     let c: Vec<char> = texto.chars().collect();
     let mut salida = String::with_capacity(texto.len());
+    let mut partes: Vec<Parte> = Vec::new();
+    let llano = |partes: &mut Vec<Parte>, s: &str| match partes.last_mut() {
+        Some(Parte::Texto { t }) => t.push_str(s),
+        _ => partes.push(Parte::Texto { t: s.to_owned() }),
+    };
     let mut k = 0;
     while k < c.len() {
         if let Some((id, fin)) = marca(&c, k) {
@@ -346,11 +372,18 @@ fn sustituir(texto: &str, hechos: &[Hecho], zonas: &[String], citados: &mut Vec<
             if !suelta(&c, k, fin) {
                 return Err(SUELTA);
             }
+            if !hecho.numerico {
+                return Err(TEXTO);
+            }
             salida.push_str(&hecho.valor);
+            partes.push(Parte::Hecho { h: id.clone(), v: hecho.valor.clone() });
             if !citados.contains(&id) {
                 citados.push(id);
             }
             k = fin;
+        } else if c[k] == '{' && matches!(c.get(k + 1), Some('H' | 'h')) {
+            // `{Hn}`, `{H}`, `{H 3}`, `{h3}`, `{H3 }` o `{H3` sin cerrar: lo que queda de una marca.
+            return Err(MAL_MARCA);
         } else if let Some((ids, fin)) = cita(&c, k) {
             for id in ids {
                 if !hechos.iter().any(|h| h.id == id) {
@@ -361,18 +394,28 @@ fn sustituir(texto: &str, hechos: &[Hecho], zonas: &[String], citados: &mut Vec<
                 }
             }
             salida.truncate(salida.trim_end_matches(' ').len());
+            // La cita no deja parte; el espacio de antes sale también del último trozo llano.
+            if let Some(Parte::Texto { t }) = partes.last_mut() {
+                t.truncate(t.trim_end_matches(' ').len());
+                if t.is_empty() {
+                    partes.pop();
+                }
+            }
             k = fin;
         } else if let Some(fin) = codigo_de_zona(&c, k, zonas) {
-            salida.extend(&c[k..fin]);
+            let codigo: String = c[k..fin].iter().collect();
+            salida.push_str(&codigo);
+            llano(&mut partes, &codigo);
             k = fin;
         } else if c[k].is_numeric() {
             return Err(SUELTA);
         } else {
             salida.push(c[k]);
+            llano(&mut partes, c[k].encode_utf8(&mut [0; 4]));
             k += 1;
         }
     }
-    Ok(salida)
+    Ok((salida, partes))
 }
 
 /// Una cita `(H19)`, `(H1, H2)` o `(H1 y H2)` en `k`: sus ids y dónde termina. Solo ids con `H`

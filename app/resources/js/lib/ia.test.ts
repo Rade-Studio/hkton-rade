@@ -1,15 +1,19 @@
 import { afterEach, describe, expect, test, vi } from 'vite-plus/test';
 
 import {
+    agruparEvidencia,
     cambiarIa,
     GRAVEDADES,
+    type Hecho,
     hechosCitados,
     IA_OCUPADA,
     leerIa,
     nombresConsultas,
     type Objecion,
     ordenarObjeciones,
+    partesDe,
     pedirSegundaOpinion,
+    resumenOpinion,
     textoDescartadas,
     textoInterruptor,
     VEREDICTOS,
@@ -82,6 +86,108 @@ describe('objeciones', () => {
             { id: 'H4', texto: 'Firmes de ZD-01', valor: '9', herramienta: 'robustez_de_zonas' },
         ];
         expect(hechosCitados(['H4', 'H9', 'H3'], hechos).map((h) => h.valor)).toEqual(['9', '14']);
+    });
+});
+
+const est = (id: string, sujeto: string, medida: string, valor: string, unidad = 'zonas'): Hecho => ({
+    id,
+    texto: `${medida} «${sujeto}»`,
+    valor,
+    unidad,
+    herramienta: 'comparar_estrategias',
+    tipo: 'estrategia',
+    sujeto,
+    medida,
+});
+const zon = (id: string, sujeto: string, medida: string, valor: string): Hecho => ({
+    id,
+    texto: `${medida} de ${sujeto}`,
+    valor,
+    unidad: 'inmuebles',
+    herramienta: 'robustez_de_zonas',
+    tipo: 'zona',
+    sujeto,
+    medida,
+});
+
+describe('partes del texto', () => {
+    const texto = 'Financia 3 zonas y deja 58.';
+    test('usa las partes cuando unidas dan el texto', () => {
+        const partes = [
+            { t: 'Financia ' },
+            { h: 'H2', v: '3' },
+            { t: ' zonas y deja ' },
+            { h: 'H5', v: '58' },
+            { t: '.' },
+        ];
+        const r = partesDe({ texto, partes });
+        expect(r).toEqual(partes);
+        expect(r.map((p) => ('h' in p ? p.v : p.t)).join('')).toBe(texto);
+    });
+    test('sin partes, o si no cuadran con el texto, queda el texto llano', () => {
+        expect(partesDe({ texto })).toEqual([{ t: texto }]);
+        expect(partesDe({ texto, partes: [{ t: 'Otro ' }, { h: 'H2', v: '3' }] })).toEqual([{ t: texto }]);
+        expect(partesDe({ texto, partes: 'x' as unknown as [] })).toEqual([{ t: texto }]);
+    });
+});
+
+describe('evidencia agrupada', () => {
+    test('estrategias en tabla con la elegida primero y celdas que faltan', () => {
+        const r = agruparEvidencia(
+            [
+                est('H14', 'Mejor costo-beneficio', 'Zonas que financia', '8'),
+                est('H2', 'Más críticos primero', 'Zonas que financia', '3'),
+                est('H5', 'Más críticos primero', 'Críticos que quedan', '58', 'inmuebles'),
+            ],
+            'Más críticos primero',
+        );
+        expect(r.estrategias?.sujetos).toEqual(['Más críticos primero', 'Mejor costo-beneficio']);
+        expect(r.estrategias?.medidas).toEqual(['Zonas que financia', 'Críticos que quedan']);
+        expect(r.estrategias?.celda('Zonas que financia', 'Mejor costo-beneficio')?.id).toBe('H14');
+        expect(r.estrategias?.celda('Críticos que quedan', 'Mejor costo-beneficio')).toBeUndefined();
+        expect(r.estrategias?.unidad('Zonas que financia')).toBe('zonas');
+        expect(r.estrategias?.unidad('Críticos que quedan')).toBe('inmuebles');
+        expect(r.zonas).toEqual([]);
+        expect(r.generales).toEqual([]);
+    });
+    test('sin unidad común en la fila, la unidad queda en cada celda', () => {
+        const r = agruparEvidencia(
+            [
+                est('H1', 'A', 'Gasto', '3', 'zonas'),
+                est('H2', 'B', 'Gasto', '4', 'miles de pesos'),
+                est('H3', 'A', 'Otro', '1', ''),
+            ],
+            'A',
+        );
+        expect(r.estrategias?.unidad('Gasto')).toBeUndefined();
+        expect(r.estrategias?.unidad('Otro')).toBeUndefined();
+    });
+    test('zonas agrupadas por sujeto en orden de aparición', () => {
+        const a = zon('H21', 'ZI-05', 'Críticos', '13');
+        const b = zon('H30', 'ZD-01', 'Críticos', '4');
+        const c = zon('H22', 'ZI-05', 'Críticos firmes', '8');
+        const r = agruparEvidencia([a, b, c], 'Más críticos primero');
+        expect(r.estrategias).toBeNull();
+        expect(r.zonas).toEqual([
+            { sujeto: 'ZI-05', hechos: [a, c] },
+            { sujeto: 'ZD-01', hechos: [b] },
+        ]);
+    });
+    test('sin los campos nuevos o generales, todo queda en lista', () => {
+        const viejo: Hecho = { id: 'H3', texto: 'Críticos de ZD-01', valor: '14', herramienta: 'robustez_de_zonas' };
+        const general: Hecho = { ...viejo, id: 'H9', tipo: 'general', sujeto: null, medida: 'Pendientes' };
+        const r = agruparEvidencia([viejo, general], 'Más críticos primero');
+        expect(r).toEqual({ estrategias: null, zonas: [], generales: [viejo, general] });
+    });
+});
+
+describe('resumen de la opinión', () => {
+    test('cuenta objeciones por gravedad y dice si trae mejora', () => {
+        expect(resumenOpinion([obj('a', 'alta'), obj('b', 'media'), obj('c', 'alta')], true)).toBe(
+            '3 objeciones: 2 de gravedad alta, 1 de gravedad media · con una mejora',
+        );
+        expect(resumenOpinion([obj('a', 'baja')], false)).toBe('1 objeción: 1 de gravedad baja · sin mejora');
+        expect(resumenOpinion([], false)).toBe('Sin objeciones · sin mejora');
     });
 });
 
