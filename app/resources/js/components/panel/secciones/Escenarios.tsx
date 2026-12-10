@@ -16,6 +16,7 @@ import {
 } from '../../../lib/clima';
 import { TIPO, fmt } from '../../../lib/panel';
 import type { NivelClima, PanelDatos } from '../../../types/panel';
+import { EnviarAviso } from '../avisos/EnviarAviso';
 import { LeyendaClima, PC } from '../clima/PC';
 import { Timeline, type DatosTimeline } from '../clima/Timeline';
 import { useEstado } from '../estado';
@@ -363,7 +364,28 @@ function Resumen({ ent, k, r, serie }: { ent: Entrada; k: number; r: FilaEscenar
                 general de la zona.
             </p>
             {ent === 'pron' && fon.open_meteo && serie && <Cuando serie={serie} />}
+            <AvisoZona r={r} />
         </>
+    );
+}
+
+/** «Enviar aviso» para la zona elegida en la tabla, si está en Atención o Alerta. */
+function AvisoZona({ r }: { r: FilaEscenario[] }) {
+    const { zona } = useEstado();
+    const x = r.find((f) => f.id_zona === zona && f.alerta_general);
+    if (!x) return null;
+    return (
+        <div className="aviso-esc">
+            <p className="et">
+                <b>{x.id_zona}</b> <PC n={x.nivel} t={x.etiqueta} />
+            </p>
+            <EnviarAviso
+                key={x.id_zona}
+                zona={x.id_zona}
+                nivel={x.nivel === 'alerta' ? 'alerta' : 'atencion'}
+                motivo={x.motivo}
+            />
+        </div>
     );
 }
 

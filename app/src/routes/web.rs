@@ -1,8 +1,9 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
+use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    carga_publicaciones, cargas, escenarios, panel, panel_datos, sessions, version_activaciones, versiones,
+    avisos, carga_publicaciones, cargas, escenarios, panel, panel_datos, sessions, version_activaciones, versiones,
 };
 
 pub fn routes(route: &mut Router) {
@@ -23,6 +24,10 @@ pub fn routes(route: &mut Router) {
     route.post("/api/cargas/{n}/publicar", carga_publicaciones::store);
     route.get("/api/versiones", versiones::index);
     route.post("/api/versiones/{v}/activar", version_activaciones::store);
+    route.get("/api/avisos", avisos::index);
+    route
+        .post("/api/avisos", avisos::store)
+        .middleware(Throttle::per_minute(6).bucket("avisos"));
 
     route.get("/{seccion?}", panel::show);
 

@@ -3,6 +3,7 @@ import { Fragment } from 'react';
 
 import { AMZ, NIVC, RANK, fDia, fecha } from '../../../lib/clima';
 import type { CondicionZona, Fuente, NivelClima } from '../../../types/panel';
+import { EnviarAviso } from '../avisos/EnviarAviso';
 import { LeyendaClima, PC } from '../clima/PC';
 import { useEstado } from '../estado';
 import { MapaSvg, ZoomCtl } from '../MapaSvg';
@@ -30,11 +31,16 @@ export default function Condicion() {
 
 /** Condición por zona con las fuentes encendidas, primero las de mayor nivel (condZonas del lienzo). */
 function useZonas(): CondicionZona[] {
-    const { d, fon } = useEstado();
-    const clave = (fon.open_meteo ? '1' : '0') + (fon.nasa_power ? '1' : '0');
-    return d.cond.var[clave]
+    const { d } = useEstado();
+    return d.cond.var[useClave()]
         .slice()
         .sort((a, b) => RANK[b.nivel] - RANK[a.nivel] || a.id_zona.localeCompare(b.id_zona));
+}
+
+/** Variante de Condición de hoy según las fuentes encendidas: '11', '01', '10' o '00'. */
+function useClave(): string {
+    const { fon } = useEstado();
+    return (fon.open_meteo ? '1' : '0') + (fon.nasa_power ? '1' : '0');
 }
 
 function Cabecera() {
@@ -86,6 +92,7 @@ function MapaCond({ zonas }: { zonas: CondicionZona[] }) {
 
 function Lista({ zonas }: { zonas: CondicionZona[] }) {
     const { zona, setZona } = useEstado();
+    const clave = useClave();
     return (
         <>
             {zonas.map((z) => (
@@ -147,6 +154,14 @@ function Lista({ zonas }: { zonas: CondicionZona[] }) {
                                 ))}
                             </ol>
                         </>
+                    )}
+                    {zona === z.id_zona && (
+                        <EnviarAviso
+                            zona={z.id_zona}
+                            nivel={z.nivel === 'sin_datos' ? 'normal' : z.nivel}
+                            motivo={z.resumen}
+                            condicion={clave}
+                        />
                     )}
                 </article>
             ))}

@@ -1,10 +1,15 @@
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use laravel::config::sms::Telnyx;
 use laravel::foundation::ApplicationBuilder;
+use laravel::prelude::*;
 use laravel::{Application, inertia, model};
 
 use crate::config::panel::{LlaveApp, PanelConfig, Proxies};
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
 use crate::models::User;
 use crate::routes;
+use crate::services::avisos;
 use crate::services::panel::{Panel, llave_claves};
 
 laravel::db::migrations!(fn migrations = "database/migrations");
@@ -13,6 +18,26 @@ pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
+        .with_config(|config, env| {
+            // El remitente de los avisos: TELNYX_API_KEY y, si está, el perfil «hkton-rade»...
+            let mut telnyx = Telnyx::from_env(env);
+            if let Some(perfil) = env.get::<String>("TELNYX_PERFIL").filter(|p| !p.trim().is_empty()) {
+                telnyx = telnyx.messaging_profile_id(perfil);
+            }
+            config.sms.add_sender("telnyx", telnyx);
+        })
+        .with_ticks(|ticks, _| {
+            // Corre dentro de `serve` (el CMD del Dockerfile): no hace falta cron ni schedule:run.
+            // Primera revisión ~90 s después de arrancar (un redespliegue no la aplaza una hora) y luego cada hora...
+            ticks
+                .every(1.hours(), revisar_avisos)
+                .name(avisos::TAREA)
+                .when(|host| host.is_server());
+            ticks
+                .every(90.seconds(), revisar_avisos_al_arrancar)
+                .name("avisos-al-arrancar")
+                .when(|host| host.is_server() && !REVISADO_AL_ARRANCAR.load(Ordering::Relaxed));
+        })
         .with_services(|app| {
             app.singleton(async |app| {
                 let llave = app.config().section::<LlaveApp>();
@@ -41,6 +66,18 @@ pub fn configure() -> ApplicationBuilder {
                     .append(example_middleware);
             });
         })
+}
+
+static REVISADO_AL_ARRANCAR: AtomicBool = AtomicBool::new(false);
+
+/// Solo la primera vez: después, `when` lo apaga y queda la revisión de cada hora.
+async fn revisar_avisos_al_arrancar() -> laravel::Result<()> {
+    REVISADO_AL_ARRANCAR.store(true, Ordering::Relaxed);
+    revisar_avisos().await
+}
+
+async fn revisar_avisos() -> laravel::Result<()> {
+    avisos::automaticos().await.map(drop)
 }
 
 pub fn create() -> Application {

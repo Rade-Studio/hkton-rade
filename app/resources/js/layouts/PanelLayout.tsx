@@ -76,7 +76,8 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
             </header>
             <SubNav seccion={seccion} />
             <main id="vista" data-tab={seccion}>
-                {datos ? (
+                {/* al cambiar de rol (Ver como, Salir) la pestaña nueva espera sus datos: los del rol anterior tienen otra forma */}
+                {datos?.rol === rol ? (
                     <Proveedor key={`${datos.rol}-${version}`} d={datos.d}>
                         {children}
                     </Proveedor>
@@ -182,7 +183,13 @@ function VerComo({ rol, usuario }: { rol: Rol; usuario: Usuario | null }) {
                     </button>
                 ))}
                 {usuario ? (
-                    <button role="menuitem" onClick={() => router.post('/logout')}>
+                    <button
+                        role="menuitem"
+                        onClick={() => {
+                            setAbierto(false);
+                            router.post('/logout');
+                        }}
+                    >
                         <b>Salir</b>
                         <small>{usuario.email}</small>
                     </button>

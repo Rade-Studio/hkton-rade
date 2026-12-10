@@ -23,6 +23,13 @@ pub fn configure() -> ApplicationBuilder {
             ("SEARCH_ENGINE", "database"),
             ("SESSION_DRIVER", "memory"),
             ("SMS_SENDER", "log"),
+            // Nunca SMS reales en las pruebas, aunque el .env tenga Telnyx configurado...
+            ("TELNYX_API_KEY", ""),
+            ("TELNYX_KEY", ""),
+            ("TELNYX_FROM", ""),
+            ("TELNYX_PERFIL", ""),
+            ("TELNYX_DESTINOS_PRUEBA", ""),
+            ("TELNYX_PUBLIC_KEY", ""),
             ("WORKFLOW_STORE", "memory"),
         ])
         .refresh_database()
