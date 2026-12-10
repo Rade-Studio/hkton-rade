@@ -8,4 +8,5 @@ pub mod sessions;
 pub mod telnyx_webhooks;
 pub mod version_activaciones;
 pub mod versiones;
+pub mod visitas;
 pub mod vivienda;
