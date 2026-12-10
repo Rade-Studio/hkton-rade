@@ -7,6 +7,14 @@ export interface EstadoIa {
     encendida: boolean;
     modelo: string | null;
     origen: string;
+    /** Lo que publica el servidor de IA (ia-comunidad S4). Solo se muestra; nada usa embeddings ni voz. */
+    capacidades: Capacidades;
+}
+
+export interface Capacidades {
+    texto: boolean;
+    embeddings: boolean;
+    voz: boolean;
 }
 
 export type Veredicto = 'aprobar' | 'aprobar_con_reservas' | 'revisar';
@@ -189,6 +197,12 @@ export const textoDescartadas = (n: number) =>
 export function textoInterruptor(ia: EstadoIa): string {
     const quien = [ia.modelo, ia.origen].filter(Boolean).join(' · ');
     return `${ia.encendida ? 'Encendida' : 'Apagada'}${quien ? ` · ${quien}` : ''}`;
+}
+
+/** Una línea con las capacidades del servidor: «Capacidades: texto». */
+export function textoCapacidades(c: Capacidades): string {
+    const hay = [c.texto && 'texto', c.embeddings && 'embeddings', c.voz && 'voz'].filter(Boolean);
+    return `Capacidades: ${hay.length ? hay.join(', ') : 'ninguna'}`;
 }
 
 /** Milisegundos como segundos con una cifra decimal: «18,4 s». */

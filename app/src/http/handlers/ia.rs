@@ -45,10 +45,13 @@ pub async fn store(auth: Auth<User>, Valid(interruptor): Valid<Interruptor>) -> 
 async fn estado() -> laravel::Result<Value> {
     let config = laravel::config().section::<Ia>().clone();
     let disponible = config.disponible();
-    let (encendida, modelo) = if disponible {
-        (InterruptorIa::actual().await?, segunda_opinion::modelo(&config).await)
-    } else {
-        (false, None)
-    };
-    Ok(json!({ "disponible": disponible, "encendida": encendida, "modelo": modelo, "origen": config.origen }))
+    let encendida = disponible && InterruptorIa::actual().await?;
+    let (modelo, capacidades) = segunda_opinion::servidor(&config).await;
+    Ok(json!({
+        "disponible": disponible,
+        "encendida": encendida,
+        "modelo": modelo,
+        "origen": config.origen,
+        "capacidades": capacidades,
+    }))
 }

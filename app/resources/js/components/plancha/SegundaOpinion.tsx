@@ -25,6 +25,7 @@ import {
     type SegundaOpinion as Opinion,
     textoDescartadas,
     textoGuardada,
+    textoCapacidades,
     textoInterruptor,
     VEREDICTOS,
 } from '../../lib/ia';
@@ -129,6 +130,7 @@ export default function SegundaOpinion({ criterio, monto }: Pedido) {
                     <span className="pl-sub" id="ia-estado">
                         {cambiando ? 'Guardando…' : textoInterruptor(ia)}
                     </span>
+                    <span className="pl-sub ia-capacidades">{textoCapacidades(ia.capacidades)}</span>
                 </div>
             )}
             {ia.disponible && !ia.encendida && (
