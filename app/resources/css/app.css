@@ -4288,3 +4288,14 @@ button {
         transform: none;
     }
 }
+
+/* Zona sin elegir (Campo, S10): las zonas como botones para abrir su detalle. */
+.pl-vacia-zonas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 6px;
+    margin-top: 8px;
+}
+.pl-vacia-zonas button {
+    text-align: left;
+}

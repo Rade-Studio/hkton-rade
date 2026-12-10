@@ -26,6 +26,8 @@ Mapa a pantalla completa con hojas flotantes, pestañas verticales a la derecha,
 - **S8** «Necesito cambiar estos tabs, para que se vean apilados en la misma lateral derecha, pero los textos horizontales para mejor visibilidad» (captura: pestañas verticales de 40×88 al borde derecho —Resumen, Filtros, Prioridad, Plan, Clima, Datos— con el texto girado).
 - **S9** «Necesito que el usuario de campo, tenga algunos botones mas intuitivos para poder realizar la visita, ya que no tiene como buscar una zona, y cuando le da click a una zona no le sale ningun boton para realizar la visita y llenar los datos, tambien no veo un campo para que digiten cuantas personas hay cuando dicen que si hay personas».
 
+- **S10** Pregunta: «actualmente al de campo por defecto cuando ingresa por primera vez no le salen los menus de zona e inmueble hasta que los busca, despues ya le aparecen. Es normal?». Decisión: «si, se muestran desde que entran». Campo ve Zona e Inmueble desde el inicio; sin selección, cada hoja pide elegir. Planeación no cambia.
+
 ## Tasks
 
 | ID | Specs | Ruta | Commit |
@@ -97,4 +99,9 @@ Mapa a pantalla completa con hojas flotantes, pestañas verticales a la derecha,
   - Planeación no cambia.
   - Revisión nativa (ítem 2) aprobada: review-984d1542318b7bf2.
   - 58 pruebas de cliente y 12 de visitas pasan.
+- **L12** S10 verificado en Chromium a 1440×900 y 390×844, sin errores de consola:
+  - Campo entra con Filtros, Prioridad, Visitas, Zona e Inmueble;
+  - Zona sin elegir lista las 14 zonas como botones que abren su detalle;
+  - Inmueble sin elegir ofrece «Ir a Visitas»;
+  - Planeación no cambia.
 
