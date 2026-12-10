@@ -2558,3 +2558,41 @@ button {
         padding: 14px;
     }
 }
+.mapa-nota {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    z-index: 3;
+    margin: 0;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--borde);
+    background: var(--superficie);
+    color: var(--texto-suave);
+    font-size: 12px;
+    pointer-events: none;
+}
+.mapa-fallo {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    text-align: center;
+    color: var(--texto-suave);
+    background: var(--fondo);
+}
+.mapa-etq {
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
+    text-shadow:
+        0 0 2px #fff,
+        0 0 2px #fff,
+        0 0 2px #fff;
+    pointer-events: none;
+}
+.mapa-etq.est {
+    font-size: 12px;
+    transform: translateY(18px);
+}

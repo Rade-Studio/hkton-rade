@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { fecha } from '../../../lib/clima';
 import { TIPO } from '../../../lib/panel';
@@ -18,9 +18,13 @@ const CAPAS: [Capa, string][] = [
 export default function Publico() {
     const { d, zona, setZona } = useEstado();
     const [capa, setCapa] = useState<Capa>('riesgo');
-    const clima = d.clima?.[useClave()] ?? {};
-    const niv: Record<string, NivelClima> = {};
-    for (const [id, c] of Object.entries(clima)) niv[id] = c.nivel;
+    const clave = useClave();
+    const clima = useMemo(() => d.clima?.[clave] ?? {}, [d, clave]);
+    const niv = useMemo(() => {
+        const n: Record<string, NivelClima> = {};
+        for (const [id, c] of Object.entries(clima)) n[id] = c.nivel;
+        return n;
+    }, [clima]);
     const z = d.zonas[zona];
     const cz = clima[zona];
     return (

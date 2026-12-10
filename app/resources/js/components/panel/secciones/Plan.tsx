@@ -1,9 +1,9 @@
 import { Link } from '@inertiajs/react';
-import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 
 import { RN, TIPO, cop, fmt } from '../../../lib/panel';
 import { efectoPres, metaPres, nivelPlan } from '../../../lib/presupuesto';
-import type { Medida } from '../../../types/panel';
+import type { Inmueble, Medida } from '../../../types/panel';
 import { useEstado } from '../estado';
 import { MapaBase, ZoomCtl } from '../MapaBase';
 import { Origen, PM } from '../Pastillas';
@@ -166,6 +166,8 @@ function Cortina() {
     const { d, cort, setCort, financ, setSel, setZona } = useEstado();
     const caja = useRef<HTMLDivElement>(null);
     const fin = financ.fin;
+    const nivel = useCallback((i: Inmueble) => nivelPlan(fin, i), [fin]);
+    const mejora = useCallback((i: Inmueble) => RN[nivelPlan(fin, i)] > RN[i.n], [fin]);
     const mover = (v: number) => setCort(Math.max(0, Math.min(100, v)));
     const n = Math.round(cort);
 
@@ -227,8 +229,8 @@ function Cortina() {
                     label="Con el plan"
                     zonas="plan"
                     fin={fin}
-                    nivel={(i) => nivelPlan(fin, i)}
-                    mejora={(i) => RN[nivelPlan(fin, i)] > RN[i.n]}
+                    nivel={nivel}
+                    mejora={mejora}
                     onPunto={setSel}
                     onZona={setZona}
                 />

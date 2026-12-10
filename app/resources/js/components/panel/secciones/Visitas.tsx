@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { motivo } from '../../../lib/datos';
 import { useEstado } from '../estado';
@@ -21,13 +21,18 @@ export default function Visitas() {
     const [paso, setPaso] = useState<'lista' | 'form'>('lista');
     const [hechas, setHechas] = useState<Set<number>>(new Set());
     const raiz = useRef<HTMLDivElement>(null);
-    const xs = pend.filter((k) => !vz || d.inm[k].z === vz);
-    const q = sinTilde(vq.trim());
-    const filas = xs.filter((k) => {
-        const i = d.inm[k];
-        return !q || sinTilde(`${i.dir} ${i.id} ${i.b}`).includes(q);
-    });
-    const vis = new Set(filas);
+    const xs = useMemo(() => pend.filter((k) => !vz || d.inm[k].z === vz), [d, pend, vz]);
+    const filas = useMemo(() => {
+        const q = sinTilde(vq.trim());
+        return xs.filter((k) => {
+            const i = d.inm[k];
+            return !q || sinTilde(`${i.dir} ${i.id} ${i.b}`).includes(q);
+        });
+    }, [d, xs, vq]);
+    const solo = useMemo(() => {
+        const vis = new Set(filas);
+        return (_i: unknown, k: number) => vis.has(k);
+    }, [filas]);
 
     const enfocar = (sel: string) =>
         requestAnimationFrame(() => raiz.current?.querySelector<HTMLElement>(sel)?.focus());
@@ -149,7 +154,7 @@ export default function Visitas() {
                 <MapaBase
                     puntos
                     r={5}
-                    solo={(_i, k) => vis.has(k)}
+                    solo={solo}
                     label="Inmuebles pendientes de visita"
                     onPunto={elegir}
                     onZona={setZona}
@@ -202,6 +207,7 @@ function Resumen({ k, hecha, visitar }: { k: number | null; hecha: boolean; visi
 function Formulario({ k, volver, guardar }: { k: number; volver: () => void; guardar: () => void }) {
     const { d } = useEstado();
     const i = d.inm[k];
+    const soloK = useCallback((_i: unknown, j: number) => j === k, [k]);
     const [abierta, setAbierta] = useState(() => matchMedia('(min-width: 1200px)').matches);
 
     useEffect(() => {
@@ -280,13 +286,7 @@ function Formulario({ k, volver, guardar }: { k: number; volver: () => void; gua
                                 </p>
                             )}
                             <div className="card mapa vp-loc">
-                                <MapaBase
-                                    puntos
-                                    r={5}
-                                    ubicar={k}
-                                    solo={(_i, j) => j === k}
-                                    label="Ubicación de la vivienda"
-                                />
+                                <MapaBase puntos r={5} ubicar={k} solo={soloK} label="Ubicación de la vivienda" />
                             </div>
                         </div>
                     </details>
