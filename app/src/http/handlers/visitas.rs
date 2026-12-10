@@ -22,6 +22,13 @@ pub struct NuevaVisita {
     id_inmueble: String,
     hay_personas: bool,
     #[validate(
+        required_if(hay_personas, true).message("Escribe cuántas personas hay en la vivienda."),
+        prohibited_if(hay_personas, false).message("Si no hay personas, deja vacío cuántas hay."),
+        min_value(1).message("El número de personas va de 1 a 30."),
+        max_value(30).message("El número de personas va de 1 a 30.")
+    )]
+    personas: Option<i64>,
+    #[validate(
         required.message("Elige el material de la lista."),
         one_of("Bloque/concreto", "Mixto", "Bahareque", "Madera", "Materiales recuperados")
             .message("Elige el material de la lista.")
@@ -61,21 +68,23 @@ impl ValidatesRequest for NuevaVisita {
 }
 
 /// Inmuebles con al menos una visita guardada en la versión de datos activa
-/// y, en `ultimas`, cuándo se guardó la última visita de cada uno.
+/// y, en `ultimas` y `personas`, cuándo se guardó la última visita de cada uno y cuántas personas anotó.
 pub async fn index(auth: Auth<User>) -> laravel::Result<Response> {
     auth.authorize(PanelPolicy::visitar, ()).await?;
 
     let v = laravel::resolve::<Panel>().await?.actual().v;
     let mut ultimas: BTreeMap<String, Timestamp> = BTreeMap::new();
+    let mut personas: BTreeMap<String, Option<i64>> = BTreeMap::new();
     for visita in Visita::query().filter(Visita::version.eq(v)).get().await? {
-        let ultima = ultimas.entry(visita.id_inmueble).or_insert(visita.created_at);
-        if visita.created_at > *ultima {
-            *ultima = visita.created_at;
+        let ultima = ultimas.get(&visita.id_inmueble);
+        if ultima.is_none_or(|u| visita.created_at > *u) {
+            personas.insert(visita.id_inmueble.clone(), visita.personas);
+            ultimas.insert(visita.id_inmueble, visita.created_at);
         }
     }
     let inmuebles: Vec<&String> = ultimas.keys().collect();
 
-    Ok(Json(json!({ "version": v, "inmuebles": inmuebles, "ultimas": ultimas })).into_response())
+    Ok(Json(json!({ "version": v, "inmuebles": inmuebles, "ultimas": ultimas, "personas": personas })).into_response())
 }
 
 pub async fn store(auth: Auth<User>, Valid(nueva): Valid<NuevaVisita>) -> laravel::Result<Response> {
@@ -92,6 +101,7 @@ pub async fn store(auth: Auth<User>, Valid(nueva): Valid<NuevaVisita>) -> larave
         version: actual.v,
         id_inmueble: nueva.id_inmueble,
         hay_personas: nueva.hay_personas,
+        personas: nueva.personas,
         material: nueva.material,
         estado: nueva.estado,
         senales: JsonColumna(nueva.senales),

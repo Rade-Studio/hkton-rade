@@ -27,6 +27,7 @@ fn visita() -> Value {
     json!({
         "id_inmueble": "INM-00001",
         "hay_personas": true,
+        "personas": 4,
         "material": "Bahareque",
         "estado": "Malo",
         "senales": ["Grietas nuevas en muros o piso", "Humedad o agua estancada"],
@@ -205,6 +206,7 @@ async fn acepta_lo_que_la_pantalla_envia_por_defecto(app: Application) -> larave
     let por_defecto = json!({
         "id_inmueble": "INM-00001",
         "hay_personas": true,
+        "personas": 1,
         "material": "Bloque/concreto",
         "estado": "Regular",
         "senales": [],
@@ -303,5 +305,90 @@ async fn el_limite_de_visitas_es_por_usuario(app: Application) -> laravel::Resul
 
     assert_eq!(guardar(&app, &otro, 21).await, 201);
     app.assert_database_count("visitas", 21).await;
+    Ok(())
+}
+
+async fn guardar_con(app: &Application, user: &User, cambios: Value) -> laravel::testing::TestResponse {
+    let mut cuerpo = visita();
+    for (k, v) in cambios.as_object().unwrap() {
+        cuerpo[k] = v.clone();
+    }
+    app.post("/api/visitas").acting_as(user).json(cuerpo).await
+}
+
+#[laravel::test]
+async fn con_personas_pide_cuantas_entre_1_y_30(app: Application) -> laravel::Result<()> {
+    let campo = User::factory().con_rol(Rol::Campo).create().await?;
+
+    let casos = [
+        (json!(null), "Escribe cuántas personas hay en la vivienda."),
+        (json!(0), "El número de personas va de 1 a 30."),
+        (json!(31), "El número de personas va de 1 a 30."),
+    ];
+    for (personas, mensaje) in casos {
+        let response = guardar_con(&app, &campo, json!({ "personas": personas })).await;
+        response.assert_unprocessable();
+        assert_eq!(response.json()["errors"]["personas"], json!([mensaje]), "{personas}");
+    }
+    let mut sin_campo = visita();
+    sin_campo.as_object_mut().unwrap().remove("personas");
+    let response = app.post("/api/visitas").acting_as(&campo).json(sin_campo).await;
+    response.assert_unprocessable();
+    assert_eq!(
+        response.json()["errors"]["personas"],
+        json!(["Escribe cuántas personas hay en la vivienda."])
+    );
+    app.assert_database_count("visitas", 0).await;
+
+    for personas in [1, 30] {
+        let response = guardar_con(&app, &campo, json!({ "personas": personas })).await;
+        response.assert_created();
+        assert_eq!(response.json()["personas"], personas);
+    }
+    app.assert_database_count("visitas", 2).await;
+    Ok(())
+}
+
+#[laravel::test]
+async fn sin_personas_el_conteo_queda_vacio(app: Application) -> laravel::Result<()> {
+    let campo = User::factory().con_rol(Rol::Campo).create().await?;
+
+    let response = guardar_con(&app, &campo, json!({ "hay_personas": false, "personas": 3 })).await;
+    response.assert_unprocessable();
+    assert_eq!(
+        response.json()["errors"]["personas"],
+        json!(["Si no hay personas, deja vacío cuántas hay."])
+    );
+    app.assert_database_count("visitas", 0).await;
+
+    let response = guardar_con(&app, &campo, json!({ "hay_personas": false, "personas": null })).await;
+    response.assert_created();
+    assert_eq!(response.json()["personas"], Value::Null);
+    app.assert_database_has("visitas", json!({ "id_inmueble": "INM-00001", "personas": null }))
+        .await;
+    Ok(())
+}
+
+#[laravel::test]
+async fn la_lista_devuelve_las_personas_de_la_ultima_visita(app: Application) -> laravel::Result<()> {
+    let campo = User::factory().con_rol(Rol::Campo).create().await?;
+    app.freeze_time();
+    guardar_con(&app, &campo, json!({ "personas": 4 }))
+        .await
+        .assert_created();
+    app.travel(1.minutes());
+    guardar_con(&app, &campo, json!({ "personas": 6 }))
+        .await
+        .assert_created();
+    guardar_con(
+        &app,
+        &campo,
+        json!({ "id_inmueble": "INM-00002", "hay_personas": false, "personas": null }),
+    )
+    .await
+    .assert_created();
+
+    let cuerpo = app.get("/api/visitas").acting_as(&campo).await.json();
+    assert_eq!(cuerpo["personas"], json!({ "INM-00001": 6, "INM-00002": null }));
     Ok(())
 }
