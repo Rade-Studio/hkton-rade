@@ -245,17 +245,24 @@ fn vista_publico(completo: &Value) -> Value {
                 z["mp"] = json!(null);
             }
             if let Some(cuentas) = &cuentas {
-                let pca_segura = agregar_conteos(z, cuentas.get(id.as_str()), inm);
+                let cuenta = cuentas.get(id.as_str());
+                // Si el `inm` público no cuadra con las viviendas contadas, la supresión complementaria
+                // no protegería el total que ve el público: no se publica ningún conteo de la zona.
+                let contadas = cuenta.map_or(0, |c| c.viviendas.iter().sum::<u64>());
+                let inm_conteos = inm.filter(|&n| n == contadas);
+                let pca_segura = agregar_conteos(z, cuenta, inm_conteos);
                 if !pca_segura {
                     z["pca"] = json!(null);
                     zonas_sin_pca.push(id.clone());
                 }
-                z["plan"] = plan_publico(planes.get(id.as_str()).copied(), cuentas.get(id.as_str()), inm);
+                z["plan"] = plan_publico(planes.get(id.as_str()).copied(), cuenta, inm);
+            } else {
+                // Sin cuentas completas no se sabe qué % deja deducir un conteo: falla cerrado.
+                z["pca"] = json!(null);
+                zonas_sin_pca.push(id.clone());
             }
         }
-        if cuentas.is_some() {
-            vista["pca"] = recolorear(zonas);
-        }
+        vista["pca"] = recolorear(zonas);
     }
     if let Some(barrios) = vista["barrios"].as_array_mut() {
         // El % de un barrio dentro de una zona sin % publicado dejaría deducirlo.
@@ -283,6 +290,7 @@ struct Cuenta {
     mayores: u64,
     discapacidad: u64,
     puntaje_con_plan: f64,
+    con_puntaje: u64,
 }
 
 /// Nulo si alguna vivienda no trae zona o nivel: sin cuentas completas no se publica ningún conteo.
@@ -300,7 +308,10 @@ fn cuentas_por_zona(completo: &Value) -> Option<HashMap<String, Cuenta>> {
             c.mayores += i["ma"].as_u64().unwrap_or(0);
             c.discapacidad += i["di"].as_u64().unwrap_or(0);
         }
-        c.puntaje_con_plan += i["pp"].as_f64().or_else(|| i["p"].as_f64()).unwrap_or(0.0);
+        if let Some(p) = i["pp"].as_f64().or_else(|| i["p"].as_f64()) {
+            c.puntaje_con_plan += p;
+            c.con_puntaje += 1;
+        }
     }
     Some(cuentas)
 }
@@ -338,8 +349,10 @@ fn agregar_conteos(z: &mut Value, cuenta: Option<&Cuenta>, inm: Option<u64>) -> 
     };
     let personas_total: u64 = c.personas.iter().sum();
     let pt = Some(personas_total).filter(|&n| inm.is_some() && publicable(n));
+    // Las personas de un nivel cuyas viviendas no se publican tampoco se publican.
+    let ocultos: Vec<bool> = viviendas.iter().map(Option::is_none).collect();
     let personas = if pt.is_some() {
-        suprimir(&c.personas, true)
+        suprimir_con(&c.personas, true, &ocultos)
     } else {
         vec![None; NIVELES.len()]
     };
@@ -375,8 +388,7 @@ fn plan_publico(plan: Option<&Value>, cuenta: Option<&Cuenta>, inm: Option<u64>)
     let nivel = cuenta
         .filter(|_| inm.is_some_and(|n| n >= MINIMO_PUBLICO))
         .and_then(|c| {
-            let n: u64 = c.viviendas.iter().sum();
-            (n > 0).then(|| riesgo::Pesos::default().nivel(c.puntaje_con_plan / n as f64))
+            (c.con_puntaje > 0).then(|| riesgo::Pesos::default().nivel(c.puntaje_con_plan / c.con_puntaje as f64))
         });
 
     json!({
@@ -395,7 +407,16 @@ fn publicable(n: u64) -> bool {
 /// Oculta los conteos de 1 a 4. Si el total del grupo es público, oculta además los menores
 /// hasta que la suma de los ocultos no deje deducir ninguno (al menos dos y que no sean todos 1).
 fn suprimir(valores: &[u64], total_publico: bool) -> Vec<Option<u64>> {
-    let mut salida: Vec<Option<u64>> = valores.iter().map(|&n| Some(n).filter(|&n| publicable(n))).collect();
+    suprimir_con(valores, total_publico, &vec![false; valores.len()])
+}
+
+/// Como `suprimir`, pero empezando con las celdas de `ocultos` ya ocultas.
+fn suprimir_con(valores: &[u64], total_publico: bool, ocultos: &[bool]) -> Vec<Option<u64>> {
+    let mut salida: Vec<Option<u64>> = valores
+        .iter()
+        .zip(ocultos)
+        .map(|(&n, &oculto)| Some(n).filter(|&n| !oculto && publicable(n)))
+        .collect();
     if !total_publico {
         return salida;
     }
