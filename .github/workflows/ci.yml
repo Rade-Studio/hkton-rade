@@ -49,16 +49,10 @@ jobs:
         run: cargo clippy --all-targets --manifest-path crates/clima/Cargo.toml -- -D warnings
       - name: Regenerar salidas/
         run: cargo run --release --manifest-path crates/riesgo/Cargo.toml -- --datos docs/sample_datos_reto_prevencion --salida salidas
+      # Textos iguales y números iguales salvo el último decimal: las funciones
+      # matemáticas del sistema no dan el mismo resultado en todos los procesadores.
       - name: salidas/ al día
-        run: |
-          set -euo pipefail
-          cambios=$(git status --short -- salidas)
-          if [ -n "$cambios" ]; then
-            echo "$cambios"
-            git --no-pager diff --stat -- salidas
-            echo "::error::salidas/ no coincide con lo que genera el motor. Regenera con el CLI y sube los archivos."
-            exit 1
-          fi
+        run: python3 scripts/ci/salidas_al_dia.py salidas
 
   # ---------------------------------------------------------------------------
   # app: pruebas y clippy de la app Laravel Rust con SQLite. Un solo hilo de
@@ -104,7 +98,11 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run types:check
-      - run: npm test
+      - name: npm test
+        run: npm test
+        env:
+          # laravel-vite-plugin se niega a arrancar si detecta un CI; aquí solo corren pruebas.
+          LARAVEL_BYPASS_ENV_CHECK: '1'
 
   # ---------------------------------------------------------------------------
   # deploy: despliega en Coolify lo que llegó a main, nunca lo propuesto. Solo en
