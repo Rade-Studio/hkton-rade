@@ -12,11 +12,12 @@ cargo test --manifest-path crates/riesgo/Cargo.toml
 | Archivo | Uso | Público |
 |---|---|---|
 | `resultados.csv` | Entregable 2: `id_inmueble, puntaje, nivel, prioridad` (+ zona, tipo, personas) | No |
-| `inmuebles.json` | `/api/inmuebles`: puntaje, nivel, componentes, `aportes` (explicación), marcas de calidad | No (funcionario) |
+| `inmuebles.json` | Detalle por inmueble (la app lo sirve a los funcionarios en `/api/panel`): puntaje, nivel, componentes, `aportes` (explicación), marcas de calidad | No (funcionario) |
 | `calidad.json` | Pantalla de calidad de datos: cada regla, conteo, ids y acción | Sí |
 | `indicadores.json` | Conteos por nivel y por zona; población vulnerable en crítico | Sí (agregado) |
 | `zonas.geojson` | Capa pública: polígonos y cauces con agregados por zona | Sí |
 | `pesos.json` | Pesos y umbrales usados | Sí |
+| `robustez.json` | Robustez del nivel: semilla, corridas, rangos; total y firmes por nivel base; por inmueble `estabilidad` y `rango_nivel`. Solo lo genera el CLI | No (funcionario) |
 
 ## Limpieza
 
@@ -75,8 +76,43 @@ Distribución v0: mín 1,2 · p25 16,4 · p50 23,9 · p75 34,5 · p90 44,1 · m�
 
 Todos los valores están en `Pesos::default()` (`src/modelo.rs`) y se publican en `salidas/pesos.json`.
 
-## Pendiente (siguiente paso del líder)
+## Robustez del puntaje (`robustez.json`)
 
-- Plan por zona: regla de medida (mitigar, reubicar, vigilar, comunicar) por tipo de amenaza y nivel.
-- Meta de reducción: recalcular con la medida aplicada (`Variables` es mutable: muro → `tiene_muro`, mejoramiento → material/estado, reubicación → `expuesto = false`).
-- Costeo con `costos_referencia.csv`.
+Método (`src/robustez.rs`): 200 corridas con semilla fija (20261209) y generador propio. En cada corrida se sortea, uniforme e independiente, `w_fisica` en [0,45; 0,65] con `w_social` = 1 − `w_fisica`; cada peso interno de la amenaza por un factor en [0,8; 1,2], renormalizados a su suma original; cada umbral por un factor en [0,9; 1,1]; y cada material o estado imputado por la limpieza toma su mejor o su peor categoría. El nivel se calcula con el mismo `puntaje` y `nivel` del modelo. `estabilidad` es la fracción de corridas con el nivel base (el de `resultados.csv`); un inmueble es «firme» si la mantiene en al menos el 90 %. La app no lo calcula: solo el CLI.
+
+Resultado sobre el sample:
+
+| Nivel base | Inmuebles | Firmes |
+|---|---|---|
+| Crítico | 88 | 68 |
+| Alto | 245 | 133 |
+| Medio | 311 | 193 |
+| Bajo | 266 | 224 |
+
+Los 88 críticos nunca bajan de alto en ninguna corrida; la estabilidad más baja de un crítico es 0,42.
+
+Límite: mide la sensibilidad del nivel a pesos, umbrales y datos imputados; no es una validación externa del modelo.
+
+## Historial contra amenaza (hallazgo, no validación)
+
+Se comparó, por zona, la amenaza sin historial (promedio de (amenaza − 0,15 · historial) / 0,85) con el daño registrado ((viviendas afectadas + 3 × destruidas) / inmuebles de la zona). Cifras verificadas con las salidas del motor (2026-12-09):
+
+| Conjunto | Correlación de Pearson |
+|---|---|
+| Las 14 zonas | −0,52 |
+| Las 14 zonas sin el evento EVT-0133 | −0,48 |
+| Solo inundación (7 zonas) | −0,46 |
+| Solo deslizamiento (5 zonas) | +0,27 |
+
+| Zona | Amenaza sin historial | Daño por inmueble |
+|---|---|---|
+| ZF-02 | 0,59 | 2,8 (2,3 sin EVT-0133) |
+| ZF-01 | 0,67 | 2,4 |
+| ZI-06 | 0,79 | 2,1 |
+| ZI-03 | 0,80 | 0,5 |
+
+Lectura: las dos zonas de incendio tienen la amenaza calculada más baja y el daño por inmueble más alto. Con tan pocas zonas ninguna cifra prueba una relación. Por eso el historial pesa solo 0,15 de la amenaza. No debe presentarse como validación del modelo.
+
+## Pendiente
+
+Nada del plan inicial: el plan por zona, la meta de reducción y el costeo con `costos_referencia.csv` ya están en `src/plan.rs` (`planear`, `presupuesto`).
