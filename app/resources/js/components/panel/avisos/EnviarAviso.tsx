@@ -8,7 +8,17 @@ import { useEstado } from '../estado';
 type Paso = { tipo: 'cerrado' } | { tipo: 'confirmar'; config: ConfigAvisos | null } | { tipo: 'enviando' };
 
 /** «Enviar aviso» (solo Planeación): confirma a cuántos hogares llegaría y a cuántos celulares de prueba sale. */
-export function EnviarAviso({ zona, nivel, motivo }: { zona: string; nivel?: NivelAviso; motivo?: string }) {
+export function EnviarAviso({
+    zona,
+    nivel,
+    motivo,
+    condicion,
+}: {
+    zona: string;
+    nivel?: NivelAviso;
+    motivo?: string;
+    condicion?: string;
+}) {
     const { d } = useEstado();
     const { auth } = usePage<{ auth: { usuario: { rol: string } | null } }>().props;
     const [paso, setPaso] = useState<Paso>({ tipo: 'cerrado' });
@@ -22,8 +32,13 @@ export function EnviarAviso({ zona, nivel, motivo }: { zona: string; nivel?: Niv
     };
     const enviar = async () => {
         setPaso({ tipo: 'enviando' });
-        setResultado(await enviarAviso(zona, nivel, motivo));
-        setPaso({ tipo: 'cerrado' });
+        try {
+            setResultado(await enviarAviso(zona, nivel, motivo, condicion));
+        } catch {
+            setResultado('No se pudo enviar el aviso.');
+        } finally {
+            setPaso({ tipo: 'cerrado' });
+        }
     };
 
     return (
@@ -32,11 +47,13 @@ export function EnviarAviso({ zona, nivel, motivo }: { zona: string; nivel?: Niv
                 <>
                     <p>
                         Llegaría a <b className="num">{fmt(hogares)}</b> hogares que aceptaron ·{' '}
-                        {paso.config?.modo_registro ? (
+                        {!paso.config ? (
+                            <>no se pudo saber a cuántos celulares de prueba sale</>
+                        ) : paso.config.modo_registro ? (
                             <>modo registro: no sale ningún SMS</>
                         ) : (
                             <>
-                                se envía a <b className="num">{paso.config?.destinos ?? 0}</b> celulares de prueba
+                                se envía a <b className="num">{paso.config.destinos}</b> celulares de prueba
                             </>
                         )}
                     </p>

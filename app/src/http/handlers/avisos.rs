@@ -10,6 +10,7 @@ use crate::services::avisos::{self, Zona};
 use crate::services::panel::Panel;
 
 /// «Enviar aviso» de Condición de hoy y Escenarios. Sin nivel, el de Condición de hoy.
+/// `condicion` es la variante que ve Planeación (fuentes encendidas); con ella, el nivel debe coincidir.
 #[laravel::input]
 pub struct NuevoAviso {
     #[validate(required, max_length(20))]
@@ -17,6 +18,7 @@ pub struct NuevoAviso {
     nivel: Option<NivelAviso>,
     #[validate(max_length(300))]
     motivo: Option<String>,
+    condicion: Option<String>,
 }
 
 impl ValidatesRequest for NuevoAviso {
@@ -32,11 +34,15 @@ pub async fn index(auth: Auth<User>) -> laravel::Result<Response> {
     auth.authorize(PanelPolicy::avisar, ()).await?;
 
     let lista = Aviso::query().order_by(Aviso::id.desc()).limit(RECIENTES).get().await?;
-    let envios = AvisoEnvio::query()
-        .filter(AvisoEnvio::aviso_id.is_in(lista.iter().map(|a| a.id)))
-        .order_by(AvisoEnvio::id)
-        .get()
-        .await?;
+    let envios = if lista.is_empty() {
+        Vec::new()
+    } else {
+        AvisoEnvio::query()
+            .filter(AvisoEnvio::aviso_id.is_in(lista.iter().map(|a| a.id)))
+            .order_by(AvisoEnvio::id)
+            .get()
+            .await?
+    };
     let lista: Vec<Value> = lista
         .iter()
         .map(|a| respuesta(a, envios.iter().filter(|e| e.aviso_id == a.id)))
@@ -52,10 +58,17 @@ pub async fn index(auth: Auth<User>) -> laravel::Result<Response> {
 }
 
 pub async fn store(auth: Auth<User>, Valid(nuevo): Valid<NuevoAviso>) -> laravel::Result<Response> {
+    let condicion = nuevo.condicion.as_deref().unwrap_or(avisos::CONDICION);
+    if !avisos::CONDICIONES.contains(&condicion) {
+        invalid!(condicion => "La condición debe ser 00, 01, 10 u 11.");
+    }
     let panel = laravel::resolve::<Panel>().await?;
-    let Some(zona) = Zona::de(&panel, &nuevo.zona) else {
+    let Some(zona) = Zona::de(&panel, &nuevo.zona, condicion) else {
         invalid!(zona => format!("La zona {} no existe.", nuevo.zona));
     };
+    if nuevo.condicion.is_some() && nuevo.nivel.is_some_and(|n| n != zona.nivel_hoy) {
+        invalid!(nivel => "El nivel no coincide con Condición de hoy de la zona.");
+    }
     let user = auth.user().await?;
 
     let nivel = nuevo.nivel.unwrap_or(zona.nivel_hoy);

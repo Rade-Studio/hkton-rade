@@ -18,7 +18,10 @@ pub const TAREA: &str = "avisos-automaticos";
 const SIN_REPETIR_HORAS: i64 = 12;
 
 /// Condición de hoy con Open-Meteo y NASA POWER encendidas (la vista por defecto de la pestaña).
-const CONDICION: &str = "11";
+pub const CONDICION: &str = "11";
+
+/// Variantes de Condición de hoy según las fuentes encendidas (Open-Meteo, NASA POWER).
+pub const CONDICIONES: [&str; 4] = ["00", "01", "10", "11"];
 
 /// Lo que el aviso necesita de una zona: solo agregados, nunca hogares.
 #[derive(Debug, Clone)]
@@ -33,11 +36,12 @@ pub struct Zona {
 }
 
 impl Zona {
-    pub fn de(panel: &Panel, id: &str) -> Option<Self> {
+    /// La zona con el nivel de Condición de hoy de la variante `condicion` (ver [`CONDICIONES`]).
+    pub fn de(panel: &Panel, id: &str, condicion: &str) -> Option<Self> {
         let actual = panel.actual();
         let datos = actual.vista(Rol::Planeacion);
         let z = datos["zonas"].get(id)?;
-        let hoy = condicion_hoy(datos).find(|c| c["id_zona"] == id);
+        let hoy = condicion_hoy(datos, condicion).find(|c| c["id_zona"] == id);
 
         Some(Self {
             id: id.to_owned(),
@@ -124,41 +128,53 @@ pub async fn automaticos() -> laravel::Result<usize> {
     let panel = laravel::resolve::<Panel>().await?;
     let en_alerta: Vec<String> = {
         let actual = panel.actual();
-        condicion_hoy(actual.vista(Rol::Planeacion))
+        condicion_hoy(actual.vista(Rol::Planeacion), CONDICION)
             .filter(|c| nivel(&c["nivel"]) == NivelAviso::Alerta)
             .filter_map(|c| c["id_zona"].as_str().map(str::to_owned))
             .collect()
     };
 
-    let desde = laravel::now().minus(SIN_REPETIR_HORAS.hours()).timestamp();
     let mut enviados = 0;
     for id in en_alerta {
-        let reciente = Aviso::query()
-            .filter(
-                Aviso::zona.eq(id.as_str())
-                    & Aviso::nivel.eq(NivelAviso::Alerta)
-                    & Aviso::origen.eq(OrigenAviso::Automatico)
-                    & Aviso::created_at.gt(desde),
-            )
-            .exists()
-            .await?;
-        let Some(zona) = Zona::de(&panel, &id) else {
-            continue;
-        };
-        if reciente {
-            continue;
+        match avisar_si_toca(&panel, &id).await {
+            Ok(true) => enviados += 1,
+            Ok(false) => {}
+            Err(error) => tracing::error!("Aviso automático de la zona {id} falló: {error}"),
         }
-        enviar(
-            &zona,
-            NivelAviso::Alerta,
-            OrigenAviso::Automatico,
-            zona.resumen_hoy.clone(),
-            None,
-        )
-        .await?;
-        enviados += 1;
     }
     Ok(enviados)
+}
+
+/// Solo cuenta como repetido un aviso automático que llegó a algún celular: uno fallido o en
+/// modo registro no frena el intento de la siguiente hora...
+async fn avisar_si_toca(panel: &Panel, id: &str) -> laravel::Result<bool> {
+    let desde = laravel::now().minus(SIN_REPETIR_HORAS.hours()).timestamp();
+    let reciente = Aviso::query()
+        .filter(
+            Aviso::zona.eq(id)
+                & Aviso::nivel.eq(NivelAviso::Alerta)
+                & Aviso::origen.eq(OrigenAviso::Automatico)
+                & Aviso::estado.eq(EstadoAviso::Enviado)
+                & Aviso::created_at.gt(desde),
+        )
+        .exists()
+        .await?;
+    let Some(zona) = Zona::de(panel, id, CONDICION) else {
+        return Ok(false);
+    };
+    if reciente {
+        return Ok(false);
+    }
+
+    enviar(
+        &zona,
+        NivelAviso::Alerta,
+        OrigenAviso::Automatico,
+        zona.resumen_hoy.clone(),
+        None,
+    )
+    .await?;
+    Ok(true)
 }
 
 /// Texto corto (≤ 160, GSM-7) con zona, nivel y qué hacer. Sin datos personales.
@@ -182,8 +198,8 @@ pub fn texto(zona: &Zona, nivel: NivelAviso) -> String {
     )
 }
 
-fn condicion_hoy(datos: &Value) -> impl Iterator<Item = &Value> {
-    datos["cond"]["var"][CONDICION].as_array().into_iter().flatten()
+fn condicion_hoy<'a>(datos: &'a Value, condicion: &str) -> impl Iterator<Item = &'a Value> {
+    datos["cond"]["var"][condicion].as_array().into_iter().flatten()
 }
 
 fn nivel(v: &Value) -> NivelAviso {
