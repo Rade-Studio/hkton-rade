@@ -268,17 +268,17 @@ export function BibliotecaExplicaciones() {
                                     </span>
                                     <span className="pl-sub bol-origen">{textoDe(e)}</span>
                                 </div>
-                                <div className="bol-acc">
+                                <div className="bol-acc exp-acc">
                                     <button
                                         type="button"
-                                        className="sec exp-ver"
+                                        className="exp-ver"
                                         aria-expanded={ejemplo === e.id}
                                         onClick={() => setEjemplo((x) => (x === e.id ? null : e.id))}
                                     >
                                         {ejemplo === e.id ? 'Ocultar el ejemplo' : 'Ver como la vería un residente'}
                                     </button>
                                     {listaParaAprobar(e) && (
-                                        <>
+                                        <span className="exp-revisar">
                                             <label className="exp-leida">
                                                 <input
                                                     type="checkbox"
@@ -302,7 +302,7 @@ export function BibliotecaExplicaciones() {
                                             >
                                                 Aprobar
                                             </button>
-                                        </>
+                                        </span>
                                     )}
                                 </div>
                                 {ejemplo === e.id && (

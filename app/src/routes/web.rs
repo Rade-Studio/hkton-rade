@@ -3,7 +3,7 @@ use laravel::http::middleware::{Throttle, Timeout};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    avisos, boletin_publicaciones, boletin_retiros, boletines, carga_publicaciones, decision_actas, decision_boletines, cargas, decisiones, demo_reinicios, escenarios, estrategias, explicacion_aprobaciones, explicacion_generaciones, explicaciones, ia, intervencion_avances, intervenciones, panel, panel_datos, politica, reportes,
+    avisos, favicon, boletin_publicaciones, boletin_retiros, boletines, carga_publicaciones, decision_actas, decision_boletines, cargas, decisiones, demo_reinicios, escenarios, estrategias, explicacion_aprobaciones, explicacion_generaciones, explicaciones, ia, intervencion_avances, intervenciones, panel, panel_datos, politica, reportes,
     segundas_opiniones, sessions,
     version_activaciones, versiones, visitas,
 };
@@ -100,6 +100,8 @@ pub fn routes(route: &mut Router) {
         .middleware(Throttle::per_minute(6).bucket("demo"));
     route.get("/politica-de-datos", politica::show);
 
+    route.get("/favicon.svg", favicon::svg);
+    route.get("/favicon.ico", favicon::ico);
     route.get("/{seccion?}", panel::show);
 
     route.fallback(async || laravel::abort(404));

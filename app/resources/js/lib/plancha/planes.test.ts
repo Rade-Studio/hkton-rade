@@ -1,6 +1,18 @@
 import { describe, expect, test } from 'vite-plus/test';
 
-import { columnasPlan, contarPlanes, nombreParte, parteConTecla, PARTES, recientes, textoEnPlan } from './planes';
+import {
+    abiertosAlAprobar,
+    abiertosIniciales,
+    alternarPlan,
+    columnasPlan,
+    contarPlanes,
+    todosLosPlanes,
+    nombreParte,
+    parteConTecla,
+    PARTES,
+    recientes,
+    textoEnPlan,
+} from './planes';
 
 describe('partes de la hoja Plan', () => {
     test('tres partes en orden, con la cuenta de planes en «Planes aprobados»', () => {
@@ -58,5 +70,27 @@ describe('columnasPlan', () => {
     test('una columna con la hoja reducida o bajo 1280 px', () => {
         expect(columnasPlan(1366, false)).toBe(1);
         expect(columnasPlan(1279, true)).toBe(1);
+    });
+});
+
+describe('acordeón de planes aprobados (S3)', () => {
+    test('abre por defecto el plan más nuevo; con uno solo, ese', () => {
+        expect([...abiertosIniciales([3, 7, 5])]).toEqual([7]);
+        expect([...abiertosIniciales([4])]).toEqual([4]);
+        expect(abiertosIniciales([]).size).toBe(0);
+    });
+    test('al aprobar uno nuevo, queda abierto solo ese', () => {
+        // Al aprobar, queda abierto solo el plan nuevo: los anteriores se cierran para no alargar la lista.
+        expect([...abiertosAlAprobar(new Set([2]), 9)]).toEqual([9]);
+    });
+    test('alternar abre y cierra sin tocar el conjunto recibido', () => {
+        const a = new Set([1]);
+        expect([...alternarPlan(a, 1)]).toEqual([]);
+        expect([...alternarPlan(a, 2)].sort((x, y) => x - y)).toEqual([1, 2]);
+        expect([...a]).toEqual([1]);
+    });
+    test('abrir todos y cerrar todos', () => {
+        expect([...todosLosPlanes([1, 2, 3], true)]).toEqual([1, 2, 3]);
+        expect(todosLosPlanes([1, 2, 3], false).size).toBe(0);
     });
 });
