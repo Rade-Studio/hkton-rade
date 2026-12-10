@@ -187,3 +187,66 @@ async fn rechaza_inmueble_desconocido_categorias_invalidas_y_hogares_negativos(
     assert_eq!(visitados(&app, &campo).await, json!(["INM-00001"]));
     Ok(())
 }
+
+#[laravel::test]
+async fn acepta_lo_que_la_pantalla_envia_por_defecto(app: Application) -> laravel::Result<()> {
+    let campo = User::factory().con_rol(Rol::Campo).create().await?;
+    let por_defecto = json!({
+        "id_inmueble": "INM-00001",
+        "hay_personas": true,
+        "material": "Bloque/concreto",
+        "estado": "Regular",
+        "senales": [],
+        "hogares": 1,
+        "observaciones": null,
+    });
+
+    let response = app.post("/api/visitas").acting_as(&campo).json(por_defecto).await;
+
+    response.assert_created();
+    assert_eq!(response.json()["senales"], json!([]));
+    assert_eq!(response.json()["observaciones"], Value::Null);
+    assert_eq!(visitados(&app, &campo).await, json!(["INM-00001"]));
+    Ok(())
+}
+
+#[laravel::test]
+async fn acepta_0_y_500_hogares(app: Application) -> laravel::Result<()> {
+    let campo = User::factory().con_rol(Rol::Campo).create().await?;
+
+    for hogares in [0, 500] {
+        let mut cuerpo = visita();
+        cuerpo["hogares"] = json!(hogares);
+        let response = app.post("/api/visitas").acting_as(&campo).json(cuerpo).await;
+        response.assert_created();
+        assert_eq!(response.json()["hogares"], hogares);
+    }
+
+    app.assert_database_count("visitas", 2).await;
+    Ok(())
+}
+
+#[laravel::test]
+async fn el_tope_de_observaciones_cuenta_caracteres_no_bytes(app: Application) -> laravel::Result<()> {
+    let campo = User::factory().con_rol(Rol::Campo).create().await?;
+
+    let mut cuerpo = visita();
+    cuerpo["observaciones"] = json!("ñ".repeat(1000));
+    app.post("/api/visitas")
+        .acting_as(&campo)
+        .json(cuerpo)
+        .await
+        .assert_created();
+
+    let mut cuerpo = visita();
+    cuerpo["observaciones"] = json!("á".repeat(1001));
+    let response = app.post("/api/visitas").acting_as(&campo).json(cuerpo).await;
+    response.assert_unprocessable();
+    assert_eq!(
+        response.json()["errors"]["observaciones"],
+        json!(["Las observaciones pueden tener hasta 1000 caracteres."])
+    );
+
+    app.assert_database_count("visitas", 1).await;
+    Ok(())
+}

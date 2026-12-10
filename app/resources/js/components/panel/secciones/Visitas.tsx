@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { motivo } from '../../../lib/datos';
-import { esHoy, ESTADOS, guardarVisita, MATERIALES, type NuevaVisita, SENALES, visitados } from '../../../lib/visitas';
+import {
+    esHoy,
+    ESTADOS,
+    guardarVisita,
+    MATERIALES,
+    type NuevaVisita,
+    SENALES,
+    unirVisitas,
+    visitados,
+} from '../../../lib/visitas';
 import { useEstado } from '../estado';
 import { MapaBase, ZoomCtl } from '../MapaBase';
 import { PN } from '../Pastillas';
@@ -21,6 +30,7 @@ export default function Visitas() {
     const [vsel, setVsel] = useState<number | null>(null);
     const [paso, setPaso] = useState<'lista' | 'form'>('lista');
     const [hechas, setHechas] = useState<Map<string, Date>>(new Map());
+    const [sinCargar, setSinCargar] = useState(false);
     const raiz = useRef<HTMLDivElement>(null);
     const xs = useMemo(() => pend.filter((k) => !vz || d.inm[k].z === vz), [d, pend, vz]);
     const filas = useMemo(() => {
@@ -35,13 +45,22 @@ export default function Visitas() {
         return (_i: unknown, k: number) => vis.has(k);
     }, [filas]);
 
-    useEffect(() => {
-        let vigente = true;
-        visitados().then((ultimas) => vigente && setHechas(ultimas));
-        return () => {
-            vigente = false;
-        };
+    const vigente = useRef(true);
+    const cargar = useCallback(() => {
+        setSinCargar(false);
+        visitados().then((ultimas) => {
+            if (!vigente.current) return;
+            if (ultimas) setHechas((prev) => unirVisitas(prev, ultimas));
+            else setSinCargar(true);
+        });
     }, []);
+    useEffect(() => {
+        vigente.current = true;
+        cargar();
+        return () => {
+            vigente.current = false;
+        };
+    }, [cargar]);
 
     const enfocar = (sel: string) =>
         requestAnimationFrame(() => raiz.current?.querySelector<HTMLElement>(sel)?.focus());
@@ -63,7 +82,8 @@ export default function Visitas() {
                     k={vsel}
                     volver={() => ir('lista')}
                     guardar={() => {
-                        setHechas(new Map(hechas).set(d.inm[vsel].id, new Date()));
+                        const id = d.inm[vsel].id;
+                        setHechas((prev) => unirVisitas(prev, new Map([[id, new Date()]])));
                         ir('lista');
                     }}
                 />
@@ -76,6 +96,14 @@ export default function Visitas() {
         <div className="a-vis" data-paso="lista" ref={raiz}>
             <div className="vis-col">
                 <section className="card scroll">
+                    {sinCargar && (
+                        <p className="vacio" role="alert">
+                            No se pudieron cargar las visitas guardadas.{' '}
+                            <button type="button" className="btn" onClick={cargar}>
+                                Reintentar
+                            </button>
+                        </p>
+                    )}
                     <label className="vis-z et">
                         Buscar vivienda
                         <input
@@ -89,7 +117,9 @@ export default function Visitas() {
                     <div className="vis-res">
                         <div>
                             <p className="et">Pendientes</p>
-                            <p className="g num">{xs.length - xs.filter((k) => hechas.has(d.inm[k].id)).length}</p>
+                            <p className="g num">
+                                {sinCargar ? '—' : xs.length - xs.filter((k) => hechas.has(d.inm[k].id)).length}
+                            </p>
                         </div>
                         <div>
                             <p className="et">Críticos o altos</p>
@@ -97,7 +127,7 @@ export default function Visitas() {
                         </div>
                         <div>
                             <p className="et">Hechas hoy</p>
-                            <p className="g num">{[...hechas.values()].filter((f) => esHoy(f)).length}</p>
+                            <p className="g num">{sinCargar ? '—' : [...hechas.values()].filter((f) => esHoy(f)).length}</p>
                         </div>
                     </div>
                     <label className="vis-z et">
@@ -227,6 +257,9 @@ function Formulario({ k, volver, guardar }: { k: number; volver: () => void; gua
         observaciones: null,
     });
     const [guardando, setGuardando] = useState(false);
+    const salir = useCallback(() => {
+        if (!guardando) volver();
+    }, [guardando, volver]);
     const [error, setError] = useState<string | null>(null);
 
     const enviar = async () => {
@@ -244,11 +277,11 @@ function Formulario({ k, volver, guardar }: { k: number; volver: () => void; gua
 
     useEffect(() => {
         const tecla = (e: KeyboardEvent) => {
-            if (e.key === 'Escape' && document.querySelector('#ficha[hidden]')) volver();
+            if (e.key === 'Escape' && document.querySelector('#ficha[hidden]')) salir();
         };
         document.addEventListener('keydown', tecla);
         return () => document.removeEventListener('keydown', tecla);
-    }, [volver]);
+    }, [salir]);
 
     const ch = (t: string) => (
         <label className="op" key={t}>
@@ -269,7 +302,7 @@ function Formulario({ k, volver, guardar }: { k: number; volver: () => void; gua
         <div className="vp">
             <header className="vp-cab">
                 <div className="vp-cab-in">
-                    <button type="button" className="btn" data-acc="vis-volver" onClick={volver}>
+                    <button type="button" className="btn" data-acc="vis-volver" disabled={guardando} onClick={salir}>
                         ← Volver a visitas
                     </button>
                     <div className="vp-tit">
@@ -435,7 +468,7 @@ function Formulario({ k, volver, guardar }: { k: number; volver: () => void; gua
                         Funciona sin conexión: se sincroniza al volver la señal y el puntaje se recalcula con lo
                         observado.
                     </p>
-                    <button type="button" className="btn" data-acc="vis-cancelar" onClick={volver}>
+                    <button type="button" className="btn" data-acc="vis-cancelar" disabled={guardando} onClick={salir}>
                         Cancelar
                     </button>
                     {error && (

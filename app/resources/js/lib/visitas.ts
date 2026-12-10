@@ -27,12 +27,30 @@ export interface Visitados {
     ultimas: Record<string, string>;
 }
 
-/** Inmuebles visitados → fecha de su última visita. Vacío si no se pudo leer. */
-export async function visitados(): Promise<Map<string, Date>> {
+/** Inmuebles visitados → fecha de su última visita; `null` si no se pudo leer (red, 403, 5xx o cuerpo mal formado). */
+export async function visitados(): Promise<Map<string, Date> | null> {
     const r = await fetch('/api/visitas', { headers: { Accept: 'application/json' } }).catch(() => null);
-    if (!r?.ok) return new Map();
-    const cuerpo = (await r.json().catch(() => null)) as Visitados | null;
-    return new Map(Object.entries(cuerpo?.ultimas ?? {}).map(([id, f]) => [id, new Date(f)]));
+    if (!r?.ok) return null;
+    const cuerpo = (await r.json().catch(() => null)) as Partial<Visitados> | null;
+    const ultimas = cuerpo?.ultimas;
+    if (!ultimas || typeof ultimas !== 'object' || Array.isArray(ultimas)) return null;
+    const mapa = new Map<string, Date>();
+    for (const [id, f] of Object.entries(ultimas)) {
+        const fecha = typeof f === 'string' ? new Date(f) : null;
+        if (!fecha || Number.isNaN(fecha.getTime())) return null;
+        mapa.set(id, fecha);
+    }
+    return mapa;
+}
+
+/** Une dos mapas de visitas y deja, por inmueble, la fecha más reciente. */
+export function unirVisitas(a: Map<string, Date>, b: Map<string, Date>): Map<string, Date> {
+    const unido = new Map(a);
+    for (const [id, f] of b) {
+        const actual = unido.get(id);
+        if (!actual || f > actual) unido.set(id, f);
+    }
+    return unido;
 }
 
 /** Si la fecha cae hoy en la hora local del navegador. */
