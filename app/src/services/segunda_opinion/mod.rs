@@ -148,6 +148,14 @@ pub struct Punto {
     pub hechos: Vec<String>,
 }
 
+/// Un trozo del texto: texto llano (`{ "t": … }`) o una cifra puesta por la app (`{ "h": "H7", "v": "3" }`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(untagged)]
+pub enum Parte {
+    Texto { t: String },
+    Hecho { h: String, v: String },
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Opinion {
     pub veredicto: String,

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="titulo desc">
+  <title id="titulo">Territorio Previene</title>
+  <desc id="desc">Logo de Territorio Previene, un cuadrado de tinta con trama roja, junto al nombre y la frase: planeación de la prevención del riesgo por zona.</desc>
+  <defs>
+    <pattern id="trama-alta" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="7" stroke="#a61b1b" stroke-width="1.6"/>
+    </pattern>
+    <pattern id="trama-media" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#dd5a12" stroke-width="1.4"/>
+    </pattern>
+  </defs>
+
+  <!-- Fondo propio: plano y hoja con filete de tinta -->
+  <rect width="1280" height="320" fill="#f3f3f0"/>
+  <rect x="16.5" y="16.5" width="1247" height="287" rx="2" fill="#ffffff" stroke="#15191e" stroke-width="1"/>
+
+  <!-- Plano a la derecha: agua, cauce y zonas de amenaza en trama -->
+  <g>
+    <path d="M1263 17 L1263 303 L1180 303 C1170 250 1200 210 1190 160 C1182 120 1205 70 1195 17 Z" fill="#cbdde6"/>
+    <path d="M900 303 C930 250 980 240 1010 200 C1040 160 1080 150 1110 110 C1130 80 1150 60 1170 17" fill="none" stroke="#2b6f8e" stroke-width="2"/>
+    <path d="M930 80 L1040 60 L1080 120 L1010 165 L940 140 Z" fill="url(#trama-alta)" stroke="#a61b1b" stroke-width="1.5"/>
+    <path d="M1040 200 L1130 175 L1160 240 L1090 275 L1035 250 Z" fill="url(#trama-media)" stroke="#dd5a12" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <g stroke="#ffffff" stroke-width="0.8">
+      <circle cx="975" cy="105" r="4" fill="#a61b1b"/>
+      <circle cx="1000" cy="95" r="4" fill="#a61b1b"/>
+      <circle cx="1020" cy="125" r="4" fill="#dd5a12"/>
+      <circle cx="990" cy="135" r="4" fill="#e3a008"/>
+      <circle cx="1050" cy="100" r="4" fill="#a61b1b"/>
+      <circle cx="1080" cy="215" r="4" fill="#e3a008"/>
+      <circle cx="1105" cy="235" r="4" fill="#dd5a12"/>
+      <circle cx="1070" cy="245" r="4" fill="#2a8c80"/>
+      <circle cx="1125" cy="205" r="4" fill="#2a8c80"/>
+    </g>
+    <line x1="880.5" y1="17" x2="880.5" y2="303" stroke="#d6d8db" stroke-width="1"/>
+  </g>
+
+  <!-- Logo de la app (Logo.tsx, viewBox 22) a 5x -->
+  <g transform="translate(64 105) scale(5)">
+    <rect x="1" y="1" width="20" height="20" fill="none" stroke="#15191e" stroke-width="1.5"/>
+    <path d="M1 13L13 1M1 21L21 1M9 21L21 9" stroke="#a61b1b" stroke-width="1.5"/>
+  </g>
+
+  <g font-family="Barlow, 'Helvetica Neue', Arial, system-ui, sans-serif" fill="#15191e">
+    <text x="208" y="158" font-size="52" font-weight="700" letter-spacing="-0.5">Territorio Previene</text>
+    <text x="210" y="198" font-size="22" fill="#3a414b">Planeación de la prevención del riesgo por zona</text>
+    <text x="210" y="262" font-size="14" font-weight="600" fill="#59616c" letter-spacing="0.4">MAPA · PUNTAJE EXPLICABLE · PLAN POR ZONA · META DE REDUCCIÓN</text>
+  </g>
+</svg>
