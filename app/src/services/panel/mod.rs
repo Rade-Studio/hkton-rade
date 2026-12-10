@@ -232,7 +232,8 @@ fn vista_publico(completo: &Value) -> Value {
     if let Some(zonas) = vista["zonas"].as_object_mut() {
         for z in zonas.values_mut() {
             *z = solo(z, &CAMPOS_ZONA_PUBLICO);
-            if z["inm"].as_u64().is_some_and(|n| n < MINIMO_PUBLICO) {
+            // Se oculta salvo que se sepa que la zona tiene al menos MINIMO_PUBLICO viviendas.
+            if !z["inm"].as_u64().is_some_and(|n| n >= MINIMO_PUBLICO) {
                 z["mp"] = json!(null);
             }
         }
