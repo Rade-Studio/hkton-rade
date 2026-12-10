@@ -229,7 +229,7 @@ fn cada_texto_invalido_se_descarta_con_su_motivo_fijo() {
     let mut larga = texto(&"palabra ".repeat(61));
     assert_eq!(explicaciones::verificar(&larga, "inundacion"), Err(explicaciones::LARGO));
     larga = texto("Tu riesgo es {nivel}.");
-    larga.por_que = vec!["Una.".to_owned(), "Dos.".to_owned(), "Tres.".to_owned(), "Cuatro.".to_owned()];
+    larga.por_que = vec!["Una.".to_owned(), "Otra.".to_owned(), "Esta.".to_owned(), "Aquella.".to_owned()];
     assert_eq!(explicaciones::verificar(&larga, "inundacion"), Err(explicaciones::LARGO));
 }
 
@@ -465,4 +465,39 @@ async fn de_a_tres_el_orden_del_resultado_se_mantiene_y_un_fallo_no_detiene_el_l
     assert_eq!(chats(&http).len(), todas.len());
     assert_eq!(explicaciones::A_LA_VEZ, 3);
     Ok(())
+}
+
+// ------------------------------------------------------------------ cifras en palabras e ids sin revisar (ia-biblioteca T1, S6)
+
+const EN_PALABRAS: [&str; 5] = [
+    "Los críticos pasan de ochenta y ocho a setenta y cuatro.",
+    "El plan protege a doscientas familias.",
+    "Son ochenta y cinco viviendas.",
+    "En dos semanas empieza la obra.",
+    "La obra se hace en cuarenta días.",
+];
+
+#[test]
+fn las_cifras_en_palabras_se_rechazan_y_los_articulos_y_ordinales_pasan() {
+    for frase in EN_PALABRAS.iter().chain(&["VEINTIDÓS familias.", "Mil casas."]) {
+        assert_eq!(explicaciones::verificar(&texto(frase), "inundacion"), Err("cifra en palabras"), "{frase}");
+        let mut t = texto("Tu riesgo es {nivel}.");
+        t.por_que = vec![(*frase).to_owned()];
+        assert_eq!(explicaciones::verificar(&t, "inundacion"), Err("cifra en palabras"), "por_que: {frase}");
+    }
+    for frase in ["Un plan para una zona: primero la obra y luego la segunda visita.", "Uno de los barrios tiene una obra."] {
+        assert_eq!(explicaciones::verificar(&texto(frase), "inundacion"), Ok(()), "{frase}");
+    }
+}
+
+#[test]
+fn un_id_de_guia_sin_revisar_dentro_del_texto_se_rechaza() {
+    let sin_revisar = serde_json::from_str::<Value>(include_str!("../data/guias.json")).unwrap()["guias"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|g| g["revisado_por"].is_null())
+        .map(|g| g["id"].as_str().unwrap().to_owned())
+        .unwrap();
+    assert_eq!(explicaciones::verificar(&texto(&format!("Lee {sin_revisar}.")), "inundacion"), Err(explicaciones::ID_GUIA));
 }

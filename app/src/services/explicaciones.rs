@@ -55,7 +55,7 @@ const CORREGIR: &str = "Tu respuesta no pasó la verificación. Responde de nuev
 pub const SISTEMA: &str = r#"Redactas, en español sencillo de Colombia, la explicación que verá una familia sobre el riesgo de su vivienda. Recibes en JSON una combinación genérica (amenaza, nivel de riesgo y medida del plan para la zona), la lista de marcadores permitidos y las guías permitidas. No conoces ninguna vivienda concreta.
 
 Reglas:
-- No escribas cifras. Para un dato de la vivienda escribe solo un marcador de la lista, entre llaves, por ejemplo {nivel}; la app pone el valor.
+- No escribas cifras. Para un dato de la vivienda escribe solo un marcador de la lista, entre llaves, por ejemplo {nivel}; la app pone el valor. Tampoco escribas cantidades con palabras (dos, tres, veinte, cien…): si no hay un hecho para esa cantidad, dilo sin número («varias», «las zonas financiadas»).
 - No uses otras llaves ni otros marcadores.
 - No escribas nombres de meses ni prometas plazos (mañana, la próxima semana, este mes, este año, en pocos días).
 - No escribas ids de guías dentro de los textos.
@@ -204,7 +204,7 @@ pub fn verificar(texto: &Texto, amenaza: &str) -> Result<(), &'static str> {
 fn revisar(texto: &str) -> Result<(), &'static str> {
     llenar(texto, |_| Some(String::new()))?;
     let minusculas = texto.to_lowercase();
-    if guias::todas().iter().any(|g| minusculas.contains(&g.id.to_lowercase())) {
+    if guias::ids().iter().any(|id| minusculas.contains(&id.to_lowercase())) {
         return Err(ID_GUIA);
     }
     let palabras: Vec<&str> = minusculas.split(|c: char| !c.is_alphabetic()).filter(|p| !p.is_empty()).collect();
@@ -212,7 +212,7 @@ fn revisar(texto: &str) -> Result<(), &'static str> {
     if palabras.iter().any(|p| MESES.contains(p)) || PLAZOS.iter().any(|p| frase.contains(&format!(" {p} "))) {
         return Err(PLAZO);
     }
-    Ok(())
+    marcas::sin_cifras_en_palabras(texto)
 }
 
 /// Plantilla fija (principio 6): sin IA, determinista, con las mismas reglas de S6.
@@ -234,7 +234,7 @@ pub fn plantilla(c: &Combinacion) -> Texto {
     };
     Texto {
         resumen: format!(
-            "Tu vivienda en el barrio {{barrio}} tiene riesgo {{nivel}} por {amenaza}, con un puntaje de {{puntaje}} sobre cien. Para tu vivienda, el plan propone: {medida}."
+            "Tu vivienda en el barrio {{barrio}} tiene riesgo {{nivel}} por {amenaza}, con un puntaje de riesgo de {{puntaje}}. Para tu vivienda, el plan propone: {medida}."
         ),
         por_que: vec![
             por_nivel.to_owned(),

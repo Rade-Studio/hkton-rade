@@ -137,7 +137,7 @@ async fn la_segunda_opinion_cumple_el_contrato_con_cifras_del_motor(app: Applica
     assert_eq!(cuerpo["consultas"], json!(["comparar_estrategias", "robustez_de_zonas"]));
     assert_eq!(cuerpo["descartadas"], 0);
     assert_eq!(cuerpo["modelo"], "modelo-de-prueba");
-    assert_eq!(cuerpo["origen"], "Servidor del reto");
+    assert_eq!(cuerpo["origen"], "Servidor QVAC");
     assert!(cuerpo["ms"].as_i64().unwrap() >= 0);
     assert!(cuerpo["id"].as_u64().is_some());
 
@@ -182,7 +182,7 @@ async fn la_segunda_opinion_cumple_el_contrato_con_cifras_del_motor(app: Applica
             "criterio": "criticos",
             "monto": MONTO,
             "modelo": "modelo-de-prueba",
-            "origen": "Servidor del reto",
+            "origen": "Servidor QVAC",
             "user_id": planeacion.id,
         }),
     )
@@ -372,7 +372,7 @@ async fn el_interruptor_empieza_apagado_y_se_guarda_en_la_base(app: Application)
     assert_eq!(
         estado.json(),
         json!({
-            "disponible": true, "encendida": false, "modelo": "modelo-de-prueba", "origen": "Servidor del reto",
+            "disponible": true, "encendida": false, "modelo": "modelo-de-prueba", "origen": "Servidor QVAC",
             "capacidades": { "texto": true, "embeddings": false, "voz": false },
         })
     );
@@ -412,7 +412,7 @@ async fn sin_configurar_la_ia_no_esta_disponible_y_no_se_llama_a_nadie(app: Appl
     assert_eq!(
         estado.json(),
         json!({
-            "disponible": false, "encendida": false, "modelo": null, "origen": "Servidor del reto",
+            "disponible": false, "encendida": false, "modelo": null, "origen": "Servidor QVAC",
             "capacidades": { "texto": false, "embeddings": false, "voz": false },
         })
     );
@@ -1232,7 +1232,7 @@ async fn guardar(version: i64, criterio: Criterio, monto: i64, veredicto: &str) 
         "consultas": ["robustez_de_zonas"],
         "descartadas": 0,
         "modelo": "modelo-de-prueba",
-        "origen": "Servidor del reto",
+        "origen": "Servidor QVAC",
         "ms": 1200,
     });
     laravel::model::create!(app::models::SegundaOpinion {
@@ -1241,7 +1241,7 @@ async fn guardar(version: i64, criterio: Criterio, monto: i64, veredicto: &str) 
         monto,
         contenido: laravel::db::Json(contenido),
         modelo: "modelo-de-prueba".to_string(),
-        origen: "Servidor del reto".to_string(),
+        origen: "Servidor QVAC".to_string(),
         ms: 1200,
         user_id: None,
         created_at: laravel::now(),
@@ -1539,5 +1539,40 @@ async fn la_respuesta_no_trae_la_clave_ni_la_url(app: Application) -> laravel::R
         assert!(!texto.contains(CLAVE) && !texto.contains("secreto.prueba"), "{texto}");
         assert_eq!(capacidades_de(&response.json()), json!({ "texto": true, "embeddings": false, "voz": true }));
     }
+    Ok(())
+}
+
+fn srv_vacio() -> Application {
+    servidor("https://vacio.prueba/v1")
+}
+
+fn srv_orden() -> Application {
+    servidor("https://orden.prueba/v1")
+}
+
+#[laravel::test(app = srv_vacio)]
+async fn una_lista_de_modelos_vacia_no_se_guarda(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = client::fake().with("vacio.prueba/v1/models", json!({ "data": [] })).prevent_stray_requests();
+
+    for _ in 0..2 {
+        let estado = app.get("/api/ia").acting_as(&planeacion).await;
+        estado.assert_ok();
+        assert_eq!(capacidades_de(&estado.json()), json!({ "texto": false, "embeddings": false, "voz": false }));
+    }
+    assert_eq!(http.sent().len(), 2, "la lista vacía cuenta como consulta fallida: se vuelve a consultar");
+    Ok(())
+}
+
+#[laravel::test(app = srv_orden)]
+async fn sin_modelo_fijado_el_de_texto_es_el_primero_que_no_es_de_embeddings_ni_de_voz(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let _http = client::fake()
+        .with("orden.prueba/v1/models", json!({ "data": [{ "id": "gte-large-fp16" }, { "id": "tts-es" }, { "id": "qwen4-mtp" }] }))
+        .prevent_stray_requests();
+
+    let estado = app.get("/api/ia").acting_as(&planeacion).await;
+    estado.assert_ok();
+    assert_eq!(estado.json()["modelo"], "qwen4-mtp");
     Ok(())
 }

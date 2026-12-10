@@ -14,7 +14,7 @@ const ACTA = {
     aviso: 'Las cifras de riesgo de esta acta son esperadas.',
     markdown: '# Acta de la decisión 3\n',
     modelo: 'qwen4-mtp',
-    origen: 'Servidor del reto',
+    origen: 'Servidor QVAC',
     ms: 5200,
     creada_en: '2026-12-10T10:00:00Z',
 } as Acta;

@@ -161,7 +161,7 @@ async fn redactar_crea_un_borrador_por_zona_con_el_contrato(app: Application) ->
     assert_eq!(b["texto_de"], "ia");
     assert_eq!(b["motivo_plantilla"], Value::Null);
     assert_eq!(b["modelo"], "modelo-de-prueba");
-    assert_eq!(b["origen"], "Servidor del reto");
+    assert_eq!(b["origen"], "Servidor QVAC");
     assert_eq!(b["publicado_en"], Value::Null);
     assert_eq!(b["vista"]["cuando_llamar"], CUANDO_LLAMAR);
     assert_eq!(CUANDO_LLAMAR, "En una emergencia llama al 123. Para reportes y trámites del Distrito, Línea 195.");
@@ -698,7 +698,7 @@ fn config_ia() -> app::config::ia::Ia {
         url: Some("https://ia.prueba/v1".to_owned()),
         clave: Some("CLAVE-DE-PRUEBA".to_owned()),
         modelo: Some("modelo-de-prueba".to_owned()),
-        origen: "Servidor del reto".to_owned(),
+        origen: "Servidor QVAC".to_owned(),
     }
 }
 
@@ -903,4 +903,31 @@ async fn aprobar_y_avanzar_no_hacen_ninguna_peticion_externa(app: Application) -
         .assert_ok();
     http.assert_nothing_sent();
     Ok(())
+}
+
+// ------------------------------------------------------------------ cifras en palabras (ia-boletin T3, S6)
+
+/// Ejemplos del verificador independiente: cifras escritas con palabras.
+const EN_PALABRAS: [&str; 5] = [
+    "Los críticos pasan de ochenta y ocho a setenta y cuatro.",
+    "El plan protege a doscientas familias.",
+    "Son ochenta y cinco viviendas.",
+    "En dos semanas empieza la obra.",
+    "La obra se hace en cuarenta días.",
+];
+
+#[test]
+fn las_cifras_en_palabras_se_rechazan_en_cada_texto_y_al_editar() {
+    for frase in EN_PALABRAS.iter().chain(&["VEINTIDÓS familias.", "Unas Cuatrocientas casas.", "Una docena de casas."]) {
+        assert_eq!(motivo(&texto(frase)).as_deref(), Some("cifra en palabras"), "{frase}");
+        let mut t = texto("Bien.");
+        t.sms = (*frase).to_owned();
+        assert_eq!(motivo(&t).as_deref(), Some("cifra en palabras"), "sms: {frase}");
+        let mut t = texto("Bien.");
+        t.que_haremos = vec![(*frase).to_owned()];
+        assert_eq!(motivo(&t).as_deref(), Some("cifra en palabras"), "que_haremos: {frase}");
+    }
+    for frase in ["Un plan para una zona: primero la obra y luego la segunda visita.", "Uno de los barrios tiene una obra; la tercera fase sigue."] {
+        assert_eq!(motivo(&texto(frase)), None, "{frase}");
+    }
 }

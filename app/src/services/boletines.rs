@@ -62,7 +62,7 @@ const CORREGIR: &str = "Tu respuesta no pasó la verificación. Responde de nuev
 pub const SISTEMA: &str = r#"Redactas el boletín de una zona para la comunidad, en español sencillo de Colombia, con frases cortas y amables. Recibes en JSON la zona, su amenaza, la medida aprobada, el estado de la intervención, el nivel de riesgo, los hechos y las guías permitidas.
 
 Reglas:
-- No escribas cifras. Si existe el hecho H1 y lo quieres usar, escribe {H1} donde va la cifra; la app pone el número.
+- No escribas cifras. Si existe el hecho H1 y lo quieres usar, escribe {H1} donde va la cifra; la app pone el número. Tampoco escribas cantidades con palabras (dos, tres, veinte, cien…): si no hay un hecho para esa cantidad, dilo sin número («varias», «las zonas financiadas»).
 - H1 dice cuántos inmuebles que hoy están en riesgo crítico bajarían de nivel con la medida. No es el total de inmuebles en riesgo crítico de la zona: no escribas «hay {H1} inmuebles en riesgo crítico». Escríbelo así: «con la medida, {H1} inmuebles en riesgo crítico bajarían de nivel».
 - El único código de zona que puedes escribir es el de esta zona. No nombres otras zonas.
 - No escribas nombres de meses ni prometas plazos (mañana, la próxima semana, este mes, este año, en pocos días).
@@ -300,7 +300,7 @@ fn revisar(valor: &str, zona: &str, hechos: &[Hecho], maximo: usize, nombre: &st
     if palabras.iter().any(|p| MESES.contains(p)) || PLAZOS.iter().any(|p| frase.contains(&format!(" {p} "))) {
         return Err(PLAZO.to_owned());
     }
-    Ok(())
+    marcas::sin_cifras_en_palabras(valor).map_err(str::to_owned)
 }
 
 /// `{H1}/{H1}`, `{H1}:12` o `12:{H1}` se leen como fecha o razón: una marca no se une por `/` o `:`

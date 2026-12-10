@@ -309,12 +309,8 @@ TITULOS = {
     "zona_inexistente": "Zona que no está en el mapa", "fuera_del_territorio": "Fuera del territorio",
     "en_poligono_de_otra_zona": "Dentro del polígono de otra zona",
     "geometria_invalida": "Geometría de zona inválida"}
-# Reglas que encontramos en los datos y que el organizador no anunció.
-REGLAS_NO_ANUNCIADAS = {"amenaza_inconsistente_con_poligono", "multiamenaza", "evento_posterior_al_corte",
-                        "visita_anterior_a_construccion", "evento_anterior_a_construccion",
-                        "jefe_mayor_sin_adultos_mayores", "direccion_repetida"}
 CAL = {"leidas": calidad["filas_leidas"], "tot": calidad["totales"],
-       "reglas": [{**r, "titulo": TITULOS.get(r["regla"], r["regla"]), "nueva": r["regla"] in REGLAS_NO_ANUNCIADAS}
+       "reglas": [{**r, "titulo": TITULOS.get(r["regla"], r["regla"])}
                   for r in calidad["reglas"]]}
 
 barrios = defaultdict(lambda: {"n": 0, "ca": 0, "crit": 0, "zonas": set()})
@@ -834,7 +830,7 @@ function fTimeline(el){const T=tlDatos(),MX=50,y=v=>(78-v/MX*76).toFixed(1),k=ST
   for(const [c,v] of T.lin)g+=`<polyline style="stroke:${c}" points="${v.map((x,i)=>i+','+y(x||0)).join(' ')}"/>`;
   el.innerHTML=`<div class="tl"><button class="play" data-acc="play" aria-label="Reproducir">▶</button><div class="tl-g"><svg viewBox="0 0 ${T.n} 80" preserveAspectRatio="none" aria-hidden="true">${g}<line class="um" x1="0" x2="${T.n}" y1="${y(20)}" y2="${y(20)}"/><line id="cur" class="cur" x1="${k}" x2="${k}" y1="0" y2="80"/></svg><input id="t" type="range" min="0" max="${T.n-1}" value="${k}" aria-label="Hora de la repetición"></div><div class="tl-ley">${T.ley}<span><i class="um-i"></i>Umbral más bajo: 20 mm/h</span></div></div>`}
 function fCalidad(el){const c=D.cal,t=c.tot;el.innerHTML=`<div class="cal-tot"><div><p class="et">Filas leídas</p><p class="g num">${c.leidas}</p></div><span class="flecha" style="font-size:24px">→</span><div><p class="et">Inmuebles limpios</p><p class="g num">${t.inmuebles}</p></div><p class="et num">${fmt(t.hogares)} hogares · ${fmt(t.personas)} personas · ${t.menores_5} menores de 5 · ${t.adultos_mayores} adultos mayores · ${t.personas_discapacidad} con discapacidad</p></div>
-  <div class="cal-grid">${c.reglas.map(r=>`<article class="cal${r.conteo?'':' cero'}"><p class="g num">${r.conteo}</p><h3>${esc(r.titulo)} ${r.nueva?'<span class="pastilla nueva">No anunciado</span>':''}</h3><p>${esc(r.descripcion)}</p><p class="et">${esc(r.accion)}</p>${r.ids.length?`<p class="ids">${r.ids.slice(0,8).map(id=>IDX[id]!=null?`<button class="chip-id num" data-ir="${IDX[id]}" title="Ver en el mapa">${id}</button>`:`<span class="chip-id num">${id}</span>`).join('')}${r.ids.length>8?`<span class="et">y ${r.ids.length-8} más</span>`:''}</p>`:''}</article>`).join('')}</div>`}
+  <div class="cal-grid">${c.reglas.map(r=>`<article class="cal${r.conteo?'':' cero'}"><p class="g num">${r.conteo}</p><h3>${esc(r.titulo)}</h3><p>${esc(r.descripcion)}</p><p class="et">${esc(r.accion)}</p>${r.ids.length?`<p class="ids">${r.ids.slice(0,8).map(id=>IDX[id]!=null?`<button class="chip-id num" data-ir="${IDX[id]}" title="Ver en el mapa">${id}</button>`:`<span class="chip-id num">${id}</span>`).join('')}${r.ids.length>8?`<span class="et">y ${r.ids.length-8} más</span>`:''}</p>`:''}</article>`).join('')}</div>`}
 function fPubMapa(el){el.innerHTML=svgMapa({zonas:'coro',etq:1,selz:1,label:'Porcentaje de viviendas en riesgo alto o crítico por zona'})+`<div class="leyenda"><span>Viviendas en riesgo alto o crítico</span><span class="num">${Math.round(D.pca[0])} %</span><span class="grad"></span><span class="num">${Math.round(D.pca[1])} %</span></div>`}
 function fPubTabla(el){const z=D.zonas[ST.zona];el.innerHTML=`<p class="aviso-pub">● Solo datos agregados</p><h2 style="margin-top:12px">${ST.zona} · ${esc(z.nom)}</h2><p class="et">${TIPO[z.tipo]} · ${esc(z.loc)} · ${z.inm} viviendas · <b class="num">${z.pca} %</b> en riesgo alto o crítico</p>
   <h3 class="sub">Qué hacer en esta zona</h3><ul style="margin:0;padding-left:18px;display:grid;gap:4px">${D.fichas[z.tipo].antes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
