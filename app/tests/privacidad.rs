@@ -1,9 +1,11 @@
 use app::models::{Rol, User};
 use app::services::panel::Panel;
 use laravel::testing::prelude::*;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
-const CLAVES_PUBLICO: [&str; 8] = ["barrios", "base", "fichas", "fil", "pca", "umbrales", "vb", "zonas"];
+const CLAVES_PUBLICO: [&str; 9] = [
+    "barrios", "base", "clima", "fichas", "fil", "pca", "umbrales", "vb", "zonas",
+];
 
 fn claves(datos: &Value) -> Vec<&str> {
     let mut claves: Vec<&str> = datos.as_object().unwrap().keys().map(String::as_str).collect();
@@ -35,7 +37,34 @@ fn assert_solo_agregados(datos: &Value) {
             assert!(n >= 5, "barrio con menos de 5 viviendas expuesto: {barrio}");
         } else {
             assert!(barrio["pca"].is_null());
+            assert!(
+                barrio.get("lon").is_none() && barrio.get("lat").is_none(),
+                "barrio oculto con coordenadas: {barrio}"
+            );
         }
+    }
+    assert_sin_coordenadas_fuera_de_zonas_y_barrios(datos);
+}
+
+/// Solo `zonas[].geo` y los barrios publicados llevan coordenadas en la vista pública.
+fn assert_sin_coordenadas_fuera_de_zonas_y_barrios(datos: &Value) {
+    let mut resto = datos.clone();
+    for zona in resto["zonas"].as_object_mut().unwrap().values_mut() {
+        zona.as_object_mut().unwrap().remove("geo");
+    }
+    for barrio in resto["barrios"].as_array_mut().unwrap() {
+        if barrio["n"].is_u64() {
+            let b = barrio.as_object_mut().unwrap();
+            b.remove("lon");
+            b.remove("lat");
+        }
+    }
+    let texto = resto.to_string();
+    for clave in ["\"lon\"", "\"lat\"", "\"coordinates\""] {
+        assert!(
+            !texto.contains(clave),
+            "la vista pública trae {clave} fuera de zonas y barrios"
+        );
     }
 }
 
@@ -99,7 +128,7 @@ async fn campo_recibe_lo_de_las_visitas_con_conteos_de_personas(app: Application
     let inmueble = &datos["inm"][0];
     // Campo ve cuántas personas hay (solo conteos) para preparar la visita.
     for campo in [
-        "id", "x", "y", "n", "p", "pr", "z", "v", "q", "dir", "pe", "m5", "ma", "di",
+        "id", "x", "y", "lon", "lat", "n", "p", "pr", "z", "v", "q", "dir", "pe", "m5", "ma", "di",
     ] {
         assert!(inmueble.get(campo).is_some(), "falta {campo}");
     }
@@ -212,4 +241,80 @@ async fn en_los_datos_reales_tampoco_se_recupera_un_barrio_oculto(app: Applicati
     assert_eq!(ocultos_recuperables(&publico, &completo), Vec::<String>::new());
 
     Ok(())
+}
+
+#[laravel::test]
+async fn el_publico_recibe_coordenadas_solo_agregadas(app: Application) {
+    let datos = app.get("/api/panel").await.json();
+
+    assert!(datos.get("inm").is_none());
+    let zonas = datos["zonas"].as_object().unwrap();
+    for (id, zona) in zonas {
+        let geo = &zona["geo"];
+        assert_eq!(geo["type"], "FeatureCollection", "{id} sin geo");
+        let niveles: Vec<&str> = geo["features"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|f| f["properties"]["nivel"].as_str())
+            .collect();
+        assert!(
+            niveles.contains(&"alta") && niveles.contains(&"media"),
+            "{id}: {niveles:?}"
+        );
+        let tiene_cauce = geo["features"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|f| f["properties"]["elemento"] == "cauce" && f["geometry"]["type"] == "LineString");
+        // Solo las zonas de inundación tienen cauce en el sample...
+        assert_eq!(tiene_cauce, id.starts_with("ZI-"), "{id}: cauce");
+        let primero = &geo["features"][0]["geometry"]["coordinates"][0][0];
+        assert!(en_la_ciudad(primero[0].as_f64().unwrap(), primero[1].as_f64().unwrap()));
+    }
+
+    let barrios = datos["barrios"].as_array().unwrap();
+    let publicados: Vec<&Value> = barrios.iter().filter(|b| b["n"].is_u64()).collect();
+    assert!(!publicados.is_empty());
+    for b in publicados {
+        assert!(
+            en_la_ciudad(b["lon"].as_f64().unwrap(), b["lat"].as_f64().unwrap()),
+            "{b}"
+        );
+    }
+
+    let clima = datos["clima"].as_object().unwrap();
+    let mut variantes: Vec<&str> = clima.keys().map(String::as_str).collect();
+    variantes.sort();
+    assert_eq!(variantes, ["00", "01", "10", "11"]);
+    for por_zona in clima.values() {
+        for (id, c) in por_zona.as_object().unwrap() {
+            assert!(zonas.contains_key(id), "clima de una zona que no existe: {id}");
+            let mut campos: Vec<&str> = c.as_object().unwrap().keys().map(String::as_str).collect();
+            campos.sort();
+            assert_eq!(campos, ["etiqueta", "hora", "motivo", "nivel"]);
+        }
+    }
+}
+
+#[laravel::test]
+async fn planeacion_recibe_lon_lat_de_cada_vivienda(app: Application) -> laravel::Result<()> {
+    let user = User::factory().con_rol(Rol::Planeacion).create().await?;
+
+    let datos = app.get("/api/panel").acting_as(&user).await.json();
+
+    let inm = datos["inm"].as_array().unwrap();
+    assert_eq!(inm.len(), 910);
+    for i in inm {
+        let (lon, lat) = (i["lon"].as_f64().unwrap(), i["lat"].as_f64().unwrap());
+        assert!(en_la_ciudad(lon, lat), "{}: {lon}, {lat}", i["id"]);
+        assert_eq!(lon, (lon * 1e6).round() / 1e6);
+    }
+    assert_eq!(datos["clima"].as_object().map(Map::len), Some(4));
+
+    Ok(())
+}
+
+fn en_la_ciudad(lon: f64, lat: f64) -> bool {
+    (-75.0..=-74.6).contains(&lon) && (10.8..=11.2).contains(&lat)
 }
