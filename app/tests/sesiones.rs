@@ -33,6 +33,12 @@ async fn una_clave_equivocada_no_inicia_sesion(app: Application) -> laravel::Res
         .assert_redirect_back_with_errors(&["email"])
         .assert_guest();
 
+    // El mensaje sale en español, como el resto de la interfaz.
+    app.post("/login")
+        .json(serde_json::json!({ "email": "campo@previene.test", "password": "otra" }))
+        .await
+        .assert_invalid_messages(&[("email", "El correo o la contraseña no coinciden.")]);
+
     Ok(())
 }
 

@@ -3,6 +3,7 @@ use laravel::hash::Password;
 use laravel::inertia::{self, Inertia, Page, props};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
+use laravel::validation::InvalidInput;
 use laravel::validation::ValidRequest;
 
 use crate::models::User;
@@ -36,6 +37,12 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
         .await
     {
         rate_limit::hit(&key, limit).await?;
+        // El marco responde en inglés cuando no coinciden; la interfaz va en español.
+        if error.downcast_ref::<InvalidInput>().is_some() {
+            return Err(InvalidInput::new()
+                .with("email", "El correo o la contraseña no coinciden.")
+                .into());
+        }
         return Err(error);
     }
 
