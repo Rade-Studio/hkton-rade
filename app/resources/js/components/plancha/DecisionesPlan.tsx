@@ -230,9 +230,7 @@ export function Modal({
             return;
         }
         if (ev.key !== 'Tab' || !caja.current) return;
-        const fs = [
-            ...caja.current.querySelectorAll<HTMLElement>('button:not(:disabled), textarea:not(:disabled)'),
-        ];
+        const fs = [...caja.current.querySelectorAll<HTMLElement>('button:not(:disabled), textarea:not(:disabled)')];
         if (!fs.length) return ev.preventDefault();
         const [a, z] = [fs[0], fs[fs.length - 1]];
         if (ev.shiftKey && document.activeElement === a) {
@@ -439,8 +437,7 @@ function Seguimiento({
                                             <ul className="dec-eventos">
                                                 {i.eventos.map((ev, k) => (
                                                     <li key={k}>
-                                                        {fecha(ev.created_at)} ·{' '}
-                                                        {ev.de ? `${ESTADOS[ev.de]} → ` : ''}
+                                                        {fecha(ev.created_at)} · {ev.de ? `${ESTADOS[ev.de]} → ` : ''}
                                                         {ESTADOS[ev.a]}
                                                         {ev.nota ? ` · ${ev.nota}` : ''}
                                                     </li>

@@ -141,7 +141,10 @@ describe('llamadas', () => {
         expect(await leerIntervenciones()).toBeNull();
         responder(200, { version: 1, intervenciones: [] });
         expect(await leerIntervenciones()).toEqual({ version: 1, intervenciones: [] });
-        vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new Error('red'))));
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => Promise.reject(new Error('red'))),
+        );
         expect(await leerIntervenciones()).toBeNull();
     });
 
