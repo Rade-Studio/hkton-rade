@@ -89,7 +89,13 @@ export default function Login() {
                                                 autoComplete="current-password"
                                                 required
                                                 aria-invalid={errors.email || errors.password ? true : undefined}
-                                                aria-describedby={errors.password ? 'password-err' : undefined}
+                                                aria-describedby={
+                                                    errors.password
+                                                        ? 'password-err'
+                                                        : errors.email
+                                                          ? 'email-err'
+                                                          : undefined
+                                                }
                                             />
                                             <button
                                                 type="button"

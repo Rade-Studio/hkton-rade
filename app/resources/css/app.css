@@ -2893,6 +2893,7 @@ button {
 }
 @media (prefers-reduced-motion: reduce) {
     .ing-giro {
+        animation: none;
         opacity: 0.8;
     }
 }
