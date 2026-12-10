@@ -56,8 +56,8 @@ jobs:
         run: python3 scripts/ci/salidas_al_dia.py salidas
 
   # ---------------------------------------------------------------------------
-  # app: pruebas y clippy de la app Laravel Rust con SQLite. Un solo hilo de
-  # pruebas: con varios falla a veces al arrancar («the SQLite database is locked»).
+  # app: pruebas y clippy de la app Laravel Rust con SQLite. En pruebas cada
+  # aplicación usa su propia base en memoria, así que corren en paralelo.
   # ---------------------------------------------------------------------------
   app:
     runs-on: ubuntu-latest
@@ -75,7 +75,7 @@ jobs:
           workspaces: app
       - name: Pruebas
         working-directory: app
-        run: cargo test -- --test-threads=1
+        run: cargo test
       - name: Clippy
         working-directory: app
         run: cargo clippy --all-targets -- -D warnings
