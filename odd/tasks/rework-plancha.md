@@ -27,7 +27,7 @@ Mapa a pantalla completa con hojas flotantes, pestañas verticales a la derecha,
 | T2 | S2 | Mapa MapLibre con el aspecto del diseño:<br>- pintura del estilo positron con los tokens;<br>- tramas `fill-pattern` alta/media;<br>- calor por zona con el puntaje medio y desenfoque, más el halo verde;<br>- puntos de radio fijo con selección negra;<br>- rótulos Barlow;<br>- estaciones en triángulo con «mm 24 h»;<br>- modo Clima con bordes por nivel;<br>- `flyTo` con desplazamiento. | feat/rework-mapa |
 | T3 | S1, S5 | Datos del servidor:<br>- `mp` (puntaje medio) por zona;<br>- Campo con clima por zona y los campos de la ficha del diseño (`ap`, `c`, `np`, `pp`).<br>Pruebas de privacidad. | feat/rework-datos |
 | T4 | S1, S3 | Hojas de Planeación como el diseño:<br>- Resumen, Filtros, Prioridad;<br>- Plan, con presupuesto y además cortina y calendario;<br>- Clima: Hoy/Septiembre con «Avisar a N hogares» conectado al envío real, y Escenarios;<br>- Datos: Calidad, Fuentes y Cargar con versiones;<br>- hojas de Zona e Inmueble. | pendiente |
-| T5 | S1, S3 | Campo como el diseño: Filtros, Prioridad, Visitas (pendientes/hechas) y Zona/Inmueble con la clave. «Realizar visita» abre el formulario completo con el estilo nuevo. | pendiente |
+| T5 | S1, S3 | Campo como el diseño: Filtros, Prioridad, Visitas (pendientes/hechas) y Zona/Inmueble con la clave. «Realizar visita» abre el formulario completo con el estilo nuevo. | feat/rework-campo |
 
 ## Log
 
@@ -54,3 +54,9 @@ Mapa a pantalla completa con hojas flotantes, pestañas verticales a la derecha,
   - Aviso no bloqueante: el ingreso carga el mapa base de OpenFreeMap como el resto del panel (S2).
   - El servidor lee el manifiesto de Vite al arrancar: tras `npm run build` hay que reiniciarlo.
   - Pendiente para T4: encuadre inicial con margen para la barra inferior y atribución de MapLibre duplicada con la de la barra.
+- **L7** T5 verificado en Chromium a 1440×900 y 390×844: visita guardada de punta a punta (314/0 → 313/1), sigue tras recargar, sin errores de consola. RDD: riesgo medio.
+  - Desvíos del diseño, por el servidor de visitas:
+    - «Marcar hecha» abre el formulario completo (S3).
+    - Las filas hechas muestran «Otra visita» en vez de «Deshacer», porque las visitas guardadas no se borran.
+    - La clave de la visita es `cl` de 8 caracteres.
+    - Los textos de material, estado y señales son los que valida el servidor.
