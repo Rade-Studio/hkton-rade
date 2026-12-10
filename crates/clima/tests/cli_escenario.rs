@@ -149,3 +149,51 @@ fn archivo_y_manual_validos_siguen_funcionando() {
     assert_eq!(zonas.len(), 1);
     assert_eq!(zonas[0]["id_zona"], "ZD-01");
 }
+
+#[test]
+fn api_sin_datos_avisa_y_termina_en_error() {
+    let t = tempdir::Temporal::nueva();
+    std::fs::write(t.0.join("condicion.json"), r#"{"entrada_api": {}}"#).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_clima"))
+        .args(["escenario", "api", "--datos"])
+        .arg(datos())
+        .arg("--salida")
+        .arg(&t.0)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stderr),
+        "Error: \"la última consulta no trajo datos de Open-Meteo (apagada o falló): vuelve a correr `clima` con Open-Meteo encendida\"\n"
+    );
+    assert!(!t.0.join("escenario.json").exists());
+}
+
+#[test]
+fn fuentes_apagadas_marcan_los_crudos_viejos() {
+    let t = tempdir::Temporal::nueva();
+    let crudo = t.0.join("crudo");
+    std::fs::create_dir_all(&crudo).unwrap();
+    for f in ["open_meteo", "nasa_power_diario", "nasa_power_climatologia"] {
+        std::fs::write(crudo.join(format!("{f}.json")), r#"{"respuesta":"vieja"}"#).unwrap();
+    }
+    let out = Command::new(env!("CARGO_BIN_EXE_clima"))
+        .args(["--sin-open-meteo", "--sin-nasa", "--datos"])
+        .arg(datos())
+        .arg("--salida")
+        .arg(&t.0)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    for f in ["open_meteo", "nasa_power_diario", "nasa_power_climatologia"] {
+        let v: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(crudo.join(format!("{f}.json"))).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(v["estado"], "apagada", "{f}");
+        assert!(
+            v.get("respuesta").is_none(),
+            "{f} no conserva la respuesta vieja"
+        );
+    }
+}
