@@ -31,6 +31,18 @@ async fn planeacion_recibe_los_mismos_datos_que_el_lienzo(app: Application) -> l
     for b in real["barrios"].as_array_mut().unwrap() {
         quitar(b, &["lon", "lat"]);
     }
+    for e in real["est"].as_array_mut().unwrap() {
+        // Las estaciones son infraestructura pública: llevan lon/lat para MapLibre.
+        assert!(
+            e["lon"].as_f64().is_some_and(|x| (-75.0..-74.0).contains(&x)),
+            "estación sin lon"
+        );
+        assert!(
+            e["lat"].as_f64().is_some_and(|y| (10.0..11.5).contains(&y)),
+            "estación sin lat"
+        );
+        quitar(e, &["lon", "lat"]);
+    }
     let mut diferencias = Vec::new();
     comparar("DATA", &esperado, &real, &mut diferencias);
 

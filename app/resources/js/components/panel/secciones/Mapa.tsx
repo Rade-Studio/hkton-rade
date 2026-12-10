@@ -1,7 +1,7 @@
 import { useState, type MouseEvent } from 'react';
 import { COMP, MARCA, NIVELES, NOM, SIN_FILTROS, TIPO, fmt, pasa, type Filtros as F } from '../../../lib/panel';
 import { useEstado } from '../estado';
-import { MapaSvg, ZoomCtl } from '../MapaSvg';
+import { MapaBase, ZoomCtl } from '../MapaBase';
 import { Origen, PM, PN } from '../Pastillas';
 
 /** Pestaña Mapa (layout `mapa` de L01): indicadores, filtros, priorización, mapa y detalle. */
@@ -186,7 +186,7 @@ function MapaRiesgo() {
     for (const i of d.inm) if (pasa(f, i)) c[i.n]++;
     return (
         <>
-            <MapaSvg
+            <MapaBase
                 puntos={!calor}
                 calor={calor}
                 label={calor ? 'Mapa de calor del riesgo' : 'Zonas de amenaza, cauces e inmuebles por nivel de riesgo'}

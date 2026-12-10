@@ -5,7 +5,7 @@ import { RN, TIPO, cop, fmt } from '../../../lib/panel';
 import { efectoPres, metaPres, nivelPlan } from '../../../lib/presupuesto';
 import type { Medida } from '../../../types/panel';
 import { useEstado } from '../estado';
-import { MapaSvg, ZoomCtl } from '../MapaSvg';
+import { MapaBase, ZoomCtl } from '../MapaBase';
 import { Origen, PM } from '../Pastillas';
 
 /** Pestaña Plan por zona (layout `plan` de L01). */
@@ -217,17 +217,18 @@ function Cortina() {
     return (
         <div className="cort" ref={caja}>
             <div className="capa">
-                <MapaSvg puntos r={3.6} etq label="Hoy" onPunto={setSel} onZona={setZona} />
+                <MapaBase puntos r={3.6} etq label="Hoy" onPunto={setSel} onZona={setZona} />
             </div>
             <div className="capa plan" style={{ clipPath: `inset(0 0 0 ${cort}%)` }}>
-                <MapaSvg
+                <MapaBase
                     puntos
                     r={3.6}
                     etq
                     label="Con el plan"
+                    zonas="plan"
+                    fin={fin}
                     nivel={(i) => nivelPlan(fin, i)}
-                    clasePunto={(i) => (RN[nivelPlan(fin, i)] > RN[i.n] ? ' mejora' : '')}
-                    claseZona={(z) => (fin.has(z) ? 'z-fin' : 'z-nofin')}
+                    mejora={(i) => RN[nivelPlan(fin, i)] > RN[i.n]}
                     onPunto={setSel}
                     onZona={setZona}
                 />

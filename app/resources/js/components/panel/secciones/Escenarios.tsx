@@ -20,7 +20,7 @@ import { EnviarAviso } from '../avisos/EnviarAviso';
 import { LeyendaClima, PC } from '../clima/PC';
 import { Timeline, type DatosTimeline } from '../clima/Timeline';
 import { useEstado } from '../estado';
-import { MapaSvg, ZoomCtl } from '../MapaSvg';
+import { MapaBase, ZoomCtl } from '../MapaBase';
 import { Origen } from '../Pastillas';
 
 type Reproducible = Exclude<Entrada, 'manual'>;
@@ -505,7 +505,7 @@ function MapaEsc({ ent, r }: { ent: Entrada; r: FilaEscenario[] }) {
     r.forEach((x) => (niv[x.id_zona] = x.nivel));
     return (
         <>
-            <MapaSvg
+            <MapaBase
                 zonas="estado"
                 niv={niv}
                 etq
