@@ -4,6 +4,18 @@ Todos los cambios relevantes del proyecto se registran en este archivo.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
+## [0.1.2] - 2026-12-10
+
+### Cambiado
+
+- Textos sin menciones al organizador: se quita la marca «No anunciado» de la calidad de datos y el texto «no anunciado por el organizador» de las descripciones del motor; la interfaz dice «Datos sintéticos» y «archivos de muestra», y el origen de la IA pasa a «Servidor QVAC». No cambia ningún puntaje ni nivel (#76).
+
+### Corregido
+
+- El acta descargada ya no admite Markdown escrito por el modelo, y lo que el código inserta se escapa (#80).
+- Los números escritos en palabras se rechazan en el boletín, la biblioteca y el acta, también al editar (#80).
+- El acta rechaza las formas que afirman un resultado ya logrado (#80).
+
 ## [0.1.1] - 2026-12-10
 
 La IA que defiende la decisión y la explica a la comunidad (reto 2), más la hoja Plan amplia y las pruebas en paralelo, que entraron después del resumen de la 0.1.0.
@@ -52,5 +64,6 @@ Primera versión entregada en la hackatón. Resume los pull requests fusionados 
 - La franja cortafuego de una zona sin polígono medio cuesta cero (#54).
 - Formato de cuatro archivos para que pase `npm run check` (#66).
 
+[0.1.2]: https://github.com/Rade-Studio/hkton-rade/releases/tag/v0.1.2
 [0.1.1]: https://github.com/Rade-Studio/hkton-rade/releases/tag/v0.1.1
 [0.1.0]: https://github.com/Rade-Studio/hkton-rade/releases/tag/v0.1.0
