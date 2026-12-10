@@ -56,9 +56,6 @@ pub async fn store(auth: Auth<User>, Valid(nueva): Valid<NuevaDecision>) -> lara
         let ultimas = decisiones::ultimas(actual.v).await?;
         let estrategia = decisiones::calcular(motor, criterio, nueva.monto, &ultimas);
         if let Some(motivo) = estrategia.motivo {
-            if estrategia.zona_ocupada {
-                invalid!(criterio => motivo);
-            }
             invalid!(monto => motivo);
         }
 

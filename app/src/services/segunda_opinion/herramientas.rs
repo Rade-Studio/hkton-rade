@@ -297,7 +297,7 @@ fn siguiente_zona(ctx: &Contexto, criterio: Criterio, hechos: &mut Hechos) -> Ve
     const H: &str = "siguiente_zona";
     let nombre = criterio.nombre();
     let monto = ctx.monto;
-    let orden = riesgo::reordenar(&ctx.motor.plan, criterio.del_motor());
+    let orden = decisiones::orden_sin_plan(ctx.motor, criterio, &ctx.ultimas);
     let efecto = riesgo::presupuesto(&orden, &ctx.motor.resultados, monto as f64 / 1000.0);
     let Some(siguiente) = orden.zonas.iter().find(|z| !efecto.zonas.contains(&z.zona)) else {
         return vec![hechos.agregar(H, (Sujeto::Estrategia(nombre), "Zonas sin financiar"), format!("Zonas sin financiar con «{nombre}»"), "0".to_owned(), "zonas")];

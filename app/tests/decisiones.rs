@@ -194,25 +194,20 @@ async fn campo_publico_y_sin_sesion_no_aprueban(app: Application) -> laravel::Re
     Ok(())
 }
 
+/// planes S2: antes este segundo plan daba 422 («La zona ZI-05 ya tiene una intervención aprobada»).
 #[laravel::test]
-async fn aprobar_dos_veces_la_misma_zona_da_422_y_no_guarda_nada(app: Application) -> laravel::Result<()> {
+async fn un_segundo_plan_no_repite_las_zonas_del_primero(app: Application) -> laravel::Result<()> {
     let planeacion = usuario(Rol::Planeacion).await?;
-    aprobar(&app, &planeacion, MONTO_DOS_PRIMERAS, "criticos").await;
+    let primero = aprobar(&app, &planeacion, MONTO_DOS_PRIMERAS, "criticos").await;
 
-    let response = app
-        .post("/api/decisiones")
-        .acting_as(&planeacion)
-        .json(json!({ "monto": MONTO_DOS_PRIMERAS, "criterio": "vulnerables" }))
-        .await;
+    let segundo = aprobar(&app, &planeacion, MONTO_DOS_PRIMERAS, "vulnerables").await;
 
-    response.assert_status(422);
-    assert_eq!(
-        response.json()["errors"]["criterio"][0],
-        "La zona ZI-05 ya tiene una intervención aprobada."
-    );
-    app.assert_database_count("decisiones", 1).await;
-    app.assert_database_count("intervenciones", 2).await;
-    app.assert_database_count("intervencion_eventos", 2).await;
+    let zonas = zonas_de(&segundo);
+    assert!(!zonas.is_empty());
+    assert!(zonas.iter().all(|z| !zonas_de(&primero).contains(z)), "{zonas:?}");
+    app.assert_database_count("decisiones", 2).await;
+    app.assert_database_count("intervenciones", 2 + zonas.len() as u64).await;
+    app.assert_database_count("intervencion_eventos", 2 + zonas.len() as u64).await;
     Ok(())
 }
 
@@ -426,8 +421,9 @@ async fn estrategias_trae_las_tres_con_el_mismo_monto(app: Application) -> larav
 
     aprobar(&app, &planeacion, MONTO_DOS_PRIMERAS, "criticos").await;
     let despues = app.get(format!("/api/estrategias?monto={MONTO_DOS_PRIMERAS}")).acting_as(&planeacion).await.json();
-    assert_eq!(despues["estrategias"][0]["aprobable"], false);
-    assert_eq!(despues["estrategias"][0]["motivo"], "La zona ZI-05 ya tiene una intervención aprobada.");
+    // planes S2: la estrategia nueva ya no cuenta las zonas en un plan; antes no era aprobable.
+    let siguientes: Vec<&str> = despues["estrategias"][0]["zonas"].as_array().unwrap().iter().map(|z| z["zona"].as_str().unwrap()).collect();
+    assert!(!siguientes.contains(&"ZI-05") && !siguientes.contains(&"ZI-01"), "{siguientes:?}");
 
     for malo in ["0", "abc", "2000000001"] {
         let response = app
