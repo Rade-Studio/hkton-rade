@@ -34,6 +34,10 @@ Sin `QVAC_URL` o sin `QVAC_API_KEY` la IA aparece como no disponible y no se lla
 6. La respuesta (`POST /api/segunda-opinion`) trae `veredicto`, `objeciones`, `mejora`, `hechos`, `consultas`, `descartadas`, `modelo`, `origen`, `ms` e `id`. Cada objeción y la mejora traen `titulo` (texto llano), `texto` con los valores puestos, `hechos` y `partes`: el `texto` troceado en orden en `{ "t": "…" }` y `{ "h": "H7", "v": "3" }`, una parte `h` por cada marca; unir los `t` y los `v` da exactamente `texto`, y las citas entre paréntesis quitadas no dejan parte. Cada hecho trae `id`, `texto`, `valor`, `unidad`, `herramienta`, `tipo` (`estrategia`, `zona` o `general`), `sujeto` (nombre de la estrategia, código de zona o `null`) y `medida` (la descripción sin el sujeto). `tipo`, `sujeto`, `medida` y `partes` son solo de la respuesta: al modelo los hechos le llegan como siempre (`id`, `descripcion`, `valor`, `unidad`).
 7. La opinión se guarda en `segundas_opiniones` (solo se agrega) con versión, criterio, monto, contenido, modelo, origen, milisegundos y quién la pidió.
 
+## Última opinión guardada
+
+`GET /api/segunda-opinion/ultima?criterio=&monto=` (solo Planeación; mismas validaciones y 422 que el POST) lee `segundas_opiniones` y nunca llama al servidor de IA: sirve con la IA apagada, sin configurar o caída, y no consume el cupo del modelo. Devuelve la última fila de la versión de datos activa con ese criterio y monto; si no hay, la última de la versión, nunca de otra. El cuerpo es el `contenido` guardado tal cual, más `id`, `guardada: true`, `guardada_en` (ISO 8601), el `criterio` y el `monto` de esa fila y `coincide` (si ambos son los pedidos). Sin ninguna opinión en la versión: 404 con «Todavía no hay una opinión guardada para esta versión de datos.». En la hoja Plan, «Ver la última guardada» la muestra con la banda «Opinión guardada el …» y, si no es de la selección, sobre qué estrategia y monto es.
+
 ## Qué sale y qué no
 
 Sale: el encargo, la estrategia y el monto, y hechos agregados por zona (conteos, montos, niveles y códigos de zona).
@@ -48,6 +52,7 @@ No sale nunca: códigos de inmueble, direcciones, datos de hogares o personas, t
 - Si el JSON final no se puede leer, se pide una vez más; si vuelve a fallar, 503 con un mensaje en español.
 - `temperature` 0,2 y `max_tokens` 3.000: el modelo gasta tokens de salida en su razonamiento aparte, que la app ignora.
 - `POST /api/segunda-opinion`: 6 por minuto.
+- `GET /api/segunda-opinion/ultima`: 60 por minuto, con su propio cupo.
 - `GET /api/ia`: 60 por minuto; `POST /api/ia`: 20 por minuto.
 - Las dos peticiones al servidor de IA no siguen redirecciones.
 - Una respuesta con más de 24 llamadas a herramientas se trata como ilegible; un título de más de 160 caracteres o un texto de más de 1.200 se descarta como «forma inválida».

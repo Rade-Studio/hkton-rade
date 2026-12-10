@@ -1,5 +1,5 @@
 import { xsrf } from './clima';
-import type { Criterio } from './decisiones';
+import { CRITERIOS, type Criterio, dinero } from './decisiones';
 
 /** Contrato de S14 (odd/tasks/segunda-opinion.md). Montos en miles de pesos, enteros. */
 export interface EstadoIa {
@@ -53,6 +53,16 @@ export interface SegundaOpinion {
     modelo: string;
     origen: string;
     ms: number;
+}
+
+/** Respuesta 200 de GET /api/segunda-opinion/ultima (ia-comunidad RF-C1): la opinión tal como se guardó. */
+export interface OpinionGuardada extends SegundaOpinion {
+    guardada: true;
+    guardada_en: string;
+    criterio: Criterio;
+    monto: number;
+    /** Si estrategia y monto son los pedidos; si no, es la última de la versión de datos. */
+    coincide: boolean;
 }
 
 export const VEREDICTOS: Record<Veredicto, string> = {
@@ -238,6 +248,35 @@ export async function pedirSegundaOpinion(monto: number, criterio: Criterio): Pr
         return typeof c?.message === 'string' && c.message ? c.message : IA_OCUPADA;
     }
     return fallo(r, 'Solo Planeación puede pedir una segunda opinión.', 'No se pudo obtener la segunda opinión.');
+}
+
+export const SIN_GUARDADA = 'Todavía no hay una opinión guardada para esta versión de datos.';
+
+/** GET /api/segunda-opinion/ultima. Solo lee la base: no llama al modelo ni consume su cupo. Un 404 es `SIN_GUARDADA`. */
+export async function leerUltimaGuardada(monto: number, criterio: Criterio): Promise<OpinionGuardada | string> {
+    const q = new URLSearchParams({ criterio, monto: String(monto) });
+    const r = await fetch(`/api/segunda-opinion/ultima?${q}`, { headers: JSON_H }).catch(() => null);
+    if (!r) return 'No se pudo conectar con el servidor.';
+    if (r.status === 404) return SIN_GUARDADA;
+    if (r.ok) {
+        const c = (await r.json().catch(() => null)) as OpinionGuardada | null;
+        return c?.guardada === true && Array.isArray(c.objeciones) && Array.isArray(c.hechos)
+            ? c
+            : 'La opinión guardada llegó incompleta.';
+    }
+    return fallo(r, 'Solo Planeación puede ver la última opinión guardada.', 'No se pudo leer la opinión guardada.');
+}
+
+/** Banda de una opinión guardada: cuándo se guardó y, si no es de la selección, sobre qué estrategia y monto es. */
+export function textoGuardada(guardadaEn: string, coincide: boolean, criterio: Criterio, monto: number): string {
+    const d = new Date(guardadaEn);
+    const fecha = Number.isNaN(d.getTime())
+        ? guardadaEn
+        : d.toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Bogota' });
+    const base = `Opinión guardada el ${fecha}.`;
+    return coincide
+        ? base
+        : `${base} Es sobre ${CRITERIOS[criterio]} con ${dinero(monto)}, no sobre la estrategia y el monto elegidos.`;
 }
 
 async function fallo(r: Response, prohibido: string, otro: string): Promise<string> {

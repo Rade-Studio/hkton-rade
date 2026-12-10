@@ -7,13 +7,23 @@ use serde_json::json;
 
 use crate::config::ia::Ia;
 use crate::http::handlers::ia::NO_DISPONIBLE;
-use crate::models::{Criterio, InterruptorIa, Rol, SegundaOpinion, User};
+use crate::http::handlers::decisiones::{MENSAJE_MONTO, MONTO_MAXIMO};
+use crate::models::{Criterio, InterruptorIa, PanelPolicy, Rol, SegundaOpinion, User};
 use crate::services::decisiones;
 use crate::services::panel::Panel;
 use crate::services::segunda_opinion::herramientas::Contexto;
 use crate::services::segunda_opinion::{self, Fallo};
 
 pub const APAGADA: &str = "La IA está apagada. Enciéndela para pedir una segunda opinión.";
+pub const SIN_GUARDADA: &str = "Todavía no hay una opinión guardada para esta versión de datos.";
+const MENSAJE_CRITERIO: &str = "Elige una estrategia: criticos, vulnerables o costo_beneficio.";
+
+/// «Ver la última guardada» (ia-comunidad RF-C1): mismos parámetros que el POST.
+#[laravel::query]
+pub struct UltimaGuardada {
+    criterio: Option<String>,
+    monto: Option<i64>,
+}
 
 /// «Pedir segunda opinión» para la estrategia y el monto elegidos, con las reglas de la decisión.
 #[laravel::input]
@@ -88,6 +98,40 @@ pub async fn store(auth: Auth<User>, Valid(pedido): Valid<PedidoSegundaOpinion>)
 
     let mut cuerpo = contenido;
     cuerpo["id"] = json!(guardada.id);
+    Ok(Json(cuerpo).into_response())
+}
+
+/// Lee de la base, nunca del servidor de IA: sirve con la IA apagada, sin configurar o caída (principio 5).
+pub async fn show(auth: Auth<User>, Query(consulta): Query<UltimaGuardada>) -> laravel::Result<Response> {
+    auth.authorize(PanelPolicy::decidir, ()).await?;
+    let Some(monto) = consulta.monto.filter(|m| (1..=MONTO_MAXIMO).contains(m)) else {
+        invalid!(monto => MENSAJE_MONTO);
+    };
+    let Some(criterio) = consulta.criterio.as_deref().and_then(Criterio::de) else {
+        invalid!(criterio => MENSAJE_CRITERIO);
+    };
+
+    let version = laravel::resolve::<Panel>().await?.actual().v;
+    let de_la_version = || SegundaOpinion::query().filter(SegundaOpinion::version.eq(version)).order_by(SegundaOpinion::id.desc());
+    let exacta = de_la_version()
+        .filter(SegundaOpinion::criterio.eq(criterio) & SegundaOpinion::monto.eq(monto))
+        .first()
+        .await?;
+    let guardada = match exacta {
+        Some(g) => g,
+        None => match de_la_version().first().await? {
+            Some(g) => g,
+            None => return Ok((StatusCode::NOT_FOUND, Json(json!({ "message": SIN_GUARDADA }))).into_response()),
+        },
+    };
+
+    let mut cuerpo = guardada.contenido.0;
+    cuerpo["id"] = json!(guardada.id);
+    cuerpo["guardada"] = json!(true);
+    cuerpo["guardada_en"] = json!(guardada.created_at);
+    cuerpo["criterio"] = json!(guardada.criterio.clave());
+    cuerpo["monto"] = json!(guardada.monto);
+    cuerpo["coincide"] = json!(guardada.criterio == criterio && guardada.monto == monto);
     Ok(Json(cuerpo).into_response())
 }
 

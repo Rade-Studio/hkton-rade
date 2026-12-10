@@ -49,6 +49,9 @@ pub fn routes(route: &mut Router) {
     route
         .post("/api/segunda-opinion", segundas_opiniones::store)
         .middleware(Throttle::per_minute(6).bucket("segunda-opinion"));
+    route
+        .get("/api/segunda-opinion/ultima", segundas_opiniones::show)
+        .middleware(Throttle::per_minute(60).bucket("segunda-opinion-ultima"));
     route.get("/api/intervenciones", intervenciones::index);
     route
         .post("/api/intervenciones/{id}/avanzar", intervencion_avances::store)

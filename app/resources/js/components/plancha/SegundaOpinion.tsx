@@ -13,6 +13,7 @@ import {
     type Hecho,
     IA_OCUPADA,
     leerIa,
+    leerUltimaGuardada,
     nombresConsultas,
     ordenarObjeciones,
     partesDe,
@@ -20,8 +21,10 @@ import {
     pedirSegundaOpinion,
     resumenOpinion,
     segundos,
+    SIN_GUARDADA,
     type SegundaOpinion as Opinion,
     textoDescartadas,
+    textoGuardada,
     textoInterruptor,
     VEREDICTOS,
 } from '../../lib/ia';
@@ -31,14 +34,19 @@ interface Pedido {
     monto: number;
 }
 
-/** Segunda opinión de la IA sobre la estrategia elegida (S3, S6, S15). Sin IA disponible no muestra nada. */
+/**
+ * Segunda opinión de la IA sobre la estrategia elegida (S3, S6, S15). Solo para Planeación (sin `/api/ia` no muestra nada).
+ * «Ver la última guardada» (ia-comunidad RF-C2) lee la base y sirve con la IA apagada, sin configurar o caída.
+ */
 export default function SegundaOpinion({ criterio, monto }: Pedido) {
     const [ia, setIa] = useState<EstadoIa | null | undefined>(undefined);
     const [cambiando, setCambiando] = useState(false);
     const [errorIa, setErrorIa] = useState<string | null>(null);
     const [esperando, setEsperando] = useState<Pedido | null>(null);
-    const [res, setRes] = useState<(Pedido & { opinion: Opinion }) | null>(null);
+    const [res, setRes] = useState<(Pedido & { opinion: Opinion; guardadaEn?: string }) | null>(null);
     const [error, setError] = useState<(Pedido & { msg: string }) | null>(null);
+    const [leyendo, setLeyendo] = useState(false);
+    const [aviso, setAviso] = useState<string | null>(null);
     const vivo = useRef(true);
 
     useEffect(() => {
@@ -51,7 +59,7 @@ export default function SegundaOpinion({ criterio, monto }: Pedido) {
         };
     }, []);
 
-    if (!ia?.disponible) return null;
+    if (!ia) return null;
 
     const alternar = async () => {
         setCambiando(true);
@@ -67,6 +75,7 @@ export default function SegundaOpinion({ criterio, monto }: Pedido) {
         const p = { criterio, monto };
         setEsperando(p);
         setError(null);
+        setAviso(null);
         const r = await pedirSegundaOpinion(p.monto, p.criterio);
         if (!vivo.current) return;
         setEsperando(null);
@@ -74,30 +83,55 @@ export default function SegundaOpinion({ criterio, monto }: Pedido) {
         else setRes({ ...p, opinion: r });
     };
 
+    const verGuardada = async () => {
+        setLeyendo(true);
+        setAviso(null);
+        const r = await leerUltimaGuardada(monto, criterio);
+        if (!vivo.current) return;
+        setLeyendo(false);
+        if (typeof r === 'string') return setAviso(r);
+        setError(null);
+        setRes({ criterio: r.criterio, monto: r.monto, opinion: r, guardadaEn: r.guardada_en });
+    };
+
+    const botonGuardada = (
+        <button type="button" className="seg ia-ver-guardada" disabled={leyendo} onClick={verGuardada}>
+            {leyendo ? 'Buscando…' : 'Ver la última guardada'}
+        </button>
+    );
+
     const actual = (p: Pedido) => p.criterio === criterio && p.monto === monto;
 
     return (
         <div className="ia">
-            <div className="ia-fila">
-                <button
-                    type="button"
-                    className="ia-switch"
-                    role="switch"
-                    aria-checked={ia.encendida}
-                    aria-describedby="ia-estado"
-                    disabled={cambiando}
-                    onClick={alternar}
-                >
-                    <span className="ia-riel" aria-hidden="true">
-                        <span />
+            {!ia.disponible && (
+                <p className="pl-sub ia-que">
+                    La IA no está configurada en este servidor. Puedes ver la última opinión guardada para esta versión
+                    de datos.
+                </p>
+            )}
+            {ia.disponible && (
+                <div className="ia-fila">
+                    <button
+                        type="button"
+                        className="ia-switch"
+                        role="switch"
+                        aria-checked={ia.encendida}
+                        aria-describedby="ia-estado"
+                        disabled={cambiando}
+                        onClick={alternar}
+                    >
+                        <span className="ia-riel" aria-hidden="true">
+                            <span />
+                        </span>
+                        IA
+                    </button>
+                    <span className="pl-sub" id="ia-estado">
+                        {cambiando ? 'Guardando…' : textoInterruptor(ia)}
                     </span>
-                    IA
-                </button>
-                <span className="pl-sub" id="ia-estado">
-                    {cambiando ? 'Guardando…' : textoInterruptor(ia)}
-                </span>
-            </div>
-            {!ia.encendida && (
+                </div>
+            )}
+            {ia.disponible && !ia.encendida && (
                 <p className="pl-sub ia-que">
                     Al encenderla, un modelo de lenguaje revisa la estrategia y el monto elegidos con cifras del motor y
                     señala objeciones; no aprueba ni cambia nada.
@@ -108,15 +142,28 @@ export default function SegundaOpinion({ criterio, monto }: Pedido) {
                     {errorIa}
                 </p>
             )}
-            {ia.encendida && (
-                <>
+            <div className="ia-botones">
+                {ia.encendida && (
                     <button type="button" className="sec ia-pedir" disabled={esperando !== null} onClick={pedir}>
                         {res || error ? 'Pedir otra segunda opinión' : 'Pedir segunda opinión'}
                     </button>
+                )}
+                {botonGuardada}
+            </div>
+            {aviso && (
+                <p
+                    className={'ia-sin-guardada' + (aviso === SIN_GUARDADA ? '' : ' falla')}
+                    role={aviso === SIN_GUARDADA ? 'status' : 'alert'}
+                >
+                    {aviso}
+                </p>
+            )}
+            {ia.encendida && (
+                <>
                     <p className="pl-sub ia-para">
                         Para {CRITERIOS[criterio]} con {dinero(monto)}.
                     </p>
-                    {!res && !error && !esperando && (
+                    {!res && !error && !esperando && !aviso && (
                         <div className="ia-vacia">
                             <p className="et">Qué pasa al pedirla</p>
                             <ul>
@@ -149,31 +196,42 @@ export default function SegundaOpinion({ criterio, monto }: Pedido) {
                             <button type="button" className="seg" onClick={pedir}>
                                 Volver a intentar
                             </button>
+                            {botonGuardada}
                         </div>
                     )}
-                    {res && <Resultado {...res} vigente={actual(res)} />}
                 </>
             )}
+            {res && <Resultado {...res} vigente={actual(res)} />}
         </div>
     );
 }
 
-function Resultado({ opinion: o, criterio, monto, vigente }: Pedido & { opinion: Opinion; vigente: boolean }) {
+function Resultado({
+    opinion: o,
+    criterio,
+    monto,
+    vigente,
+    guardadaEn,
+}: Pedido & { opinion: Opinion; vigente: boolean; guardadaEn?: string }) {
     const objeciones = ordenarObjeciones(o.objeciones);
     // Hecho resaltado: la cifra en el texto y su celda en la evidencia se encienden juntas.
     const [activo, setActivo] = useState<string | null>(null);
     const porId = new Map(o.hechos.map((h) => [h.id, h]));
     const enlace = { activo, setActivo, porId, elegida: CRITERIOS[criterio] };
     return (
-        <article className={'ia-res' + (vigente ? '' : ' vieja')} aria-label="Segunda opinión">
-            {!vigente && (
+        <article
+            className={'ia-res' + (vigente ? '' : ' vieja') + (guardadaEn ? ' guardada' : '')}
+            aria-label={guardadaEn ? 'Segunda opinión guardada' : 'Segunda opinión'}
+        >
+            {guardadaEn && <p className="ia-guardada">{textoGuardada(guardadaEn, vigente, criterio, monto)}</p>}
+            {!vigente && !guardadaEn && (
                 <p className="ia-vieja">
                     Esta opinión es sobre {CRITERIOS[criterio]} con {dinero(monto)}, no sobre la selección actual. Pide
                     una nueva para la estrategia y el monto elegidos.
                 </p>
             )}
             <header className={`ia-cab ${o.veredicto}`}>
-                <p className="et">Segunda opinión · veredicto</p>
+                <p className="et">{guardadaEn ? 'Segunda opinión guardada' : 'Segunda opinión'} · veredicto</p>
                 <p className="ia-veredicto">{VEREDICTOS[o.veredicto]}</p>
                 <p className="ia-sobre">
                     Sobre {CRITERIOS[criterio]} con {dinero(monto)}
