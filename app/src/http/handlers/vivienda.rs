@@ -4,6 +4,7 @@ use laravel::validation::ValidRequest;
 use serde_json::{Value, json};
 
 use crate::models::{Consentimiento, Finalidad, Rol};
+use crate::services::explicaciones;
 use crate::services::panel::Panel;
 
 /// Mi vivienda: la familia elige su barrio y, si tiene la clave que le dejó la visita, escribe
@@ -82,6 +83,10 @@ pub async fn store(consulta: ValidRequest<Consulta>) -> laravel::Result<Response
         rate_limit::hit(&llave_claves, limite_claves).await?;
     } else {
         Consentimiento::registrar(Finalidad::Vivienda, ip).await?;
+    }
+
+    if let Some(explicacion) = explicaciones::para_vivienda(&panel.actual(), &respuesta).await? {
+        respuesta["explicacion"] = explicacion;
     }
 
     Ok(Json(respuesta).into_response())

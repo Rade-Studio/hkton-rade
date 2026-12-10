@@ -17,11 +17,12 @@ import { PlanExtras } from '../panel/secciones/Plan';
 import Visitas, { ReportesLista, useHechas } from './VisitasHoja';
 import { ClimaEsc, ClimaHoy, ClimaSep } from './Clima';
 import DecisionesPlan from './DecisionesPlan';
+import { BibliotecaExplicaciones } from './Explicaciones';
 import SegundaOpinion from './SegundaOpinion';
 
 export type Pest = 'resumen' | 'filtros' | 'prioridad' | 'plan' | 'clima' | 'datos' | 'visitas' | 'zona' | 'inmueble';
 export type VistaClima = 'hoy' | 'sep' | 'esc';
-export type VistaDatos = 'cal' | 'fue' | 'car' | 'rep';
+export type VistaDatos = 'cal' | 'fue' | 'car' | 'rep' | 'exp';
 
 /** Lo que Campo pide abrir en la hoja Visitas: el formulario de un inmueble (`k`) o la lista de una zona (`z`). */
 export interface Pedida {
@@ -385,11 +386,14 @@ function Datos({ vd, setVd, elegirInm }: PropsHoja) {
                     ['fue', 'Fuentes'],
                     ['car', 'Cargar'],
                     ['rep', 'Reportes'],
+                    ['exp', 'Biblioteca de explicaciones'],
                 ]}
                 v={vd}
                 set={setVd}
             />
-            {vd === 'rep' ? (
+            {vd === 'exp' ? (
+                <BibliotecaExplicaciones />
+            ) : vd === 'rep' ? (
                 <ReportesLista zona={null} />
             ) : vd === 'cal' ? (
                 <div className="pl-rejilla">

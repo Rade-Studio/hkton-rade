@@ -58,9 +58,11 @@ Contrato de la API (rutas reales de `app/src/routes/web.rs` y `app/src/routes/ap
 | `POST /api/decisiones/{id}/boletines` | Planeación, con la IA encendida; 3 por minuto | Un borrador por zona activa (ver `arquitectura-ia.md`) |
 | `GET /api/boletines?decision=` | Planeación; 60 por minuto | Boletines de la decisión |
 | `PATCH /api/boletines/{id}`, `POST …/publicar`, `POST …/retirar` | Planeación, aun con la IA apagada; 20 por minuto | Borrador editado, publicado o retirado |
+| `POST /api/explicaciones/generar` | Planeación, con la IA encendida; 2 por minuto | Borradores de la biblioteca de «Mi vivienda», en tandas de 90 s; estado por combinación y cuántas faltan |
+| `GET /api/explicaciones`, `POST /api/explicaciones/{id}/aprobar` | Planeación, aun con la IA apagada; 60 y 20 por minuto | Explicaciones de la versión activa; aprobar una |
 | `GET /api/intervenciones` | Planeación: todo; Campo: zona, medida y estado de las activas | Decisiones, cronología y las tres cifras |
 | `POST /api/intervenciones/{id}/avanzar` | Planeación (en ejecución, cancelada); Campo (verificada, con nota); 20 por minuto | Nuevo estado |
-| `POST /api/vivienda` | Todos, sin sesión; límites por IP | «Mi vivienda»: agregados del barrio o zona, y con clave de visita, la vivienda |
+| `POST /api/vivienda` | Todos, sin sesión; límites por IP | «Mi vivienda»: agregados del barrio o zona, y con clave de visita, la vivienda y su `explicacion` aprobada, sin llamar al modelo |
 | `POST /api/telnyx/webhook` | Telnyx, con firma verificada | Estado de entrega de cada SMS |
 | `GET /api/version` | Todos | Versión del framework |
 | `GET /login`, `POST /login`, `POST /logout` | Sesión | Inicio y cierre de sesión |

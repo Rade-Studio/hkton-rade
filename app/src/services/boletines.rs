@@ -28,11 +28,11 @@ const ITEMS: usize = 3;
 const GUIAS: usize = 3;
 const SMS: usize = 160;
 
-const MESES: [&str; 13] = [
+pub const MESES: [&str; 13] = [
     "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "setiembre", "octubre",
     "noviembre", "diciembre",
 ];
-const PLAZOS: [&str; 5] = ["mañana", "la próxima semana", "este mes", "este año", "en pocos días"];
+pub const PLAZOS: [&str; 5] = ["mañana", "la próxima semana", "este mes", "este año", "en pocos días"];
 
 /// Motivos fijos por los que un texto no pasa (S6): nunca el texto del modelo.
 pub const CIFRA: &str = "Las cifras solo van con la marca {H1} y el único código de zona permitido es el de esta zona.";
