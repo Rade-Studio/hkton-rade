@@ -12,17 +12,22 @@ export interface EstadoIa {
 export type Veredicto = 'aprobar' | 'aprobar_con_reservas' | 'revisar';
 export type Gravedad = 'alta' | 'media' | 'baja';
 
+/** Trozo del texto (S5 de odd/tasks/plan-amplio.md): texto llano o una cifra del motor con su hecho. */
+export type Parte = { t: string } | { h: string; v: string };
+
 export interface Objecion {
     titulo: string;
     gravedad: Gravedad;
     texto: string;
     hechos: string[];
+    partes?: Parte[];
 }
 
 export interface Mejora {
     titulo: string;
     texto: string;
     hechos: string[];
+    partes?: Parte[];
 }
 
 export interface Hecho {
@@ -30,6 +35,10 @@ export interface Hecho {
     texto: string;
     valor: string;
     herramienta: string;
+    unidad?: string;
+    tipo?: 'estrategia' | 'zona' | 'general';
+    sujeto?: string | null;
+    medida?: string;
 }
 
 /** Respuesta 200 de POST /api/segunda-opinion. */
@@ -67,6 +76,86 @@ export const ordenarObjeciones = (os: Objecion[]): Objecion[] =>
 /** Los hechos citados con su texto y valor del motor; omite los que no llegaron. */
 export const hechosCitados = (ids: string[], hechos: Hecho[]): Hecho[] =>
     ids.flatMap((id) => hechos.filter((h) => h.id === id).slice(0, 1));
+
+const esParte = (p: unknown): p is Parte =>
+    !!p &&
+    typeof p === 'object' &&
+    (typeof (p as { t?: unknown }).t === 'string' ||
+        (typeof (p as { h?: unknown }).h === 'string' && typeof (p as { v?: unknown }).v === 'string'));
+
+/** Las partes del texto si llegaron y unidas dan exactamente `texto`; si no, el texto llano como una sola parte. */
+export function partesDe(x: { texto: string; partes?: Parte[] }): Parte[] {
+    const ps = x.partes;
+    if (Array.isArray(ps) && ps.every(esParte) && ps.map((p) => ('h' in p ? p.v : p.t)).join('') === x.texto) return ps;
+    return [{ t: x.texto }];
+}
+
+export interface Evidencia {
+    /** Hechos de estrategias como tabla: filas `medidas`, columnas `sujetos` (la elegida primero). */
+    estrategias: {
+        medidas: string[];
+        sujetos: string[];
+        celda: (medida: string, sujeto: string) => Hecho | undefined;
+        /** La unidad de la fila si todas sus celdas la comparten; si no, va en cada celda. */
+        unidad: (medida: string) => string | undefined;
+    } | null;
+    zonas: { sujeto: string; hechos: Hecho[] }[];
+    /** Generales y los que llegan sin `tipo`, `sujeto` o `medida`: en lista. */
+    generales: Hecho[];
+}
+
+/** Agrupa los hechos citados por igualdad de `tipo`, `sujeto` y `medida`, sin leer el texto. */
+export function agruparEvidencia(hechos: Hecho[], elegida: string): Evidencia {
+    const medidas: string[] = [];
+    const sujetos: string[] = [];
+    const celdas = new Map<string, Hecho>();
+    const zonas: Evidencia['zonas'] = [];
+    const generales: Hecho[] = [];
+    const clave = (m: string, s: string) => JSON.stringify([m, s]);
+    for (const h of hechos) {
+        const { sujeto, medida } = h;
+        if (h.tipo === 'estrategia' && sujeto && medida) {
+            if (!medidas.includes(medida)) medidas.push(medida);
+            if (!sujetos.includes(sujeto)) sujetos.push(sujeto);
+            if (!celdas.has(clave(medida, sujeto))) celdas.set(clave(medida, sujeto), h);
+        } else if (h.tipo === 'zona' && sujeto && medida) {
+            const g = zonas.find((z) => z.sujeto === sujeto);
+            if (g) g.hechos.push(h);
+            else zonas.push({ sujeto, hechos: [h] });
+        } else generales.push(h);
+    }
+    const orden = [...sujetos.filter((s) => s === elegida), ...sujetos.filter((s) => s !== elegida)];
+    return {
+        estrategias: medidas.length
+            ? {
+                  medidas,
+                  sujetos: orden,
+                  celda: (m, s) => celdas.get(clave(m, s)),
+                  unidad: (m) => {
+                      const us = new Set([...celdas.values()].filter((h) => h.medida === m).map((h) => h.unidad || ''));
+                      const [u] = us;
+                      return us.size === 1 && u ? u : undefined;
+                  },
+              }
+            : null,
+        zonas,
+        generales,
+    };
+}
+
+/** Cifra con su unidad: «58 inmuebles», «56 %». */
+export const conUnidad = (h: Hecho) => (h.unidad ? `${h.valor} ${h.unidad}` : h.valor);
+
+/** «3 objeciones: 2 de gravedad alta, 1 de gravedad media · con una mejora». */
+export function resumenOpinion(os: Objecion[], mejora: boolean): string {
+    const m = mejora ? 'con una mejora' : 'sin mejora';
+    if (!os.length) return `Sin objeciones · ${m}`;
+    const por = (['alta', 'media', 'baja'] as Gravedad[])
+        .map((g) => [g, os.filter((o) => o.gravedad === g).length] as const)
+        .filter(([, n]) => n > 0)
+        .map(([g, n]) => `${n} de gravedad ${g}`);
+    return `${os.length} ${os.length === 1 ? 'objeción' : 'objeciones'}: ${por.join(', ')} · ${m}`;
+}
 
 const HERRAMIENTAS: Record<string, string> = {
     comparar_estrategias: 'estrategias',

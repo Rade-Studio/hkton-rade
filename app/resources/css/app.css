@@ -4299,3 +4299,87 @@ button {
 .pl-vacia-zonas button {
     text-align: left;
 }
+
+/* Hoja Plan ampliada (S2 y S3 de odd/tasks/plan-amplio.md): 70 % del ancho desde 1280 px. Empieza bajo el
+   rótulo (16 + 48 + 8 px) para no tapar la cuenta ni «Salir», y su borde izquierdo (≥ 280 px) queda a la derecha
+   de las convenciones (16 + 256 px). El ancho es el de anchoPanel(vw, true) en lib/plancha/mapa.ts. */
+.pl-ampliar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: -4px 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--filete);
+}
+.pl-ampliar .et {
+    margin: 0;
+}
+@media (min-width: 1280px) {
+    .pl-fila.amplia .caja:has(> .pl-card.amplio) {
+        top: 72px;
+    }
+    .pl-card.amplia.amplio {
+        width: min(70vw, calc(100vw - 416px));
+        container-type: inline-size;
+    }
+    /* Una columna: la segunda opinión debajo de la decisión. */
+    .pl-plan-ia {
+        margin-top: 20px;
+        padding-top: 16px;
+        border-top: 1px solid var(--filete);
+    }
+    .pl-plan-ia:empty {
+        display: none;
+    }
+    /* Dos columnas solo si caben holgadas (contenido de la hoja ≥ 940 px): decisión 2 partes, opinión 3. */
+    @container (min-width: 940px) {
+        .pl-plan-dos {
+            display: grid;
+            grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+            gap: 0 28px;
+            align-items: start;
+        }
+        .pl-plan-dos:has(> .pl-plan-ia:empty) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .pl-plan-ia {
+            position: sticky;
+            top: 0;
+            max-height: calc(100vh - 240px);
+            overflow-y: auto;
+            margin-top: 0;
+            padding: 0 0 0 28px;
+            border-top: 0;
+            border-left: 1px solid var(--filete);
+        }
+        .pl-plan-dos .dec-tarjetas {
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        }
+        /* Columna de la decisión (≈ 372 px a 1440): nada cruza el filete ni el borde de la hoja. */
+        .pl-plan-dec {
+            min-width: 0;
+        }
+        .pl-plan-dec .pl-cols {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        /* Tabla de zonas del plan en una línea por fila: medida sin cortar y cifras ajustadas. */
+        .pl-plan-dec .pl-plan-cab,
+        .plancha .pl-card.amplia .pl-plan-dec .pl-plan-fila {
+            grid-template-columns: 18px 46px minmax(0, 1fr) 60px 52px;
+            gap: 6px;
+            padding-left: 4px;
+            padding-right: 4px;
+            font-size: 13px;
+            font-variant-numeric: tabular-nums;
+        }
+        .plancha .pl-card.amplia .pl-plan-dec .pl-plan-fila > span:nth-child(3) {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .plancha .pl-card.amplia .pl-plan-dec .pl-plan-fila > span:nth-child(4) {
+            white-space: nowrap;
+        }
+    }
+}

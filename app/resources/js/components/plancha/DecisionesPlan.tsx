@@ -62,14 +62,23 @@ function useIntervenciones() {
     return { datos, recargar };
 }
 
-/** Bloque de decisión de la hoja Plan (S2, S7): estrategias, aprobar, estados por zona, cronología y cifras. */
-export default function DecisionesPlan() {
+/** Bloque de decisión de la hoja Plan (S2, S7): estrategias, aprobar, estados por zona, cronología y cifras.
+ *  La estrategia elegida vive en la hoja para que la segunda opinión pueda ir en otra columna; con `opinion`
+ *  la segunda opinión va aquí, bajo «Aprobar esta estrategia». */
+export default function DecisionesPlan({
+    elegida,
+    elegir: setElegida,
+    opinion,
+}: {
+    elegida: Criterio;
+    elegir: (c: Criterio) => void;
+    opinion: boolean;
+}) {
     const { pres } = useEstado();
     const monto = millonesAMiles(pres);
     const inter = useIntervenciones();
     const [rev, setRev] = useState(0);
     const [est, setEst] = useState<Estrategias | null | undefined>(undefined);
-    const [elegida, setElegida] = useState<Criterio>('criticos');
     const [confirmar, setConfirmar] = useState(false);
     const [hecho, setHecho] = useState<string | null>(null);
 
@@ -149,7 +158,7 @@ export default function DecisionesPlan() {
                             {hecho}
                         </p>
                     )}
-                    <SegundaOpinion criterio={elegida} monto={monto} />
+                    {opinion && <SegundaOpinion criterio={elegida} monto={monto} />}
                     {confirmar && e && (
                         <Confirmacion
                             monto={monto}

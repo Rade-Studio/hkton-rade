@@ -191,7 +191,64 @@ async fn la_segunda_opinion_cumple_el_contrato_con_cifras_del_motor(app: Applica
     assert_eq!(guardada.version, panel.actual().v);
     assert_eq!(guardada.contenido.0["veredicto"], "aprobar_con_reservas");
     assert_eq!(guardada.ms, cuerpo["ms"].as_i64().unwrap());
+
+    // plan-amplio S5: se agregan campos y siguen todos los de S14.
+    for campo in ["id", "veredicto", "objeciones", "mejora", "hechos", "consultas", "descartadas", "modelo", "origen", "ms"] {
+        assert!(cuerpo.get(campo).is_some(), "falta «{campo}»");
+    }
+    for o in objeciones {
+        for campo in ["titulo", "gravedad", "texto", "hechos", "partes"] {
+            assert!(o.get(campo).is_some(), "falta «{campo}» en {o}");
+        }
+        assert_eq!(unir(&o["partes"]), o["texto"].as_str().unwrap());
+    }
+    assert_eq!(unir(&cuerpo["mejora"]["partes"]), cuerpo["mejora"]["texto"].as_str().unwrap());
+    assert!(cuerpo["mejora"]["titulo"].is_string(), "los títulos siguen siendo texto llano");
+    assert_eq!(
+        primera["partes"],
+        json!([
+            { "t": "De los " },
+            { "h": criticos, "v": valor_criticos },
+            { "t": " críticos de ZD-01, solo " },
+            { "h": firmes, "v": cuerpo["hechos"].as_array().unwrap().iter().find(|h| h["id"] == firmes.as_str()).unwrap()["valor"] },
+            { "t": " son firmes." },
+        ])
+    );
+    for h in cuerpo["hechos"].as_array().unwrap() {
+        for campo in ["id", "texto", "valor", "unidad", "herramienta", "tipo", "sujeto", "medida"] {
+            assert!(h.get(campo).is_some(), "falta «{campo}» en {h}");
+        }
+    }
+    assert_eq!(h["tipo"], "zona");
+    assert_eq!(h["sujeto"], "ZD-01");
+    assert_eq!(h["medida"], "Críticos");
+    assert_eq!(h["unidad"], "inmuebles");
+    // Lo guardado lleva los mismos campos nuevos que la respuesta.
+    let mut sin_id = cuerpo.clone();
+    sin_id.as_object_mut().unwrap().remove("id");
+    assert_eq!(guardada.contenido.0, sin_id);
+    assert_eq!(guardada.contenido.0["objeciones"][1]["partes"], primera["partes"]);
+    assert_eq!(guardada.contenido.0["hechos"][0]["tipo"], cuerpo["hechos"][0]["tipo"]);
+
+    // S6: al modelo le llegan los hechos con la forma de siempre, sin los campos nuevos.
+    for r in herramientas.iter() {
+        let contenido: Value = serde_json::from_str(r["content"].as_str().unwrap()).unwrap();
+        for h in contenido["hechos"].as_array().unwrap() {
+            let claves: Vec<&String> = h.as_object().unwrap().keys().collect();
+            assert_eq!(claves, vec!["id", "descripcion", "valor", "unidad"], "{h}");
+        }
+    }
     Ok(())
+}
+
+/// Une los `t` y los `v` de `partes` en orden: debe dar exactamente el `texto`.
+fn unir(partes: &Value) -> String {
+    partes
+        .as_array()
+        .unwrap_or_else(|| panic!("sin partes: {partes}"))
+        .iter()
+        .map(|p| p.get("t").or_else(|| p.get("v")).and_then(Value::as_str).unwrap_or_else(|| panic!("parte inválida: {p}")))
+        .collect()
 }
 
 // ------------------------------------------------------------------ privacidad (S8) y la clave (S5)
@@ -263,6 +320,10 @@ async fn al_servidor_de_ia_solo_salen_agregados_por_zona_y_la_clave_va_en_author
         }
         for d in &direcciones {
             assert!(!cuerpo.contains(d.as_str()), "salió una dirección: {d}");
+        }
+        // plan-amplio S6: los campos nuevos de la respuesta no viajan al servidor de IA.
+        for nuevo in ["sujeto", "partes", "\\\"tipo\\\"", "\\\"medida\\\""] {
+            assert!(!cuerpo.contains(nuevo), "salió «{nuevo}» al servidor de IA");
         }
     }
     // Las seis herramientas respondieron con hechos.
@@ -412,8 +473,9 @@ async fn una_objecion_que_cita_un_hecho_inexistente_se_descarta_y_se_cuenta(app:
     let final_ = opinion(
         json!([
             { "titulo": "Inventada", "gravedad": "alta", "texto": "Faltan {H99} viviendas.", "hechos": ["H99"] },
-            { "titulo": "Con cifra suelta", "gravedad": "media", "texto": "Hay 14 críticos en {H1}.", "hechos": ["H1"] },
-            { "titulo": "Válida", "gravedad": "baja", "texto": "La estrategia financia {H1}.", "hechos": ["H1"] },
+            { "titulo": "Con cifra suelta", "gravedad": "media", "texto": "Hay 14 críticos en {H2}.", "hechos": ["H2"] },
+            // H2 es «Número de zonas que financia…», una cifra (antes H1, la lista de zonas, que ya no puede ir en una marca).
+            { "titulo": "Válida", "gravedad": "baja", "texto": "La estrategia financia {H2} zonas.", "hechos": ["H2"] },
         ]),
         Value::Null,
     );
@@ -430,7 +492,7 @@ async fn una_objecion_que_cita_un_hecho_inexistente_se_descarta_y_se_cuenta(app:
     assert_eq!(cuerpo["objeciones"][0]["titulo"], "Válida");
     assert_eq!(cuerpo["mejora"], Value::Null);
     assert_eq!(cuerpo["hechos"].as_array().unwrap().len(), 1);
-    assert_eq!(cuerpo["hechos"][0]["id"], "H1");
+    assert_eq!(cuerpo["hechos"][0]["id"], "H2");
     Ok(())
 }
 
@@ -441,7 +503,16 @@ fn hecho(id: &str, valor: &str) -> Hecho {
         valor: valor.to_owned(),
         unidad: "inmuebles".to_owned(),
         herramienta: "robustez_de_zonas".to_owned(),
+        tipo: "general".to_owned(),
+        sujeto: None,
+        medida: format!("Hecho {id}"),
+        numerico: true,
     }
+}
+
+/// Un hecho cuyo valor es texto (sí o no, una zona, una lista, un nivel, un estado).
+fn hecho_texto(id: &str, valor: &str) -> Hecho {
+    Hecho { numerico: false, ..hecho(id, valor) }
 }
 
 fn zonas_plan() -> Vec<String> {
@@ -902,6 +973,214 @@ fn una_cita_entre_parentesis_se_quita_y_cuenta_como_citada() {
     for t in ["Nivel alto (H99).", "Nivel alto (H1 14).", "Nivel alto (H1) 3.", "Nivel alto H1.", "H13 lista zonas", "Nivel alto (h1).", "Nivel alto ( H1 )."] {
         assert_eq!(verificar(&objecion(t), &h, &zonas_plan()).unwrap().descartadas, 1, "{t}");
     }
+}
+
+// ------------------------------------------------------------------ hechos con estructura y texto en partes (plan-amplio S5)
+
+#[laravel::test]
+async fn cada_hecho_dice_su_tipo_su_sujeto_y_su_medida(_app: Application) -> laravel::Result<()> {
+    let panel = laravel::resolve::<Panel>().await?;
+    let actual = panel.actual();
+    let ctx = contexto_de(&actual);
+    let mut hechos = Hechos::default();
+    for nombre in ["comparar_estrategias", "robustez_de_zonas", "calidad_de_datos", "condicion_de_hoy", "siguiente_zona", "intervenciones_actuales"] {
+        herramientas::ejecutar(&ctx, nombre, &json!({ "zonas": ["ZD-01"] }), &mut hechos);
+    }
+    let lista = hechos.lista();
+    let buscar = |texto: &str| lista.iter().find(|h| h.texto == texto).unwrap_or_else(|| panic!("no hay «{texto}»: {lista:?}"));
+    let como = |h: &Hecho| (h.tipo.clone(), h.sujeto.clone(), h.medida.clone());
+    let estrategia = "Más críticos primero";
+    let e = |medida: &str| ("estrategia".to_owned(), Some(estrategia.to_owned()), medida.to_owned());
+    let z = |zona: &str, medida: &str| ("zona".to_owned(), Some(zona.to_owned()), medida.to_owned());
+
+    // Estrategia.
+    let sobra = buscar("Lo que sobra del monto con «Más críticos primero»");
+    assert_eq!(como(sobra), e("Lo que sobra del monto"));
+    assert_eq!(sobra.unidad, "miles de pesos");
+    assert_eq!(como(buscar("Críticos que quedan con «Más críticos primero»")), e("Críticos que quedan"));
+    assert_eq!(como(buscar("¿Se puede aprobar «Más críticos primero»?")), e("¿Se puede aprobar?"));
+    let primera = buscar("Primera zona sin financiar con «Más críticos primero»");
+    assert_eq!(como(primera), e("Primera zona sin financiar"));
+    let siguiente = primera.valor.clone();
+    // Zona.
+    assert_eq!(como(buscar("Críticos de ZD-01")), z("ZD-01", "Críticos"));
+    assert_eq!(como(buscar("Viviendas pendientes de visita en ZD-01")), z("ZD-01", "Viviendas pendientes de visita"));
+    assert_eq!(
+        como(buscar("Viviendas con datos faltantes rellenados por estimación en ZD-01")),
+        z("ZD-01", "Viviendas con datos faltantes rellenados por estimación")
+    );
+    let costo = buscar(&format!("Costo de {siguiente}"));
+    assert_eq!(como(costo), z(&siguiente, "Costo"));
+    assert_eq!(costo.unidad, "miles de pesos");
+    // General: sin sujeto y con la descripción entera como medida.
+    let general = buscar("Zonas con intervención activa");
+    assert_eq!(como(general), ("general".to_owned(), None, "Zonas con intervención activa".to_owned()));
+
+    // En todos: tipo conocido, sujeto dentro del texto y medida sin el sujeto.
+    for h in lista {
+        match (h.tipo.as_str(), &h.sujeto) {
+            ("general", None) => assert_eq!(h.medida, h.texto, "{h:?}"),
+            ("estrategia" | "zona", Some(s)) => {
+                assert!(h.texto.contains(s.as_str()) && !h.medida.contains(s.as_str()) && !h.medida.is_empty(), "{h:?}");
+            }
+            _ => panic!("tipo o sujeto inválido: {h:?}"),
+        }
+    }
+    if std::env::var("VER_HECHOS").is_ok() {
+        println!("{}", serde_json::to_string_pretty(lista).unwrap());
+    }
+    Ok(())
+}
+
+fn partes_de(texto: &str) -> (String, Value) {
+    let h = vec![hecho("H1", "14"), hecho("H2", "5")];
+    let v = verificar(&objecion(texto), &h, &zonas_plan()).unwrap();
+    assert_eq!(v.descartadas, 0, "{texto}");
+    let o = &v.objeciones[0];
+    let partes = serde_json::to_value(&o.partes).unwrap();
+    assert_eq!(unir(&partes), o.texto, "unir las partes da el texto: {texto}");
+    (o.texto.clone(), partes)
+}
+
+#[test]
+fn el_texto_se_reparte_en_partes_que_dan_el_texto_exacto() {
+    // Dos marcas.
+    assert_eq!(
+        partes_de("De los {H1} críticos, {H2} no son firmes.").1,
+        json!([{ "t": "De los " }, { "h": "H1", "v": "14" }, { "t": " críticos, " }, { "h": "H2", "v": "5" }, { "t": " no son firmes." }])
+    );
+    // Una marca usada dos veces: una parte por cada vez.
+    assert_eq!(
+        partes_de("{H1} aquí y {H1} allá.").1,
+        json!([{ "h": "H1", "v": "14" }, { "t": " aquí y " }, { "h": "H1", "v": "14" }, { "t": " allá." }])
+    );
+    // Marca al principio y al final.
+    assert_eq!(
+        partes_de("{H1} críticos frente a {H2}").1,
+        json!([{ "h": "H1", "v": "14" }, { "t": " críticos frente a " }, { "h": "H2", "v": "5" }])
+    );
+    // Sin marcas (el hecho se cita entre paréntesis): una sola parte de texto.
+    assert_eq!(partes_de("Sigue en atención (H1)."), ("Sigue en atención.".to_owned(), json!([{ "t": "Sigue en atención." }])));
+    // Los códigos de zona quedan dentro del texto.
+    assert_eq!(
+        partes_de("ZD-01 y ZI-05 suman {H1}.").1,
+        json!([{ "t": "ZD-01 y ZI-05 suman " }, { "h": "H1", "v": "14" }, { "t": "." }])
+    );
+    // La cita entre paréntesis quitada no deja parte, tampoco su espacio.
+    assert_eq!(
+        partes_de("Son {H1} críticos (H2), pero {H2} firmes (H1 y H2)."),
+        (
+            "Son 14 críticos, pero 5 firmes.".to_owned(),
+            json!([{ "t": "Son " }, { "h": "H1", "v": "14" }, { "t": " críticos, pero " }, { "h": "H2", "v": "5" }, { "t": " firmes." }])
+        )
+    );
+    assert_eq!(partes_de("Son {H1} (H2)").1, json!([{ "t": "Son " }, { "h": "H1", "v": "14" }]));
+    // La mejora también lleva partes.
+    let h = vec![hecho("H1", "14")];
+    let con_mejora = json!({ "veredicto": "revisar", "objeciones": [], "mejora": { "titulo": "M", "texto": "Financiar {H1} más.", "hechos": [] } });
+    let mejora = verificar(&con_mejora, &h, &zonas_plan()).unwrap().mejora.unwrap();
+    assert_eq!(serde_json::to_value(&mejora.partes).unwrap(), json!([{ "t": "Financiar " }, { "h": "H1", "v": "14" }, { "t": " más." }]));
+}
+
+// ------------------------------------------------------------------ marcas solo para cifras (S9, plan-amplio S6)
+
+/// Verifica `texto` como objeción y, si pasa, comprueba que sus partes dan el texto.
+fn veredicto_de(texto: &str, citados: Value, hechos: &[Hecho]) -> app::services::segunda_opinion::Opinion {
+    let r = json!({ "veredicto": "revisar", "objeciones": [{ "titulo": "T", "gravedad": "alta", "texto": texto, "hechos": citados }], "mejora": null });
+    let v = verificar(&r, hechos, &zonas_plan()).unwrap();
+    for o in &v.objeciones {
+        assert_eq!(unir(&serde_json::to_value(&o.partes).unwrap()), o.texto, "{texto}");
+    }
+    v
+}
+
+#[test]
+fn una_marca_de_un_hecho_de_texto_se_descarta_pero_se_puede_citar() {
+    let hechos = vec![
+        hecho("H1", "31"),
+        hecho_texto("H2", "sí"),
+        hecho_texto("H3", "ZI-05"),
+        hecho_texto("H4", "ZI-05, ZD-01, ZD-03"),
+        hecho_texto("H5", "atención"),
+        hecho_texto("H6", "En ejecución"),
+    ];
+    for id in ["H2", "H3", "H4", "H5", "H6"] {
+        // En una marca: descartada.
+        let v = veredicto_de(&format!("Hay {{H1}} pendientes y {{{id}}} rellenados."), json!([]), &hechos);
+        assert_eq!((v.descartadas, v.objeciones.len()), (1, 0), "{id}");
+        // En la lista o entre paréntesis: válida.
+        let lista = veredicto_de("Hay {H1} pendientes.", json!([id]), &hechos);
+        assert_eq!(lista.descartadas, 0, "{id}");
+        assert_eq!(lista.objeciones[0].hechos, vec!["H1", id]);
+        let cita = veredicto_de(&format!("La estrategia no alcanza ({id})."), json!([]), &hechos);
+        assert_eq!(cita.descartadas, 0, "{id}");
+        assert_eq!(cita.objeciones[0].texto, "La estrategia no alcanza.");
+    }
+    // También en la mejora y en el título.
+    let mejora = json!({ "veredicto": "revisar", "objeciones": [], "mejora": { "titulo": "M", "texto": "Aprobar: {H2}.", "hechos": [] } });
+    assert_eq!(verificar(&mejora, &hechos, &zonas_plan()).unwrap().descartadas, 1);
+    let titulo = json!({ "veredicto": "revisar", "objeciones": [{ "titulo": "Nivel {H5}", "gravedad": "alta", "texto": "{H1}", "hechos": [] }], "mejora": null });
+    assert_eq!(verificar(&titulo, &hechos, &zonas_plan()).unwrap().descartadas, 1);
+}
+
+#[laravel::test]
+async fn los_hechos_del_motor_saben_si_su_valor_es_una_cifra(_app: Application) -> laravel::Result<()> {
+    let panel = laravel::resolve::<Panel>().await?;
+    let actual = panel.actual();
+    let ctx = contexto_de(&actual);
+    let mut hechos = Hechos::default();
+    for nombre in ["comparar_estrategias", "robustez_de_zonas", "calidad_de_datos", "condicion_de_hoy", "siguiente_zona", "intervenciones_actuales"] {
+        herramientas::ejecutar(&ctx, nombre, &json!({ "zonas": ["ZD-01"] }), &mut hechos);
+    }
+    let lista = hechos.lista();
+    let es = |medida: &str| lista.iter().find(|h| h.medida == medida).unwrap_or_else(|| panic!("no hay «{medida}»")).numerico;
+    for medida in ["Zonas que financia", "¿Se puede aprobar?", "Primera zona sin financiar"] {
+        assert!(!es(medida), "{medida} es de texto");
+    }
+    for medida in ["Número de zonas que financia", "Gasto", "Críticos", "Costo", "Zonas con intervención activa"] {
+        assert!(es(medida), "{medida} es una cifra");
+    }
+    for h in lista.iter().filter(|h| h.medida == "Condición de hoy") {
+        assert!(!h.numerico, "{h:?}");
+    }
+    // El caso visto en producción: «sí» y la lista de zonas dentro de una frase de cifras.
+    let id = |medida: &str| lista.iter().find(|h| h.medida == medida).unwrap().id.clone();
+    let (pendientes, aprobar, zonas) = (id("Viviendas pendientes de visita"), id("¿Se puede aprobar?"), id("Zonas que financia"));
+    let texto = format!("{{{pendientes}}} viviendas pendientes de visita, {{{aprobar}}} con datos rellenados y {{{zonas}}} dentro del polígono.");
+    let v = verificar(&objecion(&texto), lista, &ctx.zonas_del_plan()).unwrap();
+    assert_eq!((v.descartadas, v.objeciones.len()), (1, 0));
+    // El flag no sale ni al modelo ni en la respuesta.
+    let salida = herramientas::ejecutar(&ctx, "comparar_estrategias", &json!({}), &mut Hechos::default()).to_string();
+    assert!(!salida.contains("numerico"));
+    assert!(!serde_json::to_string(lista).unwrap().contains("numerico"));
+    Ok(())
+}
+
+#[test]
+fn toda_marca_mal_escrita_o_desconocida_se_descarta() {
+    let hechos = vec![hecho("H1", "14"), hecho("H3", "5")];
+    for t in ["Son {H1} y {Hn} críticos.", "Son {H1} y {H} críticos.", "Son {H1} y {H 3} críticos.", "Son {H1} y {h3} críticos.", "Son {H1} y {H9} críticos.", "Son {H1} y {Hx} críticos.", "Son {H1} y {H3 } críticos.", "Son {H1} y {H3"] {
+        let v = veredicto_de(t, json!(["H1"]), &hechos);
+        assert_eq!((v.descartadas, v.objeciones.len()), (1, 0), "{t}");
+    }
+    // Las llaves sin marca siguen valiendo.
+    let v = veredicto_de("Son {H1} críticos {sin cifra}.", json!([]), &hechos);
+    assert_eq!(v.descartadas, 0);
+}
+
+#[test]
+fn el_prompt_no_trae_ids_que_se_puedan_copiar() {
+    use app::services::segunda_opinion::SISTEMA;
+    let marcas: Vec<&str> = SISTEMA.match_indices("{H").map(|(k, _)| &SISTEMA[k..]).collect();
+    for m in &marcas {
+        let id: String = m[2..].chars().take_while(|c| c.is_ascii_digit()).collect();
+        assert!(id.is_empty(), "el ejemplo trae una marca copiable: {}", &m[..6.min(m.len())]);
+    }
+    assert!(!SISTEMA.contains("{H1}") && !SISTEMA.contains("{H2}"));
+    assert!(!SISTEMA.contains("\"H1\"") && !SISTEMA.contains("\"H3\""), "la lista del ejemplo tampoco trae ids reales");
+    assert!(SISTEMA.contains("solo ejemplos"), "{SISTEMA}");
+    assert!(SISTEMA.contains("descripción"), "{SISTEMA}");
+    assert!(SISTEMA.chars().count() < 2200);
 }
 
 #[test]
