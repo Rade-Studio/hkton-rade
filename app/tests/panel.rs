@@ -26,7 +26,8 @@ async fn planeacion_recibe_los_mismos_datos_que_el_lienzo(app: Application) -> l
     // Las coordenadas para MapLibre y el clima público llegaron después del lienzo...
     quitar(&mut real, &["clima"]);
     for z in real["zonas"].as_object_mut().unwrap().values_mut() {
-        quitar(z, &["geo"]);
+        // `mp` (puntaje medio) llegó con el diseño «Plancha».
+        quitar(z, &["geo", "mp"]);
     }
     for b in real["barrios"].as_array_mut().unwrap() {
         quitar(b, &["lon", "lat"]);

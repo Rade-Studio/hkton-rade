@@ -59,17 +59,21 @@ impl Resumen {
     }
 }
 
-const CLAVES_CAMPO: [&str; 9] = ["vb", "base", "inm", "od", "op", "zonas", "fil", "umbrales", "fichas"];
-/// Campo ve cuántas personas hay (solo conteos, sin datos de cada persona) para preparar la visita.
-const CAMPOS_INMUEBLE_CAMPO: [&str; 22] = [
+const CLAVES_CAMPO: [&str; 10] = [
+    "vb", "base", "inm", "od", "op", "zonas", "fil", "umbrales", "fichas", "clima",
+];
+/// Campo ve cuántas personas hay (solo conteos, sin datos de cada persona) para preparar la visita,
+/// y la ficha del inmueble: aportes, componentes y nivel con plan, que son salidas del modelo.
+const CAMPOS_INMUEBLE_CAMPO: [&str; 26] = [
     "id", "x", "y", "lon", "lat", "n", "p", "pr", "z", "t", "b", "l", "v", "q", "dir", "me", "mo", "cl", "pe", "m5",
-    "ma", "di",
+    "ma", "di", "ap", "c", "np", "pp",
 ];
 const CLAVES_PUBLICO: [&str; 9] = [
     "vb", "base", "zonas", "barrios", "fichas", "pca", "fil", "umbrales", "clima",
 ];
-const CAMPOS_ZONA_PUBLICO: [&str; 15] = [
+const CAMPOS_ZONA_PUBLICO: [&str; 16] = [
     "nom", "tipo", "loc", "bar", "umbral", "est", "alta", "media", "cauce", "cx", "cy", "pca", "coro", "inm", "geo",
+    "mp",
 ];
 /// Grupos con menos viviendas que esto se ocultan en la vista pública (Ley 1581)...
 const MINIMO_PUBLICO: u64 = 5;
@@ -228,6 +232,10 @@ fn vista_publico(completo: &Value) -> Value {
     if let Some(zonas) = vista["zonas"].as_object_mut() {
         for z in zonas.values_mut() {
             *z = solo(z, &CAMPOS_ZONA_PUBLICO);
+            // Se oculta salvo que se sepa que la zona tiene al menos MINIMO_PUBLICO viviendas.
+            if !z["inm"].as_u64().is_some_and(|n| n >= MINIMO_PUBLICO) {
+                z["mp"] = json!(null);
+            }
         }
     }
     if let Some(barrios) = vista["barrios"].as_array_mut() {

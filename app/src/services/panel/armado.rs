@@ -258,6 +258,12 @@ fn zonas_json(
             estacion_de.insert(z.trim().to_owned(), &e.id_estacion);
         }
     }
+    let mut puntajes: HashMap<&str, (f64, u32)> = HashMap::new();
+    for r in resultados {
+        let e = puntajes.entry(r.id_zona.as_str()).or_default();
+        e.0 += r.puntaje;
+        e.1 += 1;
+    }
     let indicador: HashMap<&str, _> = ind.por_zona.iter().map(|z| (z.id_zona.as_str(), z)).collect();
 
     let pct_ca: HashMap<&str, f64> = zonas
@@ -295,6 +301,7 @@ fn zonas_json(
                 "geo": geo_zona(&datos.geojson, &z.id),
                 "crit": i.por_nivel["critico"].inmuebles,
                 "per": i.total.personas,
+                "mp": puntajes.get(z.id.as_str()).map(|&(suma, n)| redondear(suma / f64::from(n), 1)),
             }),
         );
     }
