@@ -274,7 +274,7 @@ for zid, z in zonas.items():
 MARCAS_PUBLICAS = {"coordenadas_invertidas_corregidas", "barrio_normalizado", "dato_imputado", "construccion_nueva",
                    "construccion_nueva_sin_visita", "amenaza_inconsistente_con_poligono", "multiamenaza",
                    "sin_poblacion", "visita_anterior_a_construccion", "evento_anterior_a_construccion",
-                   "direccion_repetida"}
+                   "direccion_repetida", "zona_inexistente", "fuera_del_territorio", "en_poligono_de_otra_zona"}
 INM = []
 for i in inmuebles:
     x, y = xy(i["lon"], i["lat"])
@@ -304,8 +304,11 @@ TITULOS = {
     "descuadre_inmueble_hogares": "Conteos que no cuadran con hogares",
     "visita_anterior_a_construccion": "Visita antes de la construcción",
     "evento_anterior_a_construccion": "Evento antes de la construcción",
-    "jefe_mayor_sin_adultos_mayores": "Jefe de 60+ sin adultos mayores",
-    "direccion_repetida": "Dirección repetida en dos barrios"}
+    "jefe_mayor_sin_adultos_mayores": "Jefe de 60 años o más sin adultos mayores",
+    "direccion_repetida": "Dirección repetida en dos barrios",
+    "zona_inexistente": "Zona que no está en el mapa", "fuera_del_territorio": "Fuera del territorio",
+    "en_poligono_de_otra_zona": "Dentro del polígono de otra zona",
+    "geometria_invalida": "Geometría de zona inválida"}
 # Reglas que encontramos en los datos y que el organizador no anunció.
 REGLAS_NO_ANUNCIADAS = {"amenaza_inconsistente_con_poligono", "multiamenaza", "evento_posterior_al_corte",
                         "visita_anterior_a_construccion", "evento_anterior_a_construccion",
@@ -676,7 +679,7 @@ const NOM={critico:'Crítico',alto:'Alto',medio:'Medio',bajo:'Bajo'};
 const TIPO={inundacion:'Inundación',deslizamiento:'Deslizamiento',incendio_forestal:'Incendio forestal'};
 const MED={reubicar:'Reubicar',obra:'Mitigar con obra',mejoramiento:'Mitigar: mejoramiento',vigilar:'Vigilar y controlar ocupación',comunicar:'Comunicar'};
 const COMP=['Amenaza','Vulnerabilidad física','Vulnerabilidad social','Exposición'];
-const MARCA={coordenadas_invertidas_corregidas:'Coordenadas corregidas',barrio_normalizado:'Barrio normalizado',dato_imputado:'Dato imputado',construccion_nueva:'Construcción 2026',construccion_nueva_sin_visita:'2026 sin visita',amenaza_inconsistente_con_poligono:'Amenaza distinta al polígono',multiamenaza:'Dos amenazas',sin_poblacion:'Sin población',visita_anterior_a_construccion:'Visita antes de construir',evento_anterior_a_construccion:'Evento antes de construir',direccion_repetida:'Dirección repetida'};
+const MARCA={coordenadas_invertidas_corregidas:'Coordenadas corregidas',barrio_normalizado:'Barrio normalizado',dato_imputado:'Dato imputado',construccion_nueva:'Construcción 2026',construccion_nueva_sin_visita:'2026 sin visita',amenaza_inconsistente_con_poligono:'Amenaza distinta al polígono',multiamenaza:'Dos amenazas',sin_poblacion:'Sin población',visita_anterior_a_construccion:'Visita antes de construir',evento_anterior_a_construccion:'Evento antes de construir',direccion_repetida:'Dirección repetida',zona_inexistente:'Zona inexistente',fuera_del_territorio:'Fuera del territorio',en_poligono_de_otra_zona:'En otra zona'};
 const ROLES={planeacion:{nom:'Planeación',desc:'Equipo de prevención: decide zonas, medidas y orden',grupos:[
     {nom:'Riesgo',ico:'mapa',tabs:[['mapa','Mapa'],['plan','Plan por zona']]},
     {nom:'Clima',ico:'condicion',tabs:[['condicion','Condición de hoy'],['escenarios','Escenarios']]},
