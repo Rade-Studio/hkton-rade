@@ -84,6 +84,9 @@ pub async fn store(auth: Auth<User>, Valid(nuevo): Valid<NuevoAviso>) -> laravel
             if boletin.zona != zona.id {
                 invalid!(boletin_id => BOLETIN_OTRA_ZONA);
             }
+            if boletines::en_blanco(&boletin) {
+                invalid!(boletin_id => boletines::EN_BLANCO);
+            }
             boletines::vista(&boletin)["sms"].as_str().map(str::to_owned)
         }
         None => None,
