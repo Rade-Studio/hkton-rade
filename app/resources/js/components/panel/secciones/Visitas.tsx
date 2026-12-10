@@ -127,7 +127,9 @@ export default function Visitas({ hoja = false }: { hoja?: boolean }) {
                         </div>
                         <div>
                             <p className="et">Hechas hoy</p>
-                            <p className="g num">{sinCargar ? '—' : [...hechas.values()].filter((f) => esHoy(f)).length}</p>
+                            <p className="g num">
+                                {sinCargar ? '—' : [...hechas.values()].filter((f) => esHoy(f)).length}
+                            </p>
                         </div>
                     </div>
                     <label className="vis-z et">
@@ -402,7 +404,9 @@ function Formulario({ k, volver, guardar }: { k: number; volver: () => void; gua
                                 Material observado
                                 <select
                                     value={v.material}
-                                    onChange={(e) => setV({ ...v, material: e.target.value as NuevaVisita['material'] })}
+                                    onChange={(e) =>
+                                        setV({ ...v, material: e.target.value as NuevaVisita['material'] })
+                                    }
                                 >
                                     {MATERIALES.map((m) => (
                                         <option key={m}>{m}</option>
@@ -425,9 +429,7 @@ function Formulario({ k, volver, guardar }: { k: number; volver: () => void; gua
                     <section className="card vp-sec">
                         <h2 id="vp-h-sen">Señales observadas</h2>
                         <fieldset aria-labelledby="vp-h-sen">
-                            <div className="vp-2">
-                                {SENALES.map(ch)}
-                            </div>
+                            <div className="vp-2">{SENALES.map(ch)}</div>
                         </fieldset>
                     </section>
                     <section className="card vp-sec">

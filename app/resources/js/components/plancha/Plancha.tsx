@@ -1,17 +1,10 @@
 import { router, usePage } from '@inertiajs/react';
 import type { Feature } from 'geojson';
 import type { Map as Mapa } from 'maplibre-gl';
-import {
-    useCallback,
-    useEffect,
-    useMemo,
-    useState,
-    type ComponentProps,
-    type ComponentType,
-    type CSSProperties,
-} from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 
 import { centro, limites } from '../../lib/mapa';
+import { acercar, escalaBarra, volarA, zoomAjuste } from '../../lib/plancha/capas';
 import { NIVELES, NOM, RN, ROLES, type Rol, type Seccion } from '../../lib/panel';
 import { nivelPlan } from '../../lib/presupuesto';
 import type { Usuario } from '../../pages/Panel';
@@ -21,17 +14,6 @@ import { MapaBase } from '../panel/MapaBase';
 import { useZonas } from '../panel/secciones/Condicion';
 import { HOJAS, type Pest, type VistaClima, type VistaDatos } from './Hojas';
 import { Logo } from './Logo';
-
-/**
- * Props del modo «plancha» de MapaBase (feat/rework-mapa, T2).
- * TODO(T2): quitar este tipo local cuando MapaBase los declare; hoy MapaBase los ignora.
- */
-interface PropsPlancha {
-    estilo?: 'plancha';
-    modo?: 'riesgo' | 'clima';
-    climaZona?: Record<string, NivelClima>;
-}
-const MapaPlancha = MapaBase as ComponentType<ComponentProps<typeof MapaBase> & PropsPlancha>;
 
 /** Pestañas de cada rol, en el orden fijo del diseño (TABS de Main.dc.html). */
 const TABS: Record<Exclude<Rol, 'publico'>, Pest[]> = {
@@ -112,16 +94,13 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
         if (k) setUltima(k);
     };
     const volar = useCallback(
-        (c: number[] | null, zoom: number) => {
+        (c: number[] | null, paso: number) => {
             if (!m || !c) return;
-            m.flyTo({
-                center: [c[0], c[1]],
-                zoom: Math.max(m.getZoom(), zoom),
-                offset: estrecho ? [0, -innerHeight * 0.2] : [-120, 0],
-                animate: !quieto(),
-            });
+            const b = limites(d);
+            // Pasos de zoom del diseño sobre el encuadre de la ciudad; la hoja abierta no tapa el destino.
+            volarA(m, { lon: c[0], lat: c[1] }, paso, estrecho ? 0 : -120, b ? zoomAjuste(m, b) : undefined);
         },
-        [m, estrecho],
+        [m, d, estrecho],
     );
     const elegirZona = useCallback(
         (z: string) => {
@@ -129,7 +108,7 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
             setZonaSel(true);
             setAbierta('zona');
             setUltima('zona');
-            volar(centro((d.zonas[z]?.geo?.features ?? []) as Feature[]), 13.5);
+            volar(centro((d.zonas[z]?.geo?.features ?? []) as Feature[]), 2);
         },
         [d, setZona, volar],
     );
@@ -143,7 +122,7 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
             setZonaSel(true);
             setAbierta('inmueble');
             setUltima('inmueble');
-            if (i.lon != null && i.lat != null) volar([i.lon, i.lat], 15);
+            if (i.lon != null && i.lat != null) volar([i.lon, i.lat], 4);
         },
         [d, setSel, setZona, volar],
     );
@@ -156,6 +135,19 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
         return n;
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [clave]);
+
+    const calorZonas = useMemo(() => {
+        const c: Record<string, number> = {};
+        for (const [id, z] of Object.entries(d.zonas)) if (typeof z.mp === 'number') c[id] = z.mp;
+        return c;
+    }, [d]);
+    // Lluvia de las últimas 24 h de cada estación propia, hasta la hora actual de la serie (h0).
+    const estacionesMm = useMemo(() => {
+        const mm: Record<string, number> = {};
+        for (const [id, serie] of Object.entries(d.ll?.S ?? {}))
+            mm[id] = serie.slice(Math.max(0, d.h0 - 23), d.h0 + 1).reduce((a, v) => a + v, 0);
+        return mm;
+    }, [d]);
 
     const fin = financ.fin;
     const conPlan = abierta === 'plan' && cort < 50;
@@ -171,10 +163,12 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
     return (
         <div className="plancha" data-modo={modo}>
             <div className="pl-mapa">
-                <MapaPlancha
+                <MapaBase
                     estilo="plancha"
                     modo={modo}
                     climaZona={niv}
+                    calorZonas={calorZonas}
+                    estacionesMm={clima ? estacionesMm : undefined}
                     label={
                         clima
                             ? 'Plano de Barranquilla con el clima por zona'
@@ -422,22 +416,12 @@ function Convenciones({
     );
 }
 
-/** Escala gráfica del diseño (`escala`): el tramo redondo más largo que cabe en 94 px. */
-function escala(m: Mapa | null) {
-    if (!m) return { w: 0, txt: '' };
-    const lat = m.getCenter().lat;
-    const mpp = (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** m.getZoom());
-    const ms = [50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000];
-    const v = ms.filter((x) => x / mpp <= 94).pop() ?? 50;
-    return { w: Math.round(v / mpp), txt: v >= 1000 ? `${(v / 1000).toLocaleString('es-CO')} km` : `${v} m` };
-}
-
 function BarraPlancha({ m, cod, nom }: { m: Mapa | null; cod: string; nom: string }) {
     const { d } = useEstado();
-    const [esc, setEsc] = useState(() => escala(m));
+    const [esc, setEsc] = useState(() => (m ? escalaBarra(m) : { px: 0, etiqueta: '' }));
     useEffect(() => {
         if (!m) return;
-        const f = () => setEsc(escala(m));
+        const f = () => setEsc(escalaBarra(m));
         f();
         m.on('move', f);
         return () => {
@@ -452,11 +436,11 @@ function BarraPlancha({ m, cod, nom }: { m: Mapa | null; cod: string; nom: strin
                 <span className="pl-barra-nom">{nom}</span>
             </div>
             <div className="pl-barra-esc">
-                <svg width={esc.w} height="8" aria-hidden="true">
-                    <rect x="0" y="1" width={esc.w / 2} height="6" fill="#15191e" />
-                    <rect x={esc.w / 2} y="1" width={esc.w / 2} height="6" fill="#fff" stroke="#15191e" />
+                <svg width={esc.px} height="8" aria-hidden="true">
+                    <rect x="0" y="1" width={esc.px / 2} height="6" fill="#15191e" />
+                    <rect x={esc.px / 2} y="1" width={esc.px / 2} height="6" fill="#fff" stroke="#15191e" />
                 </svg>
-                <span>{esc.txt}</span>
+                <span>{esc.etiqueta}</span>
             </div>
             <div className="pl-barra-norte">
                 <svg width="20" height="30" viewBox="0 0 20 30" role="img" aria-label="Norte">
@@ -474,22 +458,12 @@ function BarraPlancha({ m, cod, nom }: { m: Mapa | null; cod: string; nom: strin
                 </svg>
             </div>
             <div className="pl-barra-zoom">
-                <button
-                    type="button"
-                    className="zbtn"
-                    aria-label="Alejar"
-                    onClick={() => m?.zoomOut({ animate: animate() })}
-                >
+                <button type="button" className="zbtn" aria-label="Alejar" onClick={() => m && acercar(m, -1)}>
                     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
                         <path d="M3 8h10" stroke="currentColor" strokeWidth="1.8" />
                     </svg>
                 </button>
-                <button
-                    type="button"
-                    className="zbtn"
-                    aria-label="Acercar"
-                    onClick={() => m?.zoomIn({ animate: animate() })}
-                >
+                <button type="button" className="zbtn" aria-label="Acercar" onClick={() => m && acercar(m, 1)}>
                     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
                         <path d="M3 8h10M8 3v10" stroke="currentColor" strokeWidth="1.8" />
                     </svg>

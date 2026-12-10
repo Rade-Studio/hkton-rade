@@ -276,9 +276,7 @@ function Zona({ rol }: PropsHoja) {
     const z = d.zonas[zona];
     if (!z) return <p className="pl-nota">Elige una zona en el mapa.</p>;
     const p = d.plan?.find((x) => x.z === zona);
-    const xs = d.inm.filter((i) => i.z === zona);
-    // TODO(T3): usar el puntaje medio `mp` que mandará el servidor.
-    const mp = xs.length ? xs.reduce((a, i) => a + i.p, 0) / xs.length : 0;
+    const mp = z.mp ?? 0;
     return (
         <>
             <div className="pl-zona-cab">
