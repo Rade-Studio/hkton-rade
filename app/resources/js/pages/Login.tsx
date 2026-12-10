@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { MapaVista } from '../components/login/MapaVista';
 import { Logo } from '../components/plancha/Logo';
+import isotipo from '../../images/jiala-isotipo.svg';
 
 /** Cuentas de prueba: solo en desarrollo y solo llenan el correo, nunca la contraseña (S5). */
 const CUENTAS: [string, string][] = import.meta.env.DEV
@@ -41,7 +42,7 @@ export default function Login() {
                             <Logo junto alto={48} alt="Jiala" />
                         </h1>
                     </div>
-                    <p className="ing-lema">Qué zonas atender primero, con qué medida y por qué.</p>
+                    <p className="ing-lema">Anticipar para proteger</p>
                     <Form action="/login" method="post" aria-label="Ingresar">
                         {({ errors, processing }) => (
                             <>
@@ -82,6 +83,7 @@ export default function Login() {
                                 <button type="submit" className="entrar" disabled={processing} aria-busy={processing}>
                                     {processing ? 'Entrando…' : 'Entrar'}
                                 </button>
+                                {processing && <Entrando />}
                             </>
                         )}
                     </Form>
@@ -106,5 +108,21 @@ export default function Login() {
                 </main>
             </div>
         </>
+    );
+}
+
+/** Mientras se inicia sesión: la diana de la marca con ondas que salen, como una alerta que se anticipa. */
+function Entrando() {
+    return (
+        <div className="ing-cargando" role="status" aria-live="polite">
+            <div className="ing-cargando-diana" aria-hidden="true">
+                <span className="ing-onda" />
+                <span className="ing-onda" />
+                <span className="ing-onda" />
+                <img src={isotipo} alt="" />
+            </div>
+            <p className="ing-cargando-lema">Anticipar para proteger</p>
+            <p className="ing-cargando-texto">Preparando el mapa de riesgo…</p>
+        </div>
     );
 }
