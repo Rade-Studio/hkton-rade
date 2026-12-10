@@ -31,7 +31,6 @@ import { fmt } from '../../lib/panel';
 const cifra = (n: number | null) => (n == null ? '—' : fmt(n));
 import { EnviarAviso } from '../panel/avisos/EnviarAviso';
 import { useEstado } from '../panel/estado';
-import SegundaOpinion from './SegundaOpinion';
 
 export function PastillaEstado({ estado }: { estado: EstadoIntervencion }) {
     const c = COLOR_ESTADO[estado];
@@ -63,16 +62,22 @@ function useIntervenciones() {
 }
 
 /** Bloque de decisión de la hoja Plan (S2, S7): estrategias, aprobar, estados por zona, cronología y cifras.
- *  La estrategia elegida vive en la hoja para que la segunda opinión pueda ir en otra columna; con `opinion`
- *  la segunda opinión va aquí, bajo «Aprobar esta estrategia». */
+ *  La estrategia elegida vive en la hoja: la segunda opinión va aparte, en `.pl-plan-ia` (Hojas.tsx). */
 export default function DecisionesPlan({
     elegida,
     elegir: setElegida,
+    antes,
     opinion,
+    despues,
 }: {
     elegida: Criterio;
     elegir: (c: Criterio) => void;
-    opinion: boolean;
+    /** lo que va arriba de las estrategias en el bloque de la decisión (presupuesto y tabla de zonas) */
+    antes: ReactNode;
+    /** la segunda opinión, hermana de los dos bloques */
+    opinion: ReactNode;
+    /** lo que va después del seguimiento */
+    despues: ReactNode;
 }) {
     const { pres } = useEstado();
     const monto = millonesAMiles(pres);
@@ -108,70 +113,80 @@ export default function DecisionesPlan({
         setRev((r) => r + 1);
     };
 
+    // Tres bloques hermanos, siempre en este orden y con el mismo padre (`.pl-plan-dos` en Hojas.tsx): la
+    // decisión hasta «Aprobar», la segunda opinión y el resto. El CSS los pone en una o dos columnas.
     return (
-        <section className="dec" aria-labelledby="dec-estr">
-            <p className="et" id="dec-estr">
-                Estrategias con {dinero(monto)}
-            </p>
-            {monto <= 0 ? (
-                <p className="pl-nota">Fija un presupuesto mayor que cero para comparar estrategias.</p>
-            ) : est === undefined ? (
-                <p className="pl-nota">Calculando estrategias…</p>
-            ) : est === null ? (
-                <p className="dec-error" role="alert">
-                    No se pudieron calcular las estrategias.{' '}
-                    <button type="button" className="seg" onClick={() => setRev((r) => r + 1)}>
-                        Reintentar
-                    </button>
-                </p>
-            ) : (
-                <>
-                    <div className="dec-tarjetas" role="radiogroup" aria-label="Estrategia">
-                        {est.estrategias.map((x) => (
-                            <Tarjeta
-                                key={x.criterio}
-                                e={x}
-                                antes={est.criticos_antes}
-                                on={x.criterio === elegida}
-                                elegir={() => setElegida(x.criterio)}
-                            />
-                        ))}
-                    </div>
-                    {e && !e.aprobable && e.motivo && (
-                        <p className="dec-motivo" role="status">
-                            {e.motivo}
+        <>
+            <div className="pl-plan-dec">
+                {antes}
+                <section className="dec" aria-labelledby="dec-estr">
+                    <p className="et" id="dec-estr">
+                        Estrategias con {dinero(monto)}
+                    </p>
+                    {monto <= 0 ? (
+                        <p className="pl-nota">Fija un presupuesto mayor que cero para comparar estrategias.</p>
+                    ) : est === undefined ? (
+                        <p className="pl-nota">Calculando estrategias…</p>
+                    ) : est === null ? (
+                        <p className="dec-error" role="alert">
+                            No se pudieron calcular las estrategias.{' '}
+                            <button type="button" className="seg" onClick={() => setRev((r) => r + 1)}>
+                                Reintentar
+                            </button>
                         </p>
+                    ) : (
+                        <>
+                            <div className="dec-tarjetas" role="radiogroup" aria-label="Estrategia">
+                                {est.estrategias.map((x) => (
+                                    <Tarjeta
+                                        key={x.criterio}
+                                        e={x}
+                                        antes={est.criticos_antes}
+                                        on={x.criterio === elegida}
+                                        elegir={() => setElegida(x.criterio)}
+                                    />
+                                ))}
+                            </div>
+                            {e && !e.aprobable && e.motivo && (
+                                <p className="dec-motivo" role="status">
+                                    {e.motivo}
+                                </p>
+                            )}
+                            <button
+                                type="button"
+                                className="prim dec-aprobar"
+                                disabled={!e?.aprobable}
+                                onClick={() => {
+                                    setHecho(null);
+                                    setConfirmar(true);
+                                }}
+                            >
+                                Aprobar esta estrategia
+                            </button>
+                            {hecho && (
+                                <p className="pl-nota" role="status">
+                                    {hecho}
+                                </p>
+                            )}
+                            {confirmar && e && (
+                                <Confirmacion
+                                    monto={monto}
+                                    antes={est.criticos_antes}
+                                    e={e}
+                                    cerrar={() => setConfirmar(false)}
+                                    listo={aprobada}
+                                />
+                            )}
+                        </>
                     )}
-                    <button
-                        type="button"
-                        className="prim dec-aprobar"
-                        disabled={!e?.aprobable}
-                        onClick={() => {
-                            setHecho(null);
-                            setConfirmar(true);
-                        }}
-                    >
-                        Aprobar esta estrategia
-                    </button>
-                    {hecho && (
-                        <p className="pl-nota" role="status">
-                            {hecho}
-                        </p>
-                    )}
-                    {opinion && <SegundaOpinion criterio={elegida} monto={monto} />}
-                    {confirmar && e && (
-                        <Confirmacion
-                            monto={monto}
-                            antes={est.criticos_antes}
-                            e={e}
-                            cerrar={() => setConfirmar(false)}
-                            listo={aprobada}
-                        />
-                    )}
-                </>
-            )}
-            <Seguimiento datos={inter.datos} recargar={inter.recargar} />
-        </section>
+                </section>
+            </div>
+            {opinion}
+            <div className="pl-plan-extras">
+                <Seguimiento datos={inter.datos} recargar={inter.recargar} />
+                {despues}
+            </div>
+        </>
     );
 }
 

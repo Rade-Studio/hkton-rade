@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 
 import { centro, limites } from '../../lib/mapa';
 import { ENCUADRE, acercar, escalaBarra, volarA, zoomAjuste } from '../../lib/plancha/capas';
+import { almacenLocal, guardarPlanReducida, leerPlanReducida } from '../../lib/plancha/preferencia';
 import { anchoPanel, DESDE_PLAN_AMPLIO, horaCorta, MARGEN_PEST } from '../../lib/plancha/mapa';
 import { NIVELES, NOM, RN, ROLES, type Rol, type Seccion } from '../../lib/panel';
 import { nivelPlan } from '../../lib/presupuesto';
@@ -59,15 +60,6 @@ const DESDE: Partial<Record<Seccion, Pest>> = {
 };
 const COLOR_NIVEL: Record<string, string> = { critico: '#a61b1b', alto: '#dd5a12', medio: '#e3a008', bajo: '#2a8c80' };
 const ESTRECHO = '(max-width: 719px)';
-/** Elección «reducir / ampliar» de la hoja Plan, recordada en el navegador (S2 de odd/tasks/plan-amplio.md). */
-const CLAVE_PLAN = 'plancha.plan-reducida';
-const leerReducida = () => {
-    try {
-        return localStorage.getItem(CLAVE_PLAN) === '1';
-    } catch {
-        return false;
-    }
-};
 const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function useMedida() {
@@ -101,18 +93,14 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
     const [inmSel, setInmSel] = useState(false);
     const [m, setM] = useState<Mapa | null>(null);
     const [pedida, setPedida] = useState<Pedida | null>(null);
-    const [planReducida, setPlanReducida] = useState(leerReducida);
+    const [planReducida, setPlanReducida] = useState(() => leerPlanReducida(almacenLocal()));
     // La hoja Plan amplia solo existe desde 1280 px; por debajo, todo queda como antes.
     const puedeAmpliar = ancho >= DESDE_PLAN_AMPLIO;
     const planAmplio = puedeAmpliar && !planReducida;
     const alternarPlan = () => {
         const v = !planReducida;
         setPlanReducida(v);
-        try {
-            localStorage.setItem(CLAVE_PLAN, v ? '1' : '0');
-        } catch {
-            // sin almacenamiento la elección dura lo que la página
-        }
+        guardarPlanReducida(almacenLocal(), v);
     };
     const panelDe = (k: Pest) => anchoPanel(ancho, k === 'plan' && planAmplio);
 

@@ -245,9 +245,7 @@ function Plan({ elegirZona, plan }: PropsHoja) {
     const m = d.meta;
     const fin = financ.fin;
     const paso = 500;
-    // Ampliada: la decisión a la izquierda y la segunda opinión a la derecha (S3 de odd/tasks/plan-amplio.md).
-    const dos = !!plan?.amplio;
-    const decision = (
+    const antes = (
         <>
             <div className="pl-cols">
                 <div>
@@ -314,8 +312,6 @@ function Plan({ elegirZona, plan }: PropsHoja) {
                     <span style={{ textAlign: 'right' }}>{fmt(r.costo)}</span>
                 </button>
             ))}
-            <DecisionesPlan elegida={elegida} elegir={setElegida} opinion={!dos} />
-            <PlanExtras />
         </>
     );
     return (
@@ -337,16 +333,22 @@ function Plan({ elegirZona, plan }: PropsHoja) {
                     </button>
                 </div>
             )}
-            {dos ? (
-                <div className="pl-plan-dos">
-                    <div className="pl-plan-dec">{decision}</div>
-                    <aside className="pl-plan-ia" aria-label="Segunda opinión de la IA">
-                        <SegundaOpinion criterio={elegida} monto={millonesAMiles(pres)} />
-                    </aside>
-                </div>
-            ) : (
-                decision
-            )}
+            {/* Un solo árbol en los dos anchos: decisión, opinión y resto son hermanos y el CSS decide si la
+                opinión va al lado (hoja ampliada con 940 px de contenido) o entre los dos; cambiar de ancho no
+                desmonta nada (pedido en curso, confirmación, aviso). */}
+            <div className="pl-plan-dos">
+                <DecisionesPlan
+                    elegida={elegida}
+                    elegir={setElegida}
+                    antes={antes}
+                    opinion={
+                        <aside className="pl-plan-ia" aria-label="Segunda opinión de la IA">
+                            <SegundaOpinion criterio={elegida} monto={millonesAMiles(pres)} />
+                        </aside>
+                    }
+                    despues={<PlanExtras />}
+                />
+            </div>
         </>
     );
 }

@@ -4315,6 +4315,31 @@ button {
 .pl-ampliar .et {
     margin: 0;
 }
+/* Una columna (hoja reducida, bajo 1280 px o sin sitio para dos): la segunda opinión debajo de la decisión. */
+.pl-plan-dos {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'dec' 'ia' 'extras';
+}
+.pl-plan-dec {
+    grid-area: dec;
+    min-width: 0;
+}
+.pl-plan-extras {
+    grid-area: extras;
+    min-width: 0;
+    margin-top: 12px;
+}
+.pl-plan-ia {
+    grid-area: ia;
+    min-width: 0;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--filete);
+}
+.pl-plan-ia:empty {
+    display: none;
+}
 @media (min-width: 1280px) {
     .pl-fila.amplia .caja:has(> .pl-card.amplio) {
         top: 72px;
@@ -4323,25 +4348,19 @@ button {
         width: min(70vw, calc(100vw - 416px));
         container-type: inline-size;
     }
-    /* Una columna: la segunda opinión debajo de la decisión. */
-    .pl-plan-ia {
-        margin-top: 20px;
-        padding-top: 16px;
-        border-top: 1px solid var(--filete);
-    }
-    .pl-plan-ia:empty {
-        display: none;
-    }
     /* Dos columnas solo si caben holgadas (contenido de la hoja ≥ 940 px): decisión 2 partes, opinión 3. */
     @container (min-width: 940px) {
         .pl-plan-dos {
-            display: grid;
             grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+            grid-template-rows: auto 1fr;
+            grid-template-areas: 'dec ia' 'extras ia';
             gap: 0 28px;
             align-items: start;
         }
         .pl-plan-dos:has(> .pl-plan-ia:empty) {
             grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: auto;
+            grid-template-areas: 'dec' 'extras';
         }
         .pl-plan-ia {
             position: sticky;
@@ -4357,9 +4376,6 @@ button {
             grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
         }
         /* Columna de la decisión (≈ 372 px a 1440): nada cruza el filete ni el borde de la hoja. */
-        .pl-plan-dec {
-            min-width: 0;
-        }
         .pl-plan-dec .pl-cols {
             grid-template-columns: minmax(0, 1fr);
         }
