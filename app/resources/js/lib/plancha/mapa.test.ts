@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vite-plus/test';
 
 import {
     ajusteBase,
+    anchoPanel,
     calorColor,
     casco,
     curva,
@@ -92,5 +93,17 @@ describe('horaCorta', () => {
     });
     test('deja igual un texto que no es fecha', () => {
         expect(horaCorta('')).toBe('');
+    });
+});
+
+describe('anchoPanel', () => {
+    test('ocupa el 48 % del ancho entre 560 y 820 px desde 1100 px', () => {
+        expect(anchoPanel(1440)).toBe(691);
+        expect(anchoPanel(1100)).toBe(560);
+        expect(anchoPanel(2000)).toBe(820);
+    });
+    test('bajo 1100 px toma más ancho sin tapar todo el mapa', () => {
+        expect(anchoPanel(1024)).toBe(635);
+        expect(anchoPanel(720)).toBe(512);
     });
 });

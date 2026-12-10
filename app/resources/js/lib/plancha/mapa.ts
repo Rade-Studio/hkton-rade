@@ -145,3 +145,9 @@ export function horaCorta(h: string): string {
     const m = /^\d{4}-(\d\d)-(\d\d)[ T](\d\d:\d\d)/.exec(h);
     return m ? `${Number(m[2])} ${MESES[Number(m[1]) - 1]} · ${m[3]}` : h;
 }
+
+/** Ancho del panel ancho de la derecha (S7), el mismo que fija app.css para `.pl-card.amplia`. */
+export function anchoPanel(vw: number): number {
+    const a = vw < 1100 ? Math.min(vw - 208, Math.max(560, vw * 0.62)) : Math.min(820, Math.max(560, vw * 0.48));
+    return Math.round(a);
+}

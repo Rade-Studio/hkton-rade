@@ -1,11 +1,11 @@
 import { router, usePage } from '@inertiajs/react';
 import type { Feature } from 'geojson';
 import type { Map as Mapa } from 'maplibre-gl';
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 
 import { centro, limites } from '../../lib/mapa';
 import { ENCUADRE, acercar, escalaBarra, volarA, zoomAjuste } from '../../lib/plancha/capas';
-import { horaCorta } from '../../lib/plancha/mapa';
+import { anchoPanel, horaCorta } from '../../lib/plancha/mapa';
 import { NIVELES, NOM, RN, ROLES, type Rol, type Seccion } from '../../lib/panel';
 import { nivelPlan } from '../../lib/presupuesto';
 import type { Usuario } from '../../pages/Panel';
@@ -34,6 +34,8 @@ const ALTO: Record<Pest, number> = {
     zona: 460,
     inmueble: 640,
 };
+/** Hojas que se abren como panel ancho a la derecha (S7); el resto queda en 304 px. */
+const AMPLIAS = new Set<Pest>(['zona', 'inmueble', 'plan', 'clima', 'datos']);
 const NOMBRE: Record<Pest, string> = {
     resumen: 'Resumen',
     filtros: 'Filtros',
@@ -60,9 +62,10 @@ const ESTRECHO = '(max-width: 719px)';
 const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function useMedida() {
-    const [m, setM] = useState(() => ({ alto: innerHeight, estrecho: matchMedia(ESTRECHO).matches }));
+    const medir = () => ({ alto: innerHeight, ancho: innerWidth, estrecho: matchMedia(ESTRECHO).matches });
+    const [m, setM] = useState(medir);
     useEffect(() => {
-        const f = () => setM({ alto: innerHeight, estrecho: matchMedia(ESTRECHO).matches });
+        const f = () => setM(medir());
         addEventListener('resize', f);
         return () => removeEventListener('resize', f);
     }, []);
@@ -74,7 +77,7 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
     const e = useEstado();
     const { d, mapas, setSel, setZona, financ, cort, setPres, fon } = e;
     const { auth } = usePage<{ auth: { usuario: Usuario | null } }>().props;
-    const { alto, estrecho } = useMedida();
+    const { alto, ancho, estrecho } = useMedida();
     const [abierta, setAbierta] = useState<Pest | null>(() =>
         rol === 'campo' ? 'visitas' : (DESDE[seccion] ?? 'resumen'),
     );
@@ -91,10 +94,23 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
 
     // MapaBase registra su mapa al montarse (sus efectos corren antes que los del padre).
     useEffect(() => setM(mapas.current.values().next().value ?? null), [mapas]);
+    // Si la plancha abre con un panel ancho, la ciudad se encuadra en la parte del mapa que queda libre.
+    const encuadrada = useRef(false);
+    useEffect(() => {
+        if (!m || encuadrada.current) return;
+        encuadrada.current = true;
+        const b = limites(d);
+        if (b && abierta && AMPLIAS.has(abierta) && !estrecho)
+            m.fitBounds(b, { padding: encuadre(anchoPanel(innerWidth)), animate: false });
+    }, [m, d, abierta, estrecho]);
     // La plancha abre sin inmueble elegido: la pestaña Inmueble aparece al elegir uno.
     useEffect(() => setSel(null), [setSel]);
     // Presupuesto inicial del diseño: 5.000 M.
-    useEffect(() => setPres(Math.min(5000, d.meta.costo)), [setPres, d.meta.costo]);
+    // Campo no recibe la meta del plan.
+    const costo = d.meta?.costo;
+    useEffect(() => {
+        if (costo != null) setPres(Math.min(5000, costo));
+    }, [setPres, costo]);
 
     const abrir = (k: Pest | null) => {
         setAbierta(k);
@@ -104,10 +120,12 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
         (c: number[] | null, paso: number) => {
             if (!m || !c) return;
             const b = limites(d);
-            // Pasos de zoom del diseño sobre el encuadre de la ciudad; la hoja abierta no tapa el destino.
-            volarA(m, { lon: c[0], lat: c[1] }, paso, estrecho ? 0 : -120, b ? zoomAjuste(m, b) : undefined);
+            // Pasos de zoom del diseño sobre el encuadre de la ciudad; Zona e Inmueble abren el panel ancho,
+            // así que el destino se centra en la parte del mapa que queda libre a la izquierda.
+            const corrida = estrecho ? 0 : -(anchoPanel(ancho) + 48) / 2;
+            volarA(m, { lon: c[0], lat: c[1] }, paso, corrida, b ? zoomAjuste(m, b) : undefined);
         },
-        [m, d, estrecho],
+        [m, d, estrecho, ancho],
     );
     const elegirZona = useCallback(
         (z: string) => {
@@ -222,6 +240,7 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
 
             <BarraPlancha
                 m={m}
+                panel={abierta && AMPLIAS.has(abierta) && !estrecho ? anchoPanel(ancho) : 0}
                 cod={clima ? 'C-01' : 'R-01'}
                 nom={
                     clima
@@ -241,7 +260,12 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
                     const desplazar = Math.min(0, alto - 16 - top - h);
                     const Hoja = HOJAS[k];
                     return (
-                        <div key={k} className={'pl-fila' + (abierta === k ? ' abierta' : '')}>
+                        <div
+                            key={k}
+                            className={
+                                'pl-fila' + (abierta === k ? ' abierta' : '') + (AMPLIAS.has(k) ? ' amplia' : '')
+                            }
+                        >
                             <button
                                 type="button"
                                 className="pest"
@@ -274,7 +298,7 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
                                 style={{ '--top': `${desplazar}px` } as CSSProperties}
                             >
                                 <div
-                                    className={'pl-card' + (k === 'plan' ? ' ancha' : '')}
+                                    className={'pl-card' + (AMPLIAS.has(k) ? ' amplia' : '')}
                                     style={{ '--alto': `${h}px` } as CSSProperties}
                                     role="region"
                                     aria-label={NOMBRE[k]}
@@ -442,7 +466,10 @@ function Convenciones({
     );
 }
 
-function BarraPlancha({ m, cod, nom }: { m: Mapa | null; cod: string; nom: string }) {
+/** Encuadre de la ciudad con un panel ancho de `panel` px abierto a la derecha (0 = sin panel). */
+const encuadre = (panel: number) => (panel ? { ...ENCUADRE, right: panel + 48 + ENCUADRE.left } : ENCUADRE);
+
+function BarraPlancha({ m, cod, nom, panel }: { m: Mapa | null; cod: string; nom: string; panel: number }) {
     const { d } = useEstado();
     const [esc, setEsc] = useState(() => (m ? escalaBarra(m) : { px: 0, etiqueta: '' }));
     useEffect(() => {
@@ -500,7 +527,7 @@ function BarraPlancha({ m, cod, nom }: { m: Mapa | null; cod: string; nom: strin
                     aria-label="Ver toda la ciudad"
                     onClick={() => {
                         const b = limites(d);
-                        if (m && b) m.fitBounds(b, { padding: ENCUADRE, animate: animate() });
+                        if (m && b) m.fitBounds(b, { padding: encuadre(panel), animate: animate() });
                     }}
                 >
                     <svg
