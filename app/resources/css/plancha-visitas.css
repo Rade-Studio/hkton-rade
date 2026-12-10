@@ -154,3 +154,37 @@
 .plv-acc .plv-aviso {
     margin: 0 0 8px !important;
 }
+
+/* Reportes de la ciudadanía: Datos › Reportes (Planeación) y al pie de Visitas (Campo). */
+.plv-rep {
+    margin-top: 16px;
+}
+.plv-rep-compacta {
+    padding-top: 12px;
+    border-top: 1px solid var(--tinta);
+}
+.plv-rep-lista {
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+}
+.plv-rep-lista li {
+    padding: 8px 0;
+    border-bottom: 1px solid #ecece7;
+}
+.plv-rep-lista p {
+    margin: 0;
+}
+.plv-rep-cab {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+.plv-rep-cab span {
+    color: #59616c;
+    font-size: 13px;
+}
+.plv-rep-txt {
+    margin-top: 4px !important;
+    white-space: pre-wrap;
+}

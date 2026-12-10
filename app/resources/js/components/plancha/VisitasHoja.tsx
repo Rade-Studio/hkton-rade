@@ -2,6 +2,8 @@ import '../../../css/plancha-visitas.css';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { leerReportes, TIPOS_REPORTE, type ReporteRecibido } from '../../lib/ciudadania';
+import { mismoBarrio } from '../../lib/direccion';
 import { fmt, NOM, pasa } from '../../lib/panel';
 import {
     esHoy,
@@ -20,7 +22,7 @@ const TINTA: Record<string, string> = { critico: '#fff', alto: '#fff', medio: '#
 
 /** Hoja Visitas de Campo (vis de Main.dc.html): pendientes, hechas hoy y la lista; «Marcar hecha» abre el formulario. */
 export default function VisitasHoja({ elegirInm }: { elegirInm: (k: number) => void }) {
-    const { d, f } = useEstado();
+    const { d, f, zona } = useEstado();
     const pend = useMemo(() => d.op.filter((k) => d.inm[k].v && pasa(f, d.inm[k])), [d, f]);
     const [hechas, setHechas] = useState<Map<string, Date>>(new Map());
     const [sinCargar, setSinCargar] = useState(false);
@@ -127,7 +129,69 @@ export default function VisitasHoja({ elegirInm }: { elegirInm: (k: number) => v
             ) : (
                 <p className="pl-nota">No hay visitas pendientes con estos filtros.</p>
             )}
+            <ReportesLista zona={f.z || zona || null} compacta />
         </div>
+    );
+}
+
+/**
+ * Reportes de la ciudadanía (`GET /api/reportes`, solo Planeación y Campo): los más recientes primero, con el
+ * celular enmascarado. Con `zona`, solo los de esa zona (o, sin zona, los de un barrio de esa zona).
+ */
+export function ReportesLista({ zona, compacta }: { zona: string | null; compacta?: boolean }) {
+    const { d } = useEstado();
+    const [reportes, setReportes] = useState<ReporteRecibido[] | null | undefined>(undefined);
+    const cargar = useCallback(() => {
+        setReportes(undefined);
+        void leerReportes().then(setReportes);
+    }, []);
+    useEffect(cargar, [cargar]);
+
+    const z = zona ? d.zonas[zona] : null;
+    const barrios = z ? z.bar.split(',').map((b) => b.trim()) : [];
+    const lista = (reportes ?? []).filter(
+        (r) => !z || r.zona === zona || (!r.zona && !!r.barrio && barrios.some((b) => mismoBarrio(b, r.barrio!))),
+    );
+    return (
+        <section className={'plv-rep' + (compacta ? ' plv-rep-compacta' : '')} aria-labelledby="plv-rep-t">
+            <p className="et" id="plv-rep-t">
+                Reportes de la ciudadanía{z ? ` · ${z.nom}` : ''}
+            </p>
+            {reportes === undefined ? (
+                <p className="pl-nota">Cargando reportes…</p>
+            ) : reportes === null ? (
+                <p className="plv-aviso" role="alert">
+                    No se pudieron cargar los reportes.{' '}
+                    <button type="button" className="seg" onClick={cargar}>
+                        Reintentar
+                    </button>
+                </p>
+            ) : lista.length === 0 ? (
+                <p className="pl-nota">{z ? 'No hay reportes en esta zona.' : 'Todavía no hay reportes.'}</p>
+            ) : (
+                <ul className="plv-rep-lista">
+                    {lista.slice(0, compacta ? 10 : 200).map((r) => (
+                        <li key={r.numero}>
+                            <p className="plv-rep-cab">
+                                <b>{r.numero}</b>
+                                <span>
+                                    {new Date(r.creado_en).toLocaleString('es-CO', {
+                                        dateStyle: 'short',
+                                        timeStyle: 'short',
+                                    })}
+                                </span>
+                            </p>
+                            <p>{TIPOS_REPORTE[r.tipo] ?? r.tipo}</p>
+                            <p className="plv-sub">
+                                {[r.barrio, r.zona && d.zonas[r.zona]?.nom, r.referencia].filter(Boolean).join(' · ')}
+                                {r.contacto ? ` · cel. ${r.contacto}` : ''}
+                            </p>
+                            {r.descripcion && !compacta && <p className="plv-rep-txt">{r.descripcion}</p>}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </section>
     );
 }
 

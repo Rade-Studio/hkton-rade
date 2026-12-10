@@ -105,7 +105,10 @@ async fn al_activar_otra_version_la_visita_no_se_arrastra(app: Application) -> l
         .await;
     response.assert_ok();
     let n = response.json()["n"].as_u64().unwrap();
-    let response = app.post(format!("/api/cargas/{n}/publicar")).acting_as(&planeacion).await;
+    let response = app
+        .post(format!("/api/cargas/{n}/publicar"))
+        .acting_as(&planeacion)
+        .await;
     response.assert_created();
     assert_eq!(response.json()["v"], 2);
 
@@ -150,10 +153,18 @@ async fn rechaza_inmueble_desconocido_categorias_invalidas_y_hogares_negativos(
         .assert_created();
 
     let casos = [
-        ("id_inmueble", json!("INM-99999"), "La vivienda INM-99999 no está en los datos en uso."),
+        (
+            "id_inmueble",
+            json!("INM-99999"),
+            "La vivienda INM-99999 no está en los datos en uso.",
+        ),
         ("id_inmueble", json!(""), "Elige la vivienda que visitaste."),
         ("material", json!("Cartón"), "Elige el material de la lista."),
-        ("estado", json!("Pésimo"), "Elige el estado estructural: Bueno, Regular o Malo."),
+        (
+            "estado",
+            json!("Pésimo"),
+            "Elige el estado estructural: Bueno, Regular o Malo.",
+        ),
         ("hogares", json!(-1), "El número de hogares no puede ser negativo."),
         ("hogares", json!(1000), "El número de hogares no puede pasar de 500."),
         ("senales", json!(["Otra cosa"]), "Marca solo señales de la lista."),

@@ -50,6 +50,8 @@ export interface ConsultaVivienda {
     direccion: string;
     clave: string;
     zona?: string;
+    /** casilla de la política de tratamiento de datos (Ley 1581); sin marcar, el servidor rechaza la consulta */
+    acepta?: boolean;
 }
 
 /** Estado del formulario: sin clave se ve la zona; la dirección solo cuenta con la clave (S3, S11). */
@@ -66,7 +68,13 @@ export function formularioVivienda(clave: string, direccion: string) {
 export function cuerpoVivienda(c: ConsultaVivienda) {
     const o = (t: string) => t.trim() || null;
     const clave = o(c.clave);
-    return { barrio: o(c.barrio), direccion: clave ? o(c.direccion) : null, clave, zona: c.zona ?? null };
+    return {
+        barrio: o(c.barrio),
+        direccion: clave ? o(c.direccion) : null,
+        clave,
+        zona: c.zona ?? null,
+        acepta: c.acepta ?? false,
+    };
 }
 
 export async function buscarVivienda(c: ConsultaVivienda): Promise<RespuestaVivienda> {

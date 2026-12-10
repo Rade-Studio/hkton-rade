@@ -158,6 +158,7 @@ export default function Ciudadania({ seccion }: { seccion: Seccion }) {
                         barrio={rBarrio}
                         setBarrio={setRBarrio}
                         volver={<Volver txt={atrasTxt} onClick={atras} />}
+                        inicio={() => ir('inicio')}
                     />
                 )}
                 {pant === 'ciudad' && (
