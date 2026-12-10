@@ -18,6 +18,11 @@ Mapa a pantalla completa con hojas flotantes, pestañas verticales a la derecha,
   - SMS reales solo a teléfonos de prueba.
   - La app no reimplementa el modelo: los niveles de clima salen del motor, no del JS del diseño. El diseño compara lluvia de 24 h con un umbral por hora y muestra «umbral null» como Alerta en incendio; eso no se copia.
   - Excepción permitida: ajustes para que funcione en tablet y celular, porque el diseño no trae reglas responsive.
+- **S6** Vista ciudadana (2026-12-10): «ya agregue a la carpeta los diseños que faltaban». Llegan maquetas/Ciudadano.dc.html, CiudadanoMovil.dc.html y capturas 18–31. S4 queda levantada: la vista pública y Mi vivienda se rehacen tal cual (S1), con S2 y S5.
+- **S7** «hay diseños que solo la tarjetica que aparece no es suficiente, debes hacerl la ventana mucho mas grande para que se aprecie mas el detalle».
+  - Hojas elegidas: Zona e Inmueble, Plan, Clima y Datos.
+  - Tamaño elegido: «Panel ancho a la derecha» (≈45–50 % del ancho, el mapa sigue visible a la izquierda).
+  - Despliegue: «Esperar todo junto».
 
 ## Tasks
 
@@ -28,6 +33,8 @@ Mapa a pantalla completa con hojas flotantes, pestañas verticales a la derecha,
 | T3 | S1, S5 | Datos del servidor:<br>- `mp` (puntaje medio) por zona;<br>- Campo con clima por zona y los campos de la ficha del diseño (`ap`, `c`, `np`, `pp`).<br>Pruebas de privacidad. | feat/rework-datos |
 | T4 | S1, S3 | Hojas de Planeación como el diseño:<br>- Resumen, Filtros, Prioridad;<br>- Plan, con presupuesto y además cortina y calendario;<br>- Clima: Hoy/Septiembre con «Avisar a N hogares» conectado al envío real, y Escenarios;<br>- Datos: Calidad, Fuentes y Cargar con versiones;<br>- hojas de Zona e Inmueble. | feat/rework-hojas |
 | T5 | S1, S3 | Campo como el diseño: Filtros, Prioridad, Visitas (pendientes/hechas) y Zona/Inmueble con la clave. «Realizar visita» abre el formulario completo con el estilo nuevo. | feat/rework-campo |
+| T6 | S6, S1, S2, S5 | Vista ciudadana como Ciudadano.dc.html y CiudadanoMovil.dc.html: inicio, pasos 1–5, fin, reporte y ciudad (capturas 18–31), con los datos públicos agregados y la clave de visita actuales. | feat/rework-ciudadania |
+| T7 | S7 | Panel ancho a la derecha (≈45–50 %) para Zona, Inmueble, Plan, Clima y Datos, con el contenido reorganizado para aprovechar el ancho; el resto de hojas sigue en 304 px. | feat/rework-panel-ancho |
 
 ## Log
 
