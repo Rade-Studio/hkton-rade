@@ -4,6 +4,28 @@ Todos los cambios relevantes del proyecto se registran en este archivo.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
+## [0.1.1] - 2026-12-10
+
+La IA que defiende la decisión y la explica a la comunidad (reto 2), más la hoja Plan amplia y las pruebas en paralelo, que entraron después del resumen de la 0.1.0.
+
+### Agregado
+
+- **Boletín por zona:** redacción con IA verificada, plantilla fija de respaldo, edición, publicación y retiro; tarjeta en la ficha pública de la zona y en «Mi vivienda»; aviso por SMS desde un boletín publicado (#74).
+- **Biblioteca de explicaciones para «Mi vivienda»:** una por combinación de amenaza, nivel y medida, aprobada por Planeación; «Mi vivienda» nunca llama al modelo (#78).
+- **Última opinión guardada:** `GET /api/segunda-opinion/ultima` y botón en la hoja Plan (#73).
+- **Acta de la decisión:** con las cifras de la decisión, descargable en Markdown, también con la IA apagada (#75).
+- **Capacidades del servidor de IA** en `GET /api/ia` (#77).
+- **Base de guías con fuente oficial** (`app/data/guias.json`), revisadas por una persona antes de usarse (#74).
+- **Hoja Plan amplia** y segunda opinión con cifras enlazadas a su hecho y evidencia agrupada (#69).
+- **README** con banner, insignias, capturas reales y diagrama (#72).
+
+### Cambiado
+
+- El cliente de IA y la verificación de cifras pasan a un módulo común (`services/ia`) (#74).
+- Las rutas lentas de IA declaran su propio límite de tiempo: el framework cortaba toda petición a los 30 s (#74).
+- Las pruebas de la app corren en paralelo, con una base SQLite en memoria por prueba (#71).
+- El despliegue arranca al fusionar, sin repetir las pruebas que ya pasaron en el pull request (#70).
+
 ## [0.1.0] - 2026-12-10
 
 Primera versión entregada en la hackatón. Resume los pull requests fusionados hasta el #67 y la configuración del repositorio que acompaña a esta versión.
@@ -30,4 +52,5 @@ Primera versión entregada en la hackatón. Resume los pull requests fusionados 
 - La franja cortafuego de una zona sin polígono medio cuesta cero (#54).
 - Formato de cuatro archivos para que pase `npm run check` (#66).
 
+[0.1.1]: https://github.com/Rade-Studio/hkton-rade/releases/tag/v0.1.1
 [0.1.0]: https://github.com/Rade-Studio/hkton-rade/releases/tag/v0.1.0

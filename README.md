@@ -91,6 +91,29 @@ Antes de aprobar un presupuesto, Planeación puede pedir una **segunda opinión*
 - **Configuración:** variables `QVAC_URL`, `QVAC_API_KEY` y `QVAC_MODELO` ([docs/despliegue.md](docs/despliegue.md)). Sin ellas la app funciona igual y la IA no aparece.
 - **Uso:** entrar como Planeación, abrir la hoja Plan, encender «IA» y pulsar «Pedir segunda opinión».
 
+### La IA que explica la decisión a la comunidad
+
+La misma tubería verificada sirve para cerrar el ciclo con los vecinos. En todos los casos el motor calcula, la IA solo redacta, y nada llega a la comunidad sin que Planeación lo revise y lo publique.
+
+| Función | Qué hace | Dónde |
+|---|---|---|
+| Boletín por zona | Redacta, para cada zona con intervención, qué se decidió y qué hacer mientras. Planeación lo edita, lo publica o lo retira, y puede enviarlo por SMS. | Hoja Plan; ficha pública de la zona y «Mi vivienda» |
+| Biblioteca de explicaciones | Una explicación por cada combinación de amenaza, nivel y medida, generada de antemano y aprobada una por una. «Mi vivienda» la muestra sin llamar nunca al modelo. | Hoja Datos; «Mi vivienda» |
+| Última opinión guardada | Muestra la última segunda opinión sin depender del servidor de IA. | Hoja Plan |
+| Acta de la decisión | Documento interno con las cifras de la decisión, descargable en Markdown. Sale también con la IA apagada. | Hoja Plan |
+
+- **Cifras:** solo entran con marcas que el código reemplaza por el valor del motor. Un dígito escrito por el modelo, o por quien edita, invalida el texto.
+- **Acciones de seguridad:** no las escribe el modelo. Elige entre guías con fuente oficial revisadas por una persona ([app/data/guias.json](app/data/guias.json)) y el código pone el texto con su fuente.
+- **Respaldo sin IA:** si el modelo falla o no pasa la verificación, una plantilla fija produce el texto. Lo publicado y lo aprobado sigue visible con la IA apagada.
+- **Requisitos y decisiones:** [docs/requerimientos/reto2-ia-comunidad.md](docs/requerimientos/reto2-ia-comunidad.md).
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/img/boletin-editor.png" alt="Editor de un boletín por zona con contadores de longitud, elección de guías y vista previa de cómo lo verá la comunidad" width="100%"><br><sub>Editor del boletín, con la vista previa para la comunidad.</sub></td>
+    <td width="50%"><img src="docs/img/mi-vivienda-explicacion.png" alt="Pantalla Mi vivienda con el bloque Explícamelo: resumen, por qué y acciones con su fuente" width="100%"><br><sub>«Mi vivienda» con la explicación aprobada y sus fuentes.</sub></td>
+  </tr>
+</table>
+
 ## Arquitectura
 
 La app usa el motor y el clima como bibliotecas, en el mismo binario. Detalle en [docs/arquitectura-y-equipo.md](docs/arquitectura-y-equipo.md).
