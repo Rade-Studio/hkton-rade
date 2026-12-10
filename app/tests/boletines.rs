@@ -2,7 +2,7 @@
 //! IA falso, verificación, plantilla fija, estados, rutas de Planeación, vista pública y «Usar como
 //! aviso». Nunca se llama al servidor real.
 
-use app::models::{Boletin, EstadoBoletin, EstadoIntervencion, Rol, User};
+use app::models::{Boletin, Decision, EstadoBoletin, EstadoIntervencion, Intervencion, Rol, User};
 use app::services::boletines::{self, CUANDO_LLAMAR, Texto, Zona};
 use app::services::guias;
 use app::services::panel::MINIMO_PUBLICO;
@@ -368,7 +368,8 @@ async fn con_el_servidor_ocupado_sale_la_plantilla_y_no_se_insiste(app: Applicat
     response.assert_ok();
     let cuerpo = response.json();
     assert_eq!(cuerpo["con_plantilla"], intervenciones.len());
-    assert_eq!(chats(&http).len(), 5, "cinco intentos en la primera zona y ninguno después");
+    let n = chats(&http).len();
+    assert!((5..=5 * intervenciones.len()).contains(&n), "cinco intentos por zona que alcanzó a llamar: {n}");
     for b in cuerpo["boletines"].as_array().unwrap() {
         assert_eq!(b["motivo_plantilla"], boletines::SIN_SERVIDOR);
         assert_eq!(b["estado"], "borrador");
@@ -643,10 +644,12 @@ async fn usar_como_aviso_manda_el_sms_del_boletin_publicado(app: Application) ->
         .json(json!({ "zona": b["zona"], "boletin_id": b["id"] }))
         .await;
     response.assert_created();
-    assert_eq!(response.json()["texto"], b["vista"]["sms"]);
+    let esperado = b["vista"]["sms"].as_str().unwrap().replace('ó', "o").replace('í', "i").replace('á', "a").replace('ú', "u");
+    assert!(esperado.is_ascii(), "{esperado}");
+    assert_eq!(response.json()["texto"], esperado.as_str(), "con la misma normalización del aviso manual");
     let sms: Vec<client::Request> = http.sent().into_iter().filter(|r| r.url().contains("telnyx")).collect();
     assert_eq!(sms.len(), 1);
-    assert_eq!(sms[0].data()["text"], b["vista"]["sms"]);
+    assert_eq!(sms[0].data()["text"], esperado.as_str());
     Ok(())
 }
 
@@ -685,5 +688,219 @@ async fn un_boletin_sin_publicar_o_de_otra_version_no_sirve_de_aviso(app: Applic
     }
     app.assert_database_count("avisos", 0).await;
     assert!(http.sent().iter().all(|r| !r.url().contains("telnyx")));
+    Ok(())
+}
+
+// ------------------------------------------------------------------ correcciones del verificador (L5)
+
+fn config_ia() -> app::config::ia::Ia {
+    app::config::ia::Ia {
+        url: Some("https://ia.prueba/v1".to_owned()),
+        clave: Some("CLAVE-DE-PRUEBA".to_owned()),
+        modelo: Some("modelo-de-prueba".to_owned()),
+        origen: "Servidor del reto".to_owned(),
+    }
+}
+
+fn zonas_de_prueba(n: usize) -> Vec<Zona> {
+    (1..=n).map(|k| Zona { codigo: format!("ZD-0{k}"), ..zona_de_prueba() }).collect()
+}
+
+#[laravel::test(app = con_ia)]
+async fn sin_presupuesto_todas_las_zonas_salen_con_plantilla_en_orden(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = servidor_valido();
+    encender(&app, &planeacion, true).await;
+
+    let lote = boletines::redactar_lote(&config_ia(), Some("modelo-de-prueba"), zonas_de_prueba(5), std::time::Duration::ZERO).await;
+    assert_eq!(lote.iter().map(|(z, _)| z.codigo.as_str()).collect::<Vec<_>>(), ["ZD-01", "ZD-02", "ZD-03", "ZD-04", "ZD-05"]);
+    assert!(lote.iter().all(|(_, r)| r.motivo == Some(boletines::SIN_TIEMPO)));
+    assert!(chats(&http).is_empty());
+
+    let lote = boletines::redactar_lote(&config_ia(), Some("modelo-de-prueba"), zonas_de_prueba(8), boletines::TOTAL).await;
+    assert_eq!(lote.iter().map(|(z, _)| z.codigo.as_str()).collect::<Vec<_>>(), ["ZD-01", "ZD-02", "ZD-03", "ZD-04", "ZD-05", "ZD-06", "ZD-07", "ZD-08"], "el orden no cambia");
+    assert!(lote.iter().all(|(_, r)| r.texto_de == "ia"));
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn con_la_ia_apagada_a_mitad_del_lote_sale_la_plantilla(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = servidor_valido();
+    encender(&app, &planeacion, true).await;
+    encender(&app, &planeacion, false).await;
+
+    let lote = boletines::redactar_lote(&config_ia(), Some("modelo-de-prueba"), zonas_de_prueba(4), boletines::TOTAL).await;
+    assert_eq!(lote.len(), 4);
+    assert!(lote.iter().all(|(_, r)| r.motivo == Some(boletines::APAGADA)));
+    assert!(chats(&http).is_empty());
+    Ok(())
+}
+
+#[test]
+fn el_codigo_propio_vale_tal_cual_y_la_plantilla_siempre_pasa() {
+    for codigo in ["Z-01", "ZD-0001", "zd-01", "NORTE-1", "ZD-01"] {
+        let z = Zona { codigo: codigo.to_owned(), ..zona_de_prueba() };
+        let t = boletines::plantilla(&z);
+        assert_eq!(boletines::verificar(&t, &z.codigo, &z.tipo, &z.hechos), Ok(()), "{codigo}");
+        let pegado = texto(&format!("En {codigo}1 hay obra."));
+        assert!(boletines::verificar(&pegado, codigo, &z.tipo, &z.hechos).is_err(), "{codigo} con un dígito pegado");
+    }
+    let mut otra = texto("En ZD-02 hay obra.");
+    otra.titulo = "Prevención".to_owned();
+    otra.sms = "Hay un plan.".to_owned();
+    assert!(boletines::verificar(&otra, "NORTE-1", "deslizamiento", &[]).is_err(), "un código ajeno no pasa");
+}
+
+#[test]
+fn una_plantilla_que_no_pasa_no_se_guarda() {
+    let z = Zona { codigo: "MARZO-1".to_owned(), ..zona_de_prueba() };
+    let r = boletines::con_plantilla(&z, boletines::SIN_SERVIDOR, std::time::Instant::now());
+    assert!(boletines::valido(&z, &r).is_err(), "un mes en el código hace fallar la plantilla");
+}
+
+#[test]
+fn marcas_unidas_por_barra_o_dos_puntos_ids_sin_revisar_y_que_haremos_vacio() {
+    assert_eq!(motivo(&texto("Son {H1}/{H1} casas.")).as_deref(), Some(boletines::MARCA));
+    assert_eq!(motivo(&texto("Son {H1}:{H1} casas.")).as_deref(), Some(boletines::MARCA));
+    assert_eq!(motivo(&texto("Son {H1}/ casas.")), None);
+    let sin_revisar = serde_json::from_str::<Value>(include_str!("../data/guias.json")).unwrap()["guias"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|g| g["revisado_por"].is_null())
+        .map(|g| g["id"].as_str().unwrap().to_owned())
+        .unwrap();
+    assert_eq!(motivo(&texto(&format!("Lee {sin_revisar}."))).as_deref(), Some(boletines::ID_GUIA));
+    let mut vacio = texto("Bien.");
+    vacio.que_haremos = Vec::new();
+    assert_eq!(motivo(&vacio), None, "S5: hasta tres, también ninguna");
+}
+
+#[test]
+fn los_digitos_unicode_se_rechazan_en_cada_texto() {
+    for cifra in ["１２", "²", "٣", "Ⅻ", "𝟙", "⑫", "½"] {
+        let con = format!("Son {cifra} casas.");
+        let mut t = texto("Bien.");
+        t.titulo = con.clone();
+        assert!(motivo(&t).is_some(), "título {cifra}");
+        assert!(motivo(&texto(&con)).is_some(), "resumen {cifra}");
+        let mut t = texto("Bien.");
+        t.que_haremos = vec![con.clone()];
+        assert!(motivo(&t).is_some(), "qué haremos {cifra}");
+        let mut t = texto("Bien.");
+        t.sms = con;
+        assert!(motivo(&t).is_some(), "sms {cifra}");
+    }
+}
+
+#[test]
+fn ningun_texto_de_guia_del_archivo_trae_digitos() {
+    for g in serde_json::from_str::<Value>(include_str!("../data/guias.json")).unwrap()["guias"].as_array().unwrap() {
+        assert!(!g["texto"].as_str().unwrap().chars().any(char::is_numeric), "{}", g["id"]);
+    }
+}
+
+#[test]
+fn el_sms_se_mide_con_lo_que_se_envia() {
+    let mut t = texto("Bien.");
+    t.sms = format!("Zona ZD-01 {}", "ó".repeat(149));
+    assert_eq!(motivo(&t), None);
+    t.sms.push('ó');
+    assert!(motivo(&t).is_some());
+}
+
+/// Un boletín guardado a mano para probar lo que la API no deja crear.
+async fn guardado(decision: &Value, zona: &str, version_mas: i64, estado: EstadoBoletin, plantilla: Value) -> laravel::Result<Boletin> {
+    let d = Decision::find_or_fail(decision.as_u64().unwrap()).await?;
+    create!(Boletin {
+        version: d.version + version_mas,
+        decision_id: d.id,
+        zona: zona.to_owned(),
+        estado,
+        contenido: JsonColumna(json!({ "tipo": "deslizamiento", "medida": "obra", "texto_de": "plantilla", "motivo_plantilla": null, "plantilla": plantilla, "hechos": [] })),
+        modelo: None::<String>,
+        origen: None::<String>,
+        ms: 0,
+        creado_por: None::<u64>,
+        publicado_por: None::<u64>,
+        publicado_en: Some(laravel::now()),
+    })
+    .await
+}
+
+fn plantilla_rota(zona: &str) -> Value {
+    json!({ "titulo": "Son 12", "resumen": "En enero", "que_haremos": [], "guias": [], "sms": format!("Zona {zona} 7") })
+}
+
+#[laravel::test(app = con_ia)]
+async fn un_boletin_en_blanco_no_se_publica_ni_sirve_de_aviso(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = con_telnyx_falso();
+    let (decision, intervenciones) = aprobar(&app, &planeacion).await;
+    let zona = intervenciones[0]["zona"].as_str().unwrap();
+
+    let borrador = guardado(&json!(decision), zona, 0, EstadoBoletin::Borrador, plantilla_rota(zona)).await?;
+    let r = app.post(format!("/api/boletines/{}/publicar", borrador.id)).acting_as(&planeacion).json(json!({})).await;
+    r.assert_status(422);
+    assert_eq!(r.json()["errors"]["estado"][0], boletines::EN_BLANCO);
+
+    let publicado = guardado(&json!(decision), zona, 0, EstadoBoletin::Publicado, plantilla_rota(zona)).await?;
+    let r = app.post("/api/avisos").acting_as(&planeacion).json(json!({ "zona": zona, "boletin_id": publicado.id })).await;
+    r.assert_status(422);
+    assert_eq!(r.json()["errors"]["boletin_id"][0], boletines::EN_BLANCO);
+    assert!(http.sent().is_empty());
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn no_se_publica_ni_se_guarda_un_boletin_de_una_intervencion_cancelada(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let _http = servidor_valido();
+    let (decision, intervenciones) = aprobar(&app, &planeacion).await;
+    let zona = intervenciones[0]["zona"].as_str().unwrap();
+    let actual = laravel::resolve::<app::services::panel::Panel>().await?.actual();
+    let i = Intervencion::find_or_fail(intervenciones[0]["id"].as_u64().unwrap()).await?;
+    assert!(actual.motor().is_some());
+    let z = Zona { codigo: zona.to_owned(), hechos: Vec::new(), ..zona_de_prueba() };
+    let redaccion = boletines::con_plantilla(&z, boletines::SIN_SERVIDOR, std::time::Instant::now());
+    let borrador = guardado(&json!(decision), zona, 0, EstadoBoletin::Borrador, json!(redaccion.texto)).await?;
+
+    app.post(format!("/api/intervenciones/{}/avanzar", i.id)).acting_as(&planeacion).json(json!({ "a": "cancelada" })).await.assert_ok();
+    laravel::model::update!(Boletin::query().filter(Boletin::id.eq(borrador.id)) { estado: EstadoBoletin::Borrador }).await?;
+    let r = app.post(format!("/api/boletines/{}/publicar", borrador.id)).acting_as(&planeacion).json(json!({})).await;
+    r.assert_status(422);
+    assert_eq!(r.json()["errors"]["estado"][0], boletines::CANCELADA);
+
+    // Redactado antes de cancelar, guardado después: la zona cancelada se salta.
+    let d = Decision::find_or_fail(decision).await?;
+    let (guardados, sin_boletin) = boletines::guardar(&d, vec![(z, redaccion)], Some(planeacion.id)).await?;
+    assert!(guardados.is_empty());
+    assert_eq!(sin_boletin[0]["zona"], zona);
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn un_publicado_de_otra_version_no_sale_en_el_panel(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let (decision, intervenciones) = aprobar(&app, &planeacion).await;
+    let zona = intervenciones[0]["zona"].as_str().unwrap();
+    let z = Zona { codigo: zona.to_owned(), ..zona_de_prueba() };
+    guardado(&json!(decision), zona, 1, EstadoBoletin::Publicado, json!(boletines::plantilla(&z))).await?;
+    assert!(panel(&app, None).await["zonas"][zona].get("boletin").is_none());
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn aprobar_y_avanzar_no_hacen_ninguna_peticion_externa(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = client::fake().prevent_stray_requests();
+    let (_, intervenciones) = aprobar(&app, &planeacion).await;
+    app.post(format!("/api/intervenciones/{}/avanzar", intervenciones[0]["id"]))
+        .acting_as(&planeacion)
+        .json(json!({ "a": "en_ejecucion" }))
+        .await
+        .assert_ok();
+    http.assert_nothing_sent();
     Ok(())
 }

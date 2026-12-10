@@ -3,13 +3,19 @@
 //! base de guías revisadas y «cuándo llamar» es fijo. Si el modelo falla, la plantilla fija.
 
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::config::ia::Ia;
-use crate::models::{Boletin, EstadoBoletin, EstadoIntervencion, Intervencion, InterruptorIa};
+use laravel::db;
+use laravel::db::Json as JsonColumna;
+use laravel::model::{create, update};
+
+use crate::models::{Boletin, Decision, EstadoBoletin, EstadoIntervencion, Intervencion, InterruptorIa};
+use crate::services::avisos::gsm;
 use crate::services::guias::{self, Guia};
 use crate::services::ia::marcas::{self, Hecho};
 use crate::services::ia::{self, Fallo};
@@ -43,6 +49,10 @@ pub const GUIA: &str = "Elige hasta tres guías revisadas de la lista de esta zo
 const FORMA: &str = "La respuesta no tiene la forma pedida.";
 
 /// Motivos fijos de la plantilla.
+pub const EN_BLANCO: &str = "El boletín tiene el título, el resumen o el SMS vacío: edítalo antes de usarlo.";
+pub const CANCELADA: &str = "La intervención de esta zona está cancelada: su boletín no se puede publicar.";
+pub const NO_ACTIVA: &str = "La intervención de esta zona ya no está activa.";
+pub const SIN_PLANTILLA: &str = "Ni la plantilla fija produjo un boletín válido para esta zona.";
 pub const SIN_SERVIDOR: &str = "El servidor de IA no respondió.";
 pub const NO_PASO: &str = "La respuesta de la IA no pasó la verificación dos veces.";
 pub const SIN_TIEMPO: &str = "No alcanzó el tiempo del lote.";
@@ -92,6 +102,8 @@ pub struct Rechazo {
 
 pub struct Redaccion {
     pub texto: Texto,
+    /// El modelo que redactó; `None` con la plantilla.
+    pub modelo: Option<String>,
     pub texto_de: &'static str,
     pub motivo: Option<&'static str>,
     pub ms: i64,
@@ -160,7 +172,7 @@ fn guias_de(tipo: &str) -> Vec<&'static Guia> {
 /// Una zona: una petición con `json_schema` estricto; si no pasa, un reintento; si vuelve a fallar
 /// o el servidor no responde, la plantilla fija. El booleano es falso si el servidor falló, para
 /// que el lote no siga llamándolo.
-pub async fn redactar(config: &Ia, modelo: &str, zona: &Zona, inicio: Instant) -> (Redaccion, bool) {
+pub async fn redactar(config: &Ia, modelo: &str, zona: &Zona, inicio: Instant, total: Duration) -> (Redaccion, bool) {
     let desde = Instant::now();
     let mut mensajes = vec![
         json!({ "role": "system", "content": SISTEMA }),
@@ -169,7 +181,7 @@ pub async fn redactar(config: &Ia, modelo: &str, zona: &Zona, inicio: Instant) -
     for intento in 0..2 {
         let mut cuerpo = ia::cuerpo(modelo, &mensajes);
         cuerpo["response_format"] = formato(zona);
-        let respuesta = match ia::chat(config, cuerpo, inicio, TOTAL).await {
+        let respuesta = match ia::chat(config, cuerpo, inicio, total).await {
             Ok(r) => r,
             Err(fallo) => {
                 let motivo = if fallo == Fallo::Tiempo { SIN_TIEMPO } else { SIN_SERVIDOR };
@@ -180,7 +192,7 @@ pub async fn redactar(config: &Ia, modelo: &str, zona: &Zona, inicio: Instant) -
         let leido = marcas::leer_json(contenido).ok_or(FORMA).and_then(|v| leer_texto(&v).ok_or(FORMA));
         match leido.map(|t| (verificar(&t, &zona.codigo, &zona.tipo, &zona.hechos), t)) {
             Ok((Ok(()), texto)) => {
-                return (Redaccion { texto, texto_de: "ia", motivo: None, ms: desde.elapsed().as_millis() as i64 }, true);
+                return (Redaccion { texto, modelo: Some(modelo.to_owned()), texto_de: "ia", motivo: None, ms: desde.elapsed().as_millis() as i64 }, true);
             }
             Ok((Err(rechazo), _)) => tracing::info!(motivo = rechazo.motivo, "Boletín: la respuesta de la IA no pasó."),
             Err(motivo) => tracing::info!(motivo, "Boletín: la respuesta de la IA no pasó."),
@@ -195,7 +207,7 @@ pub async fn redactar(config: &Ia, modelo: &str, zona: &Zona, inicio: Instant) -
 
 pub fn con_plantilla(zona: &Zona, motivo: &'static str, desde: Instant) -> Redaccion {
     tracing::info!(motivo, "Boletín con plantilla fija.");
-    Redaccion { texto: plantilla(zona), texto_de: "plantilla", motivo: Some(motivo), ms: desde.elapsed().as_millis() as i64 }
+    Redaccion { texto: plantilla(zona), modelo: None, texto_de: "plantilla", motivo: Some(motivo), ms: desde.elapsed().as_millis() as i64 }
 }
 
 /// `response_format` de S5; las longitudes se revisan después, con las marcas ya puestas.
@@ -241,12 +253,13 @@ fn leer_texto(v: &Value) -> Option<Texto> {
 /// S6 sobre cada texto: marcas, cifras, código de zona, meses, plazos, ids de guía y longitudes
 /// (con las marcas ya puestas); y las guías elegidas.
 pub fn verificar(texto: &Texto, zona: &str, tipo: &str, hechos: &[Hecho]) -> Result<(), Rechazo> {
-    let campos = [("titulo", &texto.titulo, TITULO, "El título"), ("resumen", &texto.resumen, RESUMEN, "El resumen"), ("sms", &texto.sms, SMS, "El SMS")];
+    let campos = [("titulo", &texto.titulo, TITULO, "El título"), ("resumen", &texto.resumen, RESUMEN, "El resumen")];
     for (campo, valor, maximo, nombre) in campos {
         revisar(valor, zona, hechos, maximo, nombre).map_err(|motivo| Rechazo { campo: campo.to_owned(), motivo })?;
     }
-    if texto.que_haremos.is_empty() || texto.que_haremos.len() > ITEMS {
-        return Err(Rechazo { campo: "que_haremos".to_owned(), motivo: "Escribe entre una y tres frases en «Qué haremos».".to_owned() });
+    revisar(&texto.sms, zona, hechos, SMS, "El SMS").map_err(|motivo| Rechazo { campo: "sms".to_owned(), motivo })?;
+    if texto.que_haremos.len() > ITEMS {
+        return Err(Rechazo { campo: "que_haremos".to_owned(), motivo: "«Qué haremos» lleva hasta tres frases.".to_owned() });
     }
     for (k, item) in texto.que_haremos.iter().enumerate() {
         revisar(item, zona, hechos, ITEM, "Cada frase de «Qué haremos»").map_err(|motivo| Rechazo { campo: format!("que_haremos.{k}"), motivo })?;
@@ -270,11 +283,15 @@ fn revisar(valor: &str, zona: &str, hechos: &[Hecho], maximo: usize, nombre: &st
     if puesto.trim().is_empty() {
         return Err(format!("{nombre} no puede quedar vacío."));
     }
-    if puesto.chars().count() > maximo {
+    if marcas_unidas(valor) {
+        return Err(MARCA.to_owned());
+    }
+    // Se mide lo que de verdad sale: el SMS pasa por la misma normalización del aviso manual...
+    if gsm(&puesto).chars().count() > maximo {
         return Err(format!("{nombre} puede tener hasta {maximo} caracteres."));
     }
     let minusculas = valor.to_lowercase();
-    if guias::todas().iter().any(|g| minusculas.contains(&g.id.to_lowercase())) {
+    if guias::ids().iter().any(|id| minusculas.contains(&id.to_lowercase())) {
         return Err(ID_GUIA.to_owned());
     }
     let palabras: Vec<&str> = minusculas.split(|c: char| !c.is_alphabetic()).filter(|p| !p.is_empty()).collect();
@@ -285,11 +302,38 @@ fn revisar(valor: &str, zona: &str, hechos: &[Hecho], maximo: usize, nombre: &st
     Ok(())
 }
 
-/// El texto con el valor de cada `{H1}` puesto, o el motivo fijo si no pasa.
+/// `{H1}/{H1}`, `{H1}:12` o `12:{H1}` se leen como fecha o razón: una marca no se une por `/` o `:`
+/// a otra marca ni a un dígito.
+fn marcas_unidas(valor: &str) -> bool {
+    let c: Vec<char> = valor.chars().collect();
+    (1..c.len().saturating_sub(1)).any(|i| {
+        let (antes, despues) = (c[i - 1], c[i + 1]);
+        matches!(c[i], '/' | ':')
+            && (antes == '}' || antes.is_numeric())
+            && (despues == '{' || despues.is_numeric())
+            && (antes == '}' || despues == '{')
+    })
+}
+
+/// El texto con el valor de cada `{H1}` puesto, o el motivo fijo si no pasa. El código de la
+/// propia zona vale tal cual está escrito, sea cual sea su forma, pero no pegado a otra letra,
+/// cifra o marca.
 fn poner(valor: &str, zona: &str, hechos: &[Hecho]) -> Result<String, String> {
-    marcas::sustituir(valor, hechos, &[zona.to_owned()], &mut Vec::new())
-        .map(|(texto, _)| texto)
-        .map_err(|motivo| if motivo == marcas::SUELTA { CIFRA } else { MARCA }.to_owned())
+    let trozos: Vec<&str> = if zona.is_empty() { vec![valor] } else { valor.split(zona).collect() };
+    let pega = |c: Option<char>, marca: char| c.is_some_and(|c| c.is_alphanumeric() || c == marca);
+    let mut salida = String::with_capacity(valor.len());
+    for (k, trozo) in trozos.iter().enumerate() {
+        if k > 0 {
+            if pega(trozos[k - 1].chars().last(), '}') || pega(trozo.chars().next(), '{') {
+                return Err(CIFRA.to_owned());
+            }
+            salida.push_str(zona);
+        }
+        let (puesto, _) = marcas::sustituir(trozo, hechos, &[], &mut Vec::new())
+            .map_err(|motivo| if motivo == marcas::SUELTA { CIFRA } else { MARCA }.to_owned())?;
+        salida.push_str(&puesto);
+    }
+    Ok(salida)
 }
 
 /// Plantilla fija (S7): sin IA, a partir de la medida, la amenaza, `H1` si existe y las tres
@@ -329,6 +373,109 @@ fn amenaza(tipo: &str) -> &str {
         "incendio" => "incendio forestal",
         otro => otro,
     }
+}
+
+/// Zonas a la vez en un lote.
+const A_LA_VEZ: usize = 3;
+
+/// Un lote (S9): las zonas de a tres a la vez, en el orden recibido, dentro de `presupuesto`. Tras
+/// un fallo del servidor, con la IA apagada o sin tiempo, las que faltan salen con plantilla.
+pub async fn redactar_lote(config: &Ia, modelo: Option<&str>, zonas: Vec<Zona>, presupuesto: Duration) -> Vec<(Zona, Redaccion)> {
+    let inicio = Instant::now();
+    let vivo = AtomicBool::new(modelo.is_some());
+    let mut salida = Vec::with_capacity(zonas.len());
+    for grupo in zonas.chunks(A_LA_VEZ) {
+        let (a, b, c) = tokio::join!(
+            una(config, modelo, grupo.first(), inicio, presupuesto, &vivo),
+            una(config, modelo, grupo.get(1), inicio, presupuesto, &vivo),
+            una(config, modelo, grupo.get(2), inicio, presupuesto, &vivo),
+        );
+        salida.extend(grupo.iter().cloned().zip([a, b, c].into_iter().flatten()));
+    }
+    salida
+}
+
+async fn una(config: &Ia, modelo: Option<&str>, zona: Option<&Zona>, inicio: Instant, presupuesto: Duration, vivo: &AtomicBool) -> Option<Redaccion> {
+    let zona = zona?;
+    let desde = Instant::now();
+    let Some(modelo) = modelo.filter(|_| vivo.load(Ordering::Relaxed)) else {
+        return Some(con_plantilla(zona, SIN_SERVIDOR, desde));
+    };
+    if inicio.elapsed() >= presupuesto {
+        return Some(con_plantilla(zona, SIN_TIEMPO, desde));
+    }
+    if !sigue_encendida().await {
+        return Some(con_plantilla(zona, APAGADA, desde));
+    }
+    let (redaccion, sigue) = redactar(config, modelo, zona, inicio, presupuesto).await;
+    if !sigue {
+        vivo.store(false, Ordering::Relaxed);
+    }
+    Some(redaccion)
+}
+
+/// Si el texto de la redacción pasa la verificación de su zona.
+pub fn valido(zona: &Zona, redaccion: &Redaccion) -> Result<(), Rechazo> {
+    verificar(&redaccion.texto, &zona.codigo, &zona.tipo, &zona.hechos)
+}
+
+/// Guarda un borrador por zona en una transacción, releyendo el estado de cada intervención: una
+/// zona que ya no está activa o cuyo texto no pasa no deja borrador y se informa con su motivo.
+pub async fn guardar(decision: &Decision, redactadas: Vec<(Zona, Redaccion)>, user_id: Option<u64>) -> laravel::Result<(Vec<Boletin>, Vec<Value>)> {
+    let origen = laravel::config().section::<Ia>().origen.clone();
+    db::transaction(async |_| {
+        let (mut guardados, mut sin_boletin) = (Vec::new(), Vec::new());
+        for (zona, redaccion) in &redactadas {
+            let activa = Intervencion::query()
+                .filter(Intervencion::decision_id.eq(decision.id) & Intervencion::zona.eq(zona.codigo.clone()))
+                .order_by(Intervencion::id.desc())
+                .first()
+                .await?
+                .is_some_and(|i| i.estado.es_activa());
+            let motivo = if !activa {
+                Some(NO_ACTIVA)
+            } else {
+                valido(zona, redaccion).err().map(|_| SIN_PLANTILLA)
+            };
+            if let Some(motivo) = motivo {
+                tracing::info!(motivo, "Boletín: la zona queda sin borrador.");
+                sin_boletin.push(json!({ "zona": zona.codigo, "motivo": motivo }));
+                continue;
+            }
+            update!(Boletin::query().filter(
+                Boletin::decision_id.eq(decision.id)
+                    & Boletin::zona.eq(zona.codigo.clone())
+                    & Boletin::estado.eq(EstadoBoletin::Borrador)
+            ) {
+                estado: EstadoBoletin::Retirado,
+            })
+            .await?;
+            guardados.push(
+                create!(Boletin {
+                    version: decision.version,
+                    decision_id: decision.id,
+                    zona: zona.codigo.clone(),
+                    estado: EstadoBoletin::Borrador,
+                    contenido: JsonColumna(contenido(zona, redaccion)),
+                    modelo: redaccion.modelo.clone(),
+                    origen: redaccion.modelo.as_ref().map(|_| origen.clone()),
+                    ms: redaccion.ms,
+                    creado_por: user_id,
+                    publicado_por: None::<u64>,
+                    publicado_en: None::<laravel::time::Timestamp>,
+                })
+                .await?,
+            );
+        }
+        Ok((guardados, sin_boletin))
+    })
+    .await
+}
+
+/// Título, resumen o SMS vacíos al poner las marcas: no se publica ni sirve de aviso.
+pub fn en_blanco(b: &Boletin) -> bool {
+    let vista = vista(b);
+    ["titulo", "resumen", "sms"].iter().any(|k| vista[k].as_str().is_none_or(|t| t.trim().is_empty()))
 }
 
 // ------------------------------------------------------------------ guardado y contrato (S10, S11)
@@ -467,3 +614,4 @@ pub async fn agregar_publicados(vista: &mut Value, v: i64, ultimas: &BTreeMap<St
 pub async fn sigue_encendida() -> bool {
     InterruptorIa::actual().await.unwrap_or(false)
 }
+

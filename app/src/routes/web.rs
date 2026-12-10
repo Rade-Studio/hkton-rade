@@ -1,5 +1,5 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
-use laravel::http::middleware::Throttle;
+use laravel::http::middleware::{Throttle, Timeout};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
@@ -48,13 +48,17 @@ pub fn routes(route: &mut Router) {
         .middleware(Throttle::per_minute(20).bucket("ia-interruptor"));
     route
         .post("/api/segunda-opinion", segundas_opiniones::store)
-        .middleware(Throttle::per_minute(6).bucket("segunda-opinion"));
+        .middleware(Throttle::per_minute(6).bucket("segunda-opinion"))
+        // Más que el total de la consulta (120 s)...
+        .middleware(Timeout::after(130.seconds()));
     route
         .get("/api/segunda-opinion/ultima", segundas_opiniones::show)
         .middleware(Throttle::per_minute(60).bucket("segunda-opinion-ultima"));
     route
         .post("/api/decisiones/{id}/boletines", decision_boletines::store)
-        .middleware(Throttle::per_minute(3).bucket("boletines-redactar"));
+        .middleware(Throttle::per_minute(3).bucket("boletines-redactar"))
+        // Más que el presupuesto del lote (100 s): lo termina el lote, nunca el corte de 30 s...
+        .middleware(Timeout::after(120.seconds()));
     route
         .get("/api/boletines", boletines::index)
         .middleware(Throttle::per_minute(60).bucket("boletines-lista"));

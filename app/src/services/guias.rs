@@ -38,6 +38,16 @@ pub fn revisadas(archivo: &str) -> Result<Vec<Guia>, String> {
         .collect())
 }
 
+static IDS: LazyLock<Vec<String>> = LazyLock::new(|| {
+    let archivo: serde_json::Value = serde_json::from_str(ARCHIVO).expect("app/data/guias.json no es válido");
+    archivo["guias"].as_array().into_iter().flatten().filter_map(|g| g["id"].as_str().map(str::to_owned)).collect()
+});
+
+/// Los ids de todas las guías del archivo, revisadas o no: ninguno puede ir dentro de un texto.
+pub fn ids() -> &'static [String] {
+    &IDS
+}
+
 /// Todas las guías revisadas.
 pub fn todas() -> &'static [Guia] {
     &REVISADAS
