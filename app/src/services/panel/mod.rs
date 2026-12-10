@@ -196,10 +196,9 @@ impl Version {
     }
 
     /// El plan y los resultados tipados del motor para esta versión.
-    pub fn motor(&self) -> laravel::Result<&Motor> {
-        self.motor
-            .as_ref()
-            .ok_or_else(|| laravel::Error::msg("la versión en uso no trae el plan del motor"))
+    /// `None` si la versión no viene del motor (por ejemplo, la armada con `Panel::desde`).
+    pub fn motor(&self) -> Option<&Motor> {
+        self.motor.as_ref()
     }
 
     pub fn vista(&self, rol: Rol) -> &Value {

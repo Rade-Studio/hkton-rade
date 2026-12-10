@@ -53,7 +53,7 @@ export interface IntervencionCampo {
 
 export interface Intervencion extends IntervencionCampo {
     costo: number;
-    bajan: number;
+    bajan: number | null;
     eventos: Evento[];
 }
 
@@ -74,12 +74,13 @@ export interface Decision {
     intervenciones: Intervencion[];
 }
 
+/** Las cifras vienen vacías cuando los datos en uso no tienen el plan calculado. */
 export interface Resumen {
-    criticos_hoy: number;
-    criticos_esperados: number;
-    bajan_esperados: number;
-    bajan_en_ejecucion: number;
-    bajan_verificados: number;
+    criticos_hoy: number | null;
+    criticos_esperados: number | null;
+    bajan_esperados: number | null;
+    bajan_en_ejecucion: number | null;
+    bajan_verificados: number | null;
 }
 
 /** GET /api/intervenciones para Planeación. */

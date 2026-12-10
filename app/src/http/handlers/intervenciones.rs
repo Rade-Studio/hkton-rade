@@ -26,7 +26,7 @@ pub async fn index(auth: Auth<User>) -> laravel::Result<Response> {
         return Ok(Json(json!({ "version": actual.v, "intervenciones": activas })).into_response());
     }
 
-    let motor = actual.motor()?;
+    let motor = actual.motor();
     let lista = Decision::query()
         .filter(Decision::version.eq(actual.v))
         .order_by(Decision::id)
@@ -42,18 +42,37 @@ pub async fn index(auth: Auth<User>) -> laravel::Result<Response> {
             .await?
     };
 
-    let (mut esperados, mut en_ejecucion, mut verificados) = (0, 0, 0);
-    for i in &intervenciones {
-        let bajan = decisiones::bajan(motor, &i.zona);
-        match i.estado {
-            EstadoIntervencion::Cancelada => continue,
-            EstadoIntervencion::EnEjecucion => en_ejecucion += bajan,
-            EstadoIntervencion::Verificada => verificados += bajan,
-            EstadoIntervencion::Aprobada => {}
+    // Sin el plan del motor no se sabe cuántos críticos baja cada zona: las cifras van nulas...
+    let resumen = match motor {
+        Some(motor) => {
+            let (mut esperados, mut en_ejecucion, mut verificados) = (0, 0, 0);
+            for i in &intervenciones {
+                let bajan = decisiones::bajan(motor, &i.zona);
+                match i.estado {
+                    EstadoIntervencion::Cancelada => continue,
+                    EstadoIntervencion::EnEjecucion => en_ejecucion += bajan,
+                    EstadoIntervencion::Verificada => verificados += bajan,
+                    EstadoIntervencion::Aprobada => {}
+                }
+                esperados += bajan;
+            }
+            let criticos_hoy = motor.plan.meta.antes.crit as i64;
+            json!({
+                "criticos_hoy": criticos_hoy,
+                "criticos_esperados": criticos_hoy - esperados,
+                "bajan_esperados": esperados,
+                "bajan_en_ejecucion": en_ejecucion,
+                "bajan_verificados": verificados,
+            })
         }
-        esperados += bajan;
-    }
-    let criticos_hoy = motor.plan.meta.antes.crit as i64;
+        None => json!({
+            "criticos_hoy": null,
+            "criticos_esperados": null,
+            "bajan_esperados": null,
+            "bajan_en_ejecucion": null,
+            "bajan_verificados": null,
+        }),
+    };
 
     let decisiones: Vec<Value> = lista
         .iter()
@@ -65,7 +84,7 @@ pub async fn index(auth: Auth<User>) -> laravel::Result<Response> {
                 .filter(|i| i.decision_id == d.id)
                 .map(|i| {
                     let mut fila = intervencion_json(i);
-                    fila["bajan"] = json!(decisiones::bajan(motor, &i.zona));
+                    fila["bajan"] = json!(motor.map(|m| decisiones::bajan(m, &i.zona)));
                     fila["eventos"] = eventos
                         .iter()
                         .filter(|e| e.intervencion_id == i.id)
@@ -78,16 +97,9 @@ pub async fn index(auth: Auth<User>) -> laravel::Result<Response> {
         })
         .collect();
 
-    Ok(Json(json!({
-        "version": actual.v,
-        "resumen": {
-            "criticos_hoy": criticos_hoy,
-            "criticos_esperados": criticos_hoy - esperados,
-            "bajan_esperados": esperados,
-            "bajan_en_ejecucion": en_ejecucion,
-            "bajan_verificados": verificados,
-        },
-        "decisiones": decisiones,
-    }))
-    .into_response())
+    let mut cuerpo = json!({ "version": actual.v, "resumen": resumen, "decisiones": decisiones });
+    if motor.is_none() {
+        cuerpo["mensaje"] = json!(decisiones::SIN_PLAN);
+    }
+    Ok(Json(cuerpo).into_response())
 }

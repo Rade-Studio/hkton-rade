@@ -30,7 +30,10 @@ pub async fn store(auth: Auth<User>, Params(id): Params<u64>, Valid(avance): Val
     let Some(user) = auth.user().await? else {
         return Err(laravel::abort(403));
     };
-    let v = laravel::resolve::<Panel>().await?.actual().v;
+    let panel = laravel::resolve::<Panel>().await?;
+    // El mismo candado que aprobar, publicar y activar: la versión no cambia entre la revisión y el cambio...
+    let _cambio = panel.cambio.lock().await;
+    let v = panel.actual().v;
     let Some(intervencion) = Intervencion::find(id).await? else {
         return Err(laravel::abort(404));
     };

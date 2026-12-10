@@ -21,7 +21,9 @@ pub async fn index(auth: Auth<User>, Query(consulta): Query<ConMonto>) -> larave
     };
 
     let actual = laravel::resolve::<Panel>().await?.actual();
-    let motor = actual.motor()?;
+    let Some(motor) = actual.motor() else {
+        invalid!(monto => decisiones::SIN_PLAN);
+    };
     let ultimas = decisiones::ultimas(actual.v).await?;
     let estrategias: Vec<_> = Criterio::TODOS
         .into_iter()

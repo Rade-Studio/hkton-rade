@@ -48,7 +48,9 @@ pub async fn store(auth: Auth<User>, Valid(nueva): Valid<NuevaDecision>) -> lara
     // Sin activar otra versión a mitad de camino, y una aprobación a la vez...
     let _cambio = panel.cambio.lock().await;
     let actual = panel.actual();
-    let motor = actual.motor()?;
+    let Some(motor) = actual.motor() else {
+        invalid!(monto => decisiones::SIN_PLAN);
+    };
 
     let (decision, intervenciones) = db::transaction(async |_| {
         let ultimas = decisiones::ultimas(actual.v).await?;

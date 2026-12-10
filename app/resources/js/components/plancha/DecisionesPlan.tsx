@@ -26,6 +26,9 @@ import {
     vulnerables,
 } from '../../lib/decisiones';
 import { fmt } from '../../lib/panel';
+
+/** Una cifra, o una raya cuando el servidor no pudo calcularla. */
+const cifra = (n: number | null) => (n == null ? '—' : fmt(n));
 import { EnviarAviso } from '../panel/avisos/EnviarAviso';
 import { useEstado } from '../panel/estado';
 
@@ -354,17 +357,17 @@ function Seguimiento({
         <>
             <div className="pl-tres dec-cifras">
                 <div>
-                    <p>{fmt(r.criticos_esperados)}</p>Críticos esperados
+                    <p>{cifra(r.criticos_esperados)}</p>Críticos esperados
                 </div>
                 <div>
-                    <p>{fmt(r.bajan_en_ejecucion)}</p>En intervención
+                    <p>{cifra(r.bajan_en_ejecucion)}</p>En intervención
                 </div>
                 <div>
-                    <p>{fmt(r.bajan_verificados)}</p>Verificados
+                    <p>{cifra(r.bajan_verificados)}</p>Verificados
                 </div>
             </div>
             <p className="pl-nota">
-                Hoy hay {fmt(r.criticos_hoy)} críticos. Aprobar no cambia ningún puntaje: un riesgo cuenta como
+                Hoy hay {cifra(r.criticos_hoy)} críticos. Aprobar no cambia ningún puntaje: un riesgo cuenta como
                 resuelto solo cuando Campo lo verifica.
             </p>
             <p className="et dec-tit">Estado por zona</p>
@@ -428,7 +431,7 @@ function Seguimiento({
                                     {d.intervenciones.map((i) => (
                                         <li key={i.id}>
                                             <span className="dec-int">
-                                                <b>{i.zona}</b> · {dinero(i.costo)} · bajan {fmt(i.bajan)}
+                                                <b>{i.zona}</b> · {dinero(i.costo)} · bajan {cifra(i.bajan)}
                                                 <PastillaEstado estado={i.estado} />
                                             </span>
                                             <ul className="dec-eventos">

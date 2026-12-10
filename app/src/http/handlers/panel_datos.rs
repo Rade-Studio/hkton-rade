@@ -31,7 +31,14 @@ pub async fn show(auth: Auth<User>, Query(consulta): Query<VerComo>) -> laravel:
     };
 
     let actual = panel.actual();
-    let ultimas = decisiones::ultimas(actual.v).await?;
+    // Si falla la consulta de estados, el panel sale sin ellos en vez de caerse...
+    let ultimas = match decisiones::ultimas(actual.v).await {
+        Ok(ultimas) => ultimas,
+        Err(error) => {
+            laravel::report(error);
+            Default::default()
+        }
+    };
     if ultimas.is_empty() {
         return Ok(Json(actual.vista(vista)).into_response());
     }

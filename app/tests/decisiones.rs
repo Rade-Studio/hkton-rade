@@ -1,10 +1,12 @@
 //! Decisión del plan: estrategias, aprobar un presupuesto e intervenciones por zona (S8 y S10).
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use app::config::panel::PanelConfig;
 use app::models::{Rol, User};
+use app::services::panel::{Panel, agregar_estados};
 use laravel::testing::{TestRequest, TestResponse};
 use laravel::testing::prelude::*;
 use riesgo::{Criterio, Pesos, Plan, Resultado};
@@ -526,4 +528,106 @@ async fn con_cinco_mil_millones_solo_costo_beneficio_es_aprobable(app: Applicati
     assert_eq!(d["decision"]["criticos_despues"], 74);
     assert_eq!(d["decision"]["personas"], 113);
     Ok(())
+}
+
+// ------------------------------------------------------------------ revisión
+
+#[laravel::test]
+async fn una_nota_de_solo_espacios_no_verifica(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let campo = usuario(Rol::Campo).await?;
+    let cuerpo = aprobar(&app, &planeacion, MONTO_DOS_PRIMERAS, "criticos").await;
+    let id = &cuerpo["intervenciones"][0]["id"];
+    avanzar(&app, &planeacion, id, "en_ejecucion", None).await.assert_ok();
+
+    let response = avanzar(&app, &campo, id, "verificada", Some("   ")).await;
+
+    response.assert_status(422);
+    assert_eq!(response.json()["errors"]["nota"][0], "Escribe qué se verificó en campo.");
+    app.assert_database_has("intervenciones", json!({ "id": id, "estado": "en_ejecucion" })).await;
+    app.assert_database_count("intervencion_eventos", 3).await;
+    Ok(())
+}
+
+#[laravel::test]
+async fn un_estado_destino_desconocido_da_422(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let cuerpo = aprobar(&app, &planeacion, MONTO_DOS_PRIMERAS, "criticos").await;
+    let id = &cuerpo["intervenciones"][0]["id"];
+
+    let response = avanzar(&app, &planeacion, id, "terminada", None).await;
+
+    response.assert_status(422);
+    assert_eq!(response.json()["errors"]["a"][0], "No se puede pasar de aprobada a terminada.");
+    app.assert_database_has("intervenciones", json!({ "id": id, "estado": "aprobada" })).await;
+    app.assert_database_count("intervencion_eventos", 2).await;
+    Ok(())
+}
+
+const SIN_PLAN: &str = "Los datos en uso todavía no tienen el plan calculado.";
+
+/// Una versión sin el plan tipado del motor, como la que arma `Panel::desde`.
+fn panel_sin_plan() -> Panel {
+    Panel::desde(json!({ "zonas": { "ZI-05": { "nom": "Cinco", "inm": 10 } } }))
+}
+
+#[laravel::test]
+async fn estrategias_sin_plan_calculado_da_422(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    app.swap(panel_sin_plan());
+
+    let response = app.get("/api/estrategias?monto=5000000").acting_as(&planeacion).header("Accept", "application/json").await;
+
+    response.assert_status(422);
+    assert_eq!(response.json()["errors"]["monto"][0], SIN_PLAN);
+    Ok(())
+}
+
+#[laravel::test]
+async fn aprobar_sin_plan_calculado_da_422_y_no_guarda_nada(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    app.swap(panel_sin_plan());
+
+    let response = app
+        .post("/api/decisiones")
+        .acting_as(&planeacion)
+        .json(json!({ "monto": MONTO_DOS_PRIMERAS, "criterio": "criticos" }))
+        .await;
+
+    response.assert_status(422);
+    assert_eq!(response.json()["errors"]["monto"][0], SIN_PLAN);
+    app.assert_database_count("decisiones", 0).await;
+    Ok(())
+}
+
+#[laravel::test]
+async fn la_lista_sin_plan_calculado_trae_lo_guardado_sin_cifras_de_criticos(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let cuerpo = aprobar(&app, &planeacion, MONTO_DOS_PRIMERAS, "criticos").await;
+    app.swap(panel_sin_plan());
+
+    let lista = intervenciones(&app, &planeacion).await;
+
+    assert_eq!(lista["version"], 1);
+    assert_eq!(lista["mensaje"], SIN_PLAN);
+    assert_eq!(
+        lista["resumen"],
+        json!({ "criticos_hoy": null, "criticos_esperados": null, "bajan_esperados": null, "bajan_en_ejecucion": null, "bajan_verificados": null })
+    );
+    let decision = &lista["decisiones"][0];
+    assert_eq!(decision["id"], cuerpo["decision"]["id"]);
+    assert_eq!(decision["intervenciones"][0]["zona"], "ZI-05");
+    assert_eq!(decision["intervenciones"][0]["bajan"], Value::Null);
+    assert_eq!(decision["intervenciones"][0]["eventos"][0]["a"], "aprobada");
+    Ok(())
+}
+
+#[test]
+fn sin_estados_el_panel_queda_igual() {
+    let mut vista = json!({ "zonas": { "ZI-05": { "nom": "Cinco" } } });
+    let antes = vista.clone();
+
+    agregar_estados(&mut vista, &BTreeMap::new());
+
+    assert_eq!(vista, antes);
 }

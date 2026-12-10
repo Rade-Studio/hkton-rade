@@ -38,3 +38,7 @@ Las tres cifras de `GET /api/intervenciones` (`resumen`) suman, por zona, los cr
 ## Qué ve el público
 
 En `/api/panel`, solo `zonas[id].estado` (`aprobada`, `en_ejecucion` o `verificada`) cuando la última intervención de la zona no está cancelada. Nunca montos, notas, decisiones, viviendas ni hogares. Sin intervenciones, la respuesta es la misma de antes.
+
+## Límites
+
+La regla de una sola intervención por zona se apoya en un candado dentro del proceso del servidor: es correcta con la única instancia que se despliega hoy, pero con varias instancias haría falta una protección en la base de datos. Si la consulta de estados falla, `/api/panel` se sirve sin el estado de las zonas (como antes de esta función) y el error queda reportado.

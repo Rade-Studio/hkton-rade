@@ -9,6 +9,8 @@ use serde::Serialize;
 use crate::models::{Criterio, Decision, EstadoIntervencion, Intervencion};
 use crate::services::panel::Motor;
 
+pub const SIN_PLAN: &str = "Los datos en uso todavía no tienen el plan calculado.";
+
 /// Lo que se lograría con un monto y una estrategia. Montos en miles de pesos.
 #[derive(Debug, Clone, Serialize)]
 pub struct Estrategia {
