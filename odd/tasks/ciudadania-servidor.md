@@ -45,3 +45,9 @@ Rama base: `main` después de #53. Sigue a `odd/tasks/rework-plancha.md` (Log L1
     - la vista falla cerrada si faltan datos o el total no cuadra;
     - el nivel después del plan exige 5 viviendas con puntaje.
 
+- **L2 verificación E2E:** Playwright/Chromium en :8102, 1440×900 y 390×844: pasos 1–5 (conteos con «—», plan, alta con «Listo» y baja), Mi vivienda (error de clave), reporte R-2026-000001/2, política y vistas de Planeación/Campo pasan; sin errores de consola. La pantalla dice «Recibimos tu reporte», no «Reporte listo».
+- **L3** T3–T5: revisiones nativas (ítem 2) aprobadas para inscripciones (review-964576cad4929133), reportes (review-b0634194f0c63a6d) y el endurecimiento (review-05978bb7f2c31846).
+  - La revisión del consentimiento partido en tres se detuvo sin veredicto por falta de contexto (review-1f2f4f372f6cad00); se cubrió con la del endurecimiento.
+  - 142 pruebas del servidor y 55 del cliente pasan.
+  - Pendiente: la baja no verifica que quien la pide sea dueño del celular (hoy no hay envíos a inscritos).
+
