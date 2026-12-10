@@ -24,6 +24,7 @@ import {
 } from './comun';
 import { Consentimiento } from './Consentimiento';
 import { FichaImprimible } from './FichaImprimible';
+import { BoletinZona } from './TarjetaBoletin';
 import DecisionesEstadoZona from '../plancha/DecisionesPublico';
 
 export interface EstadoPasos {
@@ -119,7 +120,20 @@ const conZona = (x: EstadoPasos, d: PanelDatos, id: string, extra?: Partial<Esta
 });
 
 /** Franja de nivel y ficha de la zona (paso 1 y fin). */
-export function FichaZona({ d, id, dat, hoy }: { d: PanelDatos; id: string; dat: string; hoy?: React.ReactNode }) {
+export function FichaZona({
+    d,
+    id,
+    dat,
+    hoy,
+    boletin = true,
+}: {
+    d: PanelDatos;
+    id: string;
+    dat: string;
+    hoy?: React.ReactNode;
+    /** falso cuando la misma tarjeta ya va junto a «Mi vivienda» en esta pantalla */
+    boletin?: boolean;
+}) {
     const z = d.zonas[id];
     const n = nivelZona(d, z);
     return (
@@ -133,6 +147,7 @@ export function FichaZona({ d, id, dat, hoy }: { d: PanelDatos; id: string; dat:
                 <p className="civ-dat">{dat}</p>
                 {hoy}
             </div>
+            {boletin && <BoletinZona boletin={z.boletin} className="civ-boletin-zona" />}
         </>
     );
 }
@@ -237,6 +252,7 @@ function Paso1({ d, s, set }: { d: PanelDatos; s: EstadoPasos; set: Props['set']
                     id={s.zona}
                     dat={`${d.zonas[s.zona].loc} · Barrios: ${d.zonas[s.zona].bar}`}
                     hoy={<HoyClima d={d} id={s.zona} />}
+                    boletin={!(casa && r?.estado === 'vivienda' && r.zona.id === s.zona)}
                 />
             )}
             <div className="civ-plegable">
@@ -374,6 +390,9 @@ function Paso1({ d, s, set }: { d: PanelDatos; s: EstadoPasos; set: Props['set']
                                 </div>
                                 <FichaImprimible r={r} />
                             </div>
+                        )}
+                        {casa && r?.estado === 'vivienda' && (
+                            <BoletinZona boletin={d.zonas[r.zona.id]?.boletin} className="civ-boletin-viv" />
                         )}
                     </>
                 )}

@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use laravel::validation::{ValidatesRequest, invalid};
 use serde_json::json;
 
-use crate::models::{Decision, EstadoIntervencion, Intervencion, IntervencionEvento, Rol, User};
+use crate::models::{Boletin, Decision, EstadoBoletin, EstadoIntervencion, Intervencion, IntervencionEvento, Rol, User};
 use crate::services::panel::Panel;
 
 /// Mover una intervención al siguiente estado (S10.6). Público y sin sesión: 403 siempre.
@@ -72,6 +72,17 @@ pub async fn store(auth: Auth<User>, Params(id): Params<u64>, Valid(avance): Val
             created_at: laravel::now(),
         })
         .await?;
+        // Cancelar retira sus boletines (S9); avanzar y verificar no llaman al modelo...
+        if a == EstadoIntervencion::Cancelada {
+            update!(Boletin::query().filter(
+                Boletin::decision_id.eq(intervencion.decision_id)
+                    & Boletin::zona.eq(intervencion.zona.clone())
+                    & Boletin::estado.is_in([EstadoBoletin::Borrador, EstadoBoletin::Publicado])
+            ) {
+                estado: EstadoBoletin::Retirado,
+            })
+            .await?;
+        }
         Ok(())
     })
     .await?;

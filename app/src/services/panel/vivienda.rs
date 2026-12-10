@@ -178,7 +178,7 @@ fn que_hacer(publico: &Value, zona: &str) -> Value {
     publico["fichas"][tipo].clone()
 }
 
-fn medida(me: &str) -> &'static str {
+pub fn medida(me: &str) -> &'static str {
     match me {
         "reubicar" => "Reubicar",
         "obra" => "Mitigar con obra",

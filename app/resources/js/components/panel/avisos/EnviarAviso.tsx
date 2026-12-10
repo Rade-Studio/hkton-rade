@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { enviarAvisoBoletin } from '../../../lib/boletines';
 import { configAvisos, enviarAviso, type Aviso, type ConfigAvisos, type NivelAviso } from '../../../lib/avisos';
 import { fmt } from '../../../lib/panel';
 import { useEstado } from '../estado';
@@ -13,11 +14,16 @@ export function EnviarAviso({
     nivel,
     motivo,
     condicion,
+    boletin,
+    etiqueta = 'Enviar aviso',
 }: {
     zona: string;
     nivel?: NivelAviso;
     motivo?: string;
     condicion?: string;
+    /** Boletín publicado: el SMS es su `vista.sms`, de solo lectura; el servidor lo toma por `boletin_id` (RF-A7). */
+    boletin?: { id: number; sms: string };
+    etiqueta?: string;
 }) {
     const { d } = useEstado();
     const { auth } = usePage<{ auth: { usuario: { rol: string } | null } }>().props;
@@ -33,7 +39,9 @@ export function EnviarAviso({
     const enviar = async () => {
         setPaso({ tipo: 'enviando' });
         try {
-            setResultado(await enviarAviso(zona, nivel, motivo, condicion));
+            setResultado(
+                await (boletin ? enviarAvisoBoletin(zona, boletin.id) : enviarAviso(zona, nivel, motivo, condicion)),
+            );
         } catch {
             setResultado('No se pudo enviar el aviso.');
         } finally {
@@ -45,6 +53,13 @@ export function EnviarAviso({
         <div className="aviso-sms" onClick={(e) => e.stopPropagation()}>
             {paso.tipo === 'confirmar' ? (
                 <>
+                    {boletin && (
+                        <>
+                            <p className="et">SMS del boletín publicado</p>
+                            <p className="aviso-sms-texto">{boletin.sms}</p>
+                            <p className="pl-sub">Para cambiarlo, edita y publica de nuevo el boletín.</p>
+                        </>
+                    )}
                     <p>
                         Llegaría a <b className="num">{fmt(hogares)}</b> hogares que aceptaron ·{' '}
                         {!paso.config ? (
@@ -68,7 +83,7 @@ export function EnviarAviso({
                 </>
             ) : (
                 <button className="btn" disabled={paso.tipo === 'enviando'} onClick={abrir}>
-                    {paso.tipo === 'enviando' ? 'Enviando…' : 'Enviar aviso'}
+                    {paso.tipo === 'enviando' ? 'Enviando…' : etiqueta}
                 </button>
             )}
             {resultado && <Resultado r={resultado} />}

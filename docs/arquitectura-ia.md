@@ -56,3 +56,15 @@ No sale nunca: códigos de inmueble, direcciones, datos de hogares o personas, t
 - `GET /api/ia`: 60 por minuto; `POST /api/ia`: 20 por minuto.
 - Las dos peticiones al servidor de IA no siguen redirecciones.
 - Una respuesta con más de 24 llamadas a herramientas se trata como ilegible; un título de más de 160 caracteres o un texto de más de 1.200 se descarta como «forma inválida».
+
+## Boletín por zona
+
+El cliente de chat (`services/ia`) y la verificación de marcas (`services/ia/marcas.rs`) son comunes a la segunda opinión y al boletín; `services/boletines.rs` arma el boletín.
+
+- **Qué sale**: por zona, un mensaje con `zona`, `amenaza`, `medida`, `estado_intervencion`, `nivel` (del puntaje medio de la zona), `hechos` (solo `H1`, «Inmuebles en riesgo crítico que bajarían de nivel en la zona», si vale al menos 5) y `guias` (`id` y `texto` de las guías revisadas de su amenaza y las `general`). Nunca montos, costos, notas, estrategia, otras zonas, inmuebles, hogares, teléfonos, direcciones ni barrios. Una petición por zona, sin herramientas, con `response_format` `json_schema` estricto. `tests/boletines.rs` captura cada petición y lo comprueba.
+- **Verificación**: cifras solo con `{H1}`; solo el código de la propia zona; sin meses ni plazos («mañana», «la próxima semana», «este mes», «este año», «en pocos días»); sin ids de guía en el texto; guías revisadas y de la zona; longitudes con las marcas puestas (título 80, resumen 280, hasta tres frases de 120, SMS 160). Si no pasa, un reintento; luego plantilla. Servidor caído u ocupado, IA apagada a mitad del lote o lote de más de 100 s: plantilla para esa zona y las siguientes. El motivo se guarda con un texto fijo.
+- **Plantilla fija**: «Plan de prevención en la zona ZD-01»; «En la zona ZD-01, con amenaza de deslizamiento, el Distrito aprobó esta medida: mitigar con obra. Con el plan, {H1} inmuebles en riesgo crítico bajarían de nivel.»; dos frases fijas por medida; las tres primeras guías; un SMS sin cifras. Pasa la misma verificación.
+- **Cuándo llamar** (fijo): «En una emergencia llama al 123. Para reportes y trámites del Distrito, Línea 195.»
+- **Estados**: `borrador → publicado → retirado`, en la tabla `boletines`. A lo sumo un borrador y un publicado por decisión y zona; redactar de nuevo retira el borrador anterior y nunca el publicado; publicar retira el publicado anterior; cancelar la intervención retira sus boletines. Editar pasa por la misma verificación (`{H1}` es la única forma de escribir una cifra). Publicar, editar y retirar no llaman al modelo.
+- **Público**: `zonas[id].boletin` en `/api/panel` (`titulo`, `resumen`, `que_haremos`, `acciones` con `texto`, `fuente` y `url`, `cuando_llamar`, `publicado_en`, `con_ia`), solo publicado, de la versión activa y con la intervención no cancelada; igual para los tres roles.
+

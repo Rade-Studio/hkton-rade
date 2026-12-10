@@ -47,7 +47,7 @@ Contrato de la API (rutas reales de `app/src/routes/web.rs` y `app/src/routes/ap
 | `GET /api/versiones` | Planeación | Versiones de datos publicadas |
 | `POST /api/versiones/{v}/activar` | Planeación | Vuelve a una versión anterior |
 | `GET /api/avisos` | Planeación | Últimos avisos y estado de cada SMS |
-| `POST /api/avisos` | Planeación; 6 por minuto | Aviso enviado o anotado en modo registro |
+| `POST /api/avisos` | Planeación; 6 por minuto | Aviso enviado o anotado; con `boletin_id`, el SMS es el `sms` de ese boletín publicado |
 | `GET /api/visitas` | Campo y Planeación | Inmuebles visitados en la versión activa |
 | `POST /api/visitas` | Campo y Planeación; 20 por minuto | Visita guardada |
 | `GET /api/estrategias?monto=` | Planeación; 60 por minuto | Las tres estrategias con el mismo monto (miles de pesos) |
@@ -55,6 +55,9 @@ Contrato de la API (rutas reales de `app/src/routes/web.rs` y `app/src/routes/ap
 | `GET /api/ia`, `POST /api/ia` | Planeación; 60 y 20 por minuto | Estado del interruptor de la IA; encenderla o apagarla |
 | `POST /api/segunda-opinion` | Planeación, con la IA encendida; 6 por minuto | Objeciones y una mejora con cifras del motor (ver `arquitectura-ia.md`) |
 | `GET /api/segunda-opinion/ultima?criterio=&monto=` | Planeación, aun con la IA apagada o sin configurar; 60 por minuto | Última opinión guardada de la versión activa, sin llamar al modelo; 404 si no hay |
+| `POST /api/decisiones/{id}/boletines` | Planeación, con la IA encendida; 3 por minuto | Un borrador por zona activa (ver `arquitectura-ia.md`) |
+| `GET /api/boletines?decision=` | Planeación; 60 por minuto | Boletines de la decisión |
+| `PATCH /api/boletines/{id}`, `POST …/publicar`, `POST …/retirar` | Planeación, aun con la IA apagada; 20 por minuto | Borrador editado, publicado o retirado |
 | `GET /api/intervenciones` | Planeación: todo; Campo: zona, medida y estado de las activas | Decisiones, cronología y las tres cifras |
 | `POST /api/intervenciones/{id}/avanzar` | Planeación (en ejecución, cancelada); Campo (verificada, con nota); 20 por minuto | Nuevo estado |
 | `POST /api/vivienda` | Todos, sin sesión; límites por IP | «Mi vivienda»: agregados del barrio o zona, y con clave de visita, la vivienda |
