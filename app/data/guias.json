@@ -75,7 +75,7 @@
             "consultado": "2026-12-10",
             "cita": "No intente cruzar arroyos, ya sea caminando, en motocicleta o en vehículo, cuando presenten aumento de caudal.",
             "leida_en_la_pagina": false,
-            "revisado_por": null
+            "revisado_por": "ahernand53"
         },
         {
             "id": "inundacion-lejos-de-arroyos-con-lluvia",
@@ -86,7 +86,7 @@
             "consultado": "2026-12-10",
             "cita": "Durante lluvias fuertes, evita transitar o permanecer cerca de arroyos y zonas susceptibles a inundaciones.",
             "leida_en_la_pagina": false,
-            "revisado_por": null
+            "revisado_por": "ahernand53"
         },
         {
             "id": "inundacion-ninos-lejos-de-arroyos",
@@ -97,7 +97,7 @@
             "consultado": "2026-12-10",
             "cita": "Los menores no deben salir a bañarse mientras llueve, sobre todo en cercanías de arroyos peligrosos.",
             "leida_en_la_pagina": false,
-            "revisado_por": null
+            "revisado_por": "ahernand53"
         },
         {
             "id": "deslizamiento-no-vivir-en-ladera",
@@ -196,7 +196,7 @@
             "consultado": "2026-12-10",
             "cita": "Este atento a señales de deslizamiento como grietas, inclinación de árboles o postes.",
             "leida_en_la_pagina": false,
-            "revisado_por": null
+            "revisado_por": "ahernand53"
         },
         {
             "id": "incendio-no-quemar-residuos",
@@ -394,7 +394,7 @@
             "consultado": "2026-12-10",
             "cita": "seguir las instrucciones de las autoridades y evitar difundir información no verificada",
             "leida_en_la_pagina": false,
-            "revisado_por": null
+            "revisado_por": "ahernand53"
         }
     ]
 }

@@ -108,10 +108,8 @@ mod pruebas {
             .filter(|g| g["revisado_por"].as_str().is_none_or(|r| r.trim().is_empty()))
             .map(|g| g["id"].as_str().unwrap().to_owned())
             .collect::<Vec<_>>();
-        assert!(!sin_revisar.is_empty());
-        for amenaza in ["inundacion", "deslizamiento", "incendio_forestal", "general"] {
-            assert!(para(amenaza).iter().all(|g| !sin_revisar.contains(&g.id)));
-        }
+        assert_eq!(sin_revisar, Vec::<String>::new(), "planes S6: el líder aprobó también las cinco de la Alcaldía");
+        assert_eq!(todas().len(), super::ids().len());
     }
 
     #[test]
