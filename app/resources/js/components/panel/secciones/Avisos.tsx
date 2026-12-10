@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { configAvisos, enviarAviso, type Aviso, type ConfigAvisos } from '../../../lib/avisos';
 import { fecha, type FilaEscenario } from '../../../lib/clima';
 import { fmt } from '../../../lib/panel';
+import { claveEnvio, resumenEnvio } from '../../../lib/plancha/avisos';
 
 type Registrado = Aviso & { created_at?: string };
 
@@ -12,28 +13,42 @@ function useRegistro() {
     const recargar = useCallback(() => {
         fetch('/api/avisos', { headers: { Accept: 'application/json' } })
             .then((r) => (r.ok ? (r.json() as Promise<{ avisos: Registrado[] }>) : null))
-            .then((j) => j && setLista(j.avisos))
+            .then((j) => setLista(j && Array.isArray(j.avisos) ? j.avisos : []))
             .catch(() => undefined);
     }, []);
     useEffect(recargar, [recargar]);
     return { lista, recargar };
 }
 
+/** Envíos ya hechos en esta sesión: clave zonas+hora → «HH:MM» del envío. */
+const enviados = new Map<string, string>();
+
 /**
  * «Avisar a N hogares» de la hoja Clima: confirma y envía el aviso real (`POST /api/avisos`) a cada zona
  * que el motor deja en Alerta en esa hora. El SMS sale solo a los celulares de prueba del equipo.
  */
-export function AvisarHogares({ filas }: { filas: FilaEscenario[] }) {
+export function AvisarHogares({ filas, hora, envio }: { filas: FilaEscenario[]; hora: string; envio: boolean }) {
     const alerta = filas.filter((x) => x.nivel === 'alerta');
     const hog = alerta.reduce((a, x) => a + x.hogares_con_mensaje, 0);
-    const [paso, setPaso] = useState<'cerrado' | 'confirmar' | 'enviando'>('cerrado');
+    const clave = claveEnvio(
+        alerta.map((z) => z.id_zona),
+        hora,
+    );
+    const [paso, setPaso] = useState<'cerrado' | 'cargando' | 'confirmar' | 'enviando'>('cerrado');
     const [config, setConfig] = useState<ConfigAvisos | null>(null);
     const [resultado, setResultado] = useState<string | null>(null);
+    const [, setVersion] = useState(0);
     const reg = useRegistro();
+    const avisado = enviados.get(clave);
 
     const abrir = async () => {
         setResultado(null);
-        setConfig(await configAvisos());
+        setPaso('cargando');
+        try {
+            setConfig(await configAvisos());
+        } catch {
+            setConfig(null);
+        }
         setPaso('confirmar');
     };
     const enviar = async () => {
@@ -41,16 +56,13 @@ export function AvisarHogares({ filas }: { filas: FilaEscenario[] }) {
         const rs: (Aviso | string)[] = [];
         for (const z of alerta)
             rs.push(await enviarAviso(z.id_zona, 'alerta', z.motivo).catch(() => 'No se pudo enviar.'));
-        const ok = rs.filter((r): r is Aviso => typeof r !== 'string');
-        const fallos = rs.filter((r): r is string => typeof r === 'string');
-        const sms = ok.flatMap((r) => r.envios).filter((e) => e.estado === 'enviado').length;
-        setResultado(
-            `${ok.length} de ${alerta.length} zonas avisadas` +
-                (ok.some((r) => r.estado === 'registro')
-                    ? ' · modo registro: no salió ningún SMS.'
-                    : ` · ${sms} SMS de prueba enviados.`) +
-                (fallos.length ? ' ' + [...new Set(fallos)].join(' ') : ''),
-        );
+        if (rs.some((r) => typeof r !== 'string'))
+            enviados.set(
+                clave,
+                new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false }),
+            );
+        setResultado(resumenEnvio(rs, alerta.length));
+        setVersion((v) => v + 1);
         setPaso('cerrado');
         reg.recargar();
     };
@@ -68,7 +80,7 @@ export function AvisarHogares({ filas }: { filas: FilaEscenario[] }) {
                               : `se envía a ${config.destinos} celulares de prueba`}
                     </p>
                     <div className="pl-botones">
-                        <button type="button" className="prim" onClick={enviar}>
+                        <button type="button" className="prim" onClick={enviar} disabled={!!avisado}>
                             Confirmar
                         </button>
                         <button type="button" className="sec" onClick={() => setPaso('cerrado')}>
@@ -76,15 +88,21 @@ export function AvisarHogares({ filas }: { filas: FilaEscenario[] }) {
                         </button>
                     </div>
                 </div>
+            ) : !envio ? (
+                <p className="pl-nota">Los avisos se envían solo con datos de hoy o del pronóstico.</p>
             ) : (
                 <button
                     type="button"
                     className="prim"
                     style={{ width: '100%' }}
-                    disabled={hog === 0 || paso === 'enviando'}
+                    disabled={hog === 0 || paso !== 'cerrado' || !!avisado}
                     onClick={abrir}
                 >
-                    {paso === 'enviando' ? 'Enviando…' : `Avisar a ${fmt(hog)} hogares`}
+                    {paso === 'enviando'
+                        ? 'Enviando…'
+                        : avisado
+                          ? `Avisado a las ${avisado}`
+                          : `Avisar a ${fmt(hog)} hogares`}
                 </button>
             )}
             <p className="pl-sol">Solo hogares que aceptaron avisos.</p>

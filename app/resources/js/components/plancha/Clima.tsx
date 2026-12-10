@@ -6,6 +6,7 @@ import { CLIMA_PL, horaCorta } from '../../lib/plancha/mapa';
 import type { NivelClima } from '../../types/panel';
 import { useEstado } from '../panel/estado';
 import { AvisarHogares } from '../panel/secciones/Avisos';
+import { puedeEnviar } from '../../lib/plancha/avisos';
 import { useZonas } from '../panel/secciones/Condicion';
 import { useManual, useSerie, type EstadoSerie } from '../panel/secciones/Escenarios';
 
@@ -50,7 +51,17 @@ export function ClimaHoy({ elegirZona }: { elegirZona: (z: string) => void }) {
 }
 
 /** Cifras, aviso y lista de un resultado del motor para una hora o un escenario. */
-function Resultado({ filas, elegirZona }: { filas: FilaEscenario[]; elegirZona: (z: string) => void }) {
+function Resultado({
+    filas,
+    hora,
+    envio,
+    elegirZona,
+}: {
+    filas: FilaEscenario[];
+    hora: string;
+    envio: boolean;
+    elegirZona: (z: string) => void;
+}) {
     const al = filas.filter((x) => x.nivel === 'alerta');
     return (
         <>
@@ -66,7 +77,7 @@ function Resultado({ filas, elegirZona }: { filas: FilaEscenario[]; elegirZona: 
                     <p className="et">personas expuestas</p>
                 </div>
             </div>
-            <AvisarHogares filas={filas} />
+            <AvisarHogares filas={filas} hora={hora} envio={envio} />
             <ListaClima
                 filas={filas.map((x) => ({ id: x.id_zona, nivel: x.nivel, det: x.motivo }))}
                 elegirZona={elegirZona}
@@ -118,7 +129,16 @@ export function ClimaSep({
                 value={hora}
                 onChange={(e) => setHora(Number(e.target.value))}
             />
-            {s.s?.por_hora[hora] ? <Resultado filas={s.s.por_hora[hora]} elegirZona={elegirZona} /> : <Espera s={s} />}
+            {s.s?.por_hora[hora] ? (
+                <Resultado
+                    filas={s.s.por_hora[hora]}
+                    hora={d.ll.H[hora] ?? ''}
+                    envio={puedeEnviar('sep')}
+                    elegirZona={elegirZona}
+                />
+            ) : (
+                <Espera s={s} />
+            )}
         </>
     );
 }
@@ -183,7 +203,16 @@ export function ClimaEsc({ elegirZona }: { elegirZona: (z: string) => void }) {
                     {manual.error} El resultado es del escenario anterior.
                 </p>
             )}
-            {filas ? <Resultado filas={filas} elegirZona={elegirZona} /> : ent !== 'manual' && <Espera s={s} />}
+            {filas ? (
+                <Resultado
+                    filas={filas}
+                    hora={ent === 'manual' ? '' : (s.s?.horas[k] ?? '')}
+                    envio={puedeEnviar(ent)}
+                    elegirZona={elegirZona}
+                />
+            ) : (
+                ent !== 'manual' && <Espera s={s} />
+            )}
         </>
     );
 }
