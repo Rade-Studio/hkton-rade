@@ -388,7 +388,8 @@ fn plan_publico(plan: Option<&Value>, cuenta: Option<&Cuenta>, inm: Option<u64>)
     let nivel = cuenta
         .filter(|_| inm.is_some_and(|n| n >= MINIMO_PUBLICO))
         .and_then(|c| {
-            (c.con_puntaje > 0).then(|| riesgo::Pesos::default().nivel(c.puntaje_con_plan / c.con_puntaje as f64))
+            (c.con_puntaje >= MINIMO_PUBLICO)
+                .then(|| riesgo::Pesos::default().nivel(c.puntaje_con_plan / c.con_puntaje as f64))
         });
 
     json!({
