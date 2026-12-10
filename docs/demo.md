@@ -85,7 +85,7 @@ Seguimos a una sola familia de principio a fin. Los datos son sintéticos; no se
 | **Umbral calculado con los datos del propio reto:** la alerta de ladera empieza en 45 mm porque es la menor lluvia con la que hubo un deslizamiento registrado | El modelo se justifica con evidencia, no con un número inventado (calidad técnica, 25 %) |
 | **Simulador «¿qué pasaría si?»** con la misma regla para estaciones propias, historial guardado, pronóstico de 72 h o escenario a mano | Pasa de mostrar datos a ayudar a decidir. Sirve para simulacros |
 | **Explicación por vivienda:** cuántos puntos aporta cada variable | Explicabilidad, que el reto exige |
-| **26 viviendas con errores no anunciados** detectados por geometría: 7 con una amenaza distinta de la de su polígono y 19 dentro del polígono de otra amenaza | Calidad de datos más allá de lo pedido |
+| **26 viviendas con errores** detectados por geometría: 7 con una amenaza distinta de la de su polígono y 19 dentro del polígono de otra amenaza | Calidad de datos más allá de lo pedido |
 | **Sabemos cuánto aguanta el resultado:** 200 corridas que cambian pesos, umbrales y datos rellenados. De las 88 viviendas críticas, 68 siguen críticas en al menos el 90 % de las corridas y ninguna baja de alto | Solidez del modelo (calidad técnica, 25 %): el ranking no depende de un peso elegido a mano. Detalle en [crates/riesgo/README.md](../crates/riesgo/README.md) |
 | **Presupuesto → meta:** «con X pesos, Y críticos y Z niños salen de riesgo» | Responde la segunda pregunta del reto en lenguaje de alcalde |
 | **Tres usuarios:** planeación, funcionario de campo (visita desde el celular) y familia (ficha) | El reto los nombra a los tres; la mayoría hará solo el primero |

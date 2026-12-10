@@ -8,7 +8,7 @@ export interface Archivo {
     nombre: string;
     n: number | null;
     ok: boolean;
-    /** el archivo elegido; los de «Probar con los archivos del reto» no lo traen */
+    /** el archivo elegido; los de «Probar con los archivos de muestra» no lo traen */
     file?: File;
 }
 export interface Version {

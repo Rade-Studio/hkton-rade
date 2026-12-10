@@ -41,16 +41,6 @@ const MARCAS_PUBLICAS: [&str; 14] = [
     "fuera_del_territorio",
     "en_poligono_de_otra_zona",
 ];
-/// Reglas que encontramos en los datos y que el organizador no anunció.
-const REGLAS_NO_ANUNCIADAS: [&str; 7] = [
-    "amenaza_inconsistente_con_poligono",
-    "multiamenaza",
-    "evento_posterior_al_corte",
-    "visita_anterior_a_construccion",
-    "evento_anterior_a_construccion",
-    "jefe_mayor_sin_adultos_mayores",
-    "direccion_repetida",
-];
 
 /// Los datos del panel y, tipados, el plan y los resultados del motor que los produjeron.
 pub fn armar(rutas: &Rutas) -> Result<(Value, Motor), Error> {
@@ -444,7 +434,6 @@ fn calidad_json(calidad: &Calidad) -> Result<Value, Error> {
         .map(|r| {
             let mut v = serde_json::to_value(r)?;
             v["titulo"] = json!(titulo_regla(&r.regla));
-            v["nueva"] = json!(REGLAS_NO_ANUNCIADAS.contains(&r.regla.as_str()));
             Ok(v)
         })
         .collect::<Result<Vec<_>, serde_json::Error>>()?;

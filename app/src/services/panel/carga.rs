@@ -26,8 +26,8 @@ pub const ESPERADOS: [(&str, bool); 7] = [
 ];
 
 const ORIGEN: &str = "origen.txt";
-const ORIGEN_RETO: &str = "Datos del reto (organizador)";
-const ORIGEN_PRUEBA: &str = "Datos del reto (prueba de carga)";
+const ORIGEN_RETO: &str = "Datos de muestra";
+const ORIGEN_PRUEBA: &str = "Datos de muestra (prueba de carga)";
 const ORIGEN_SUBIDOS: &str = "Archivos subidos por Planeación";
 
 /// Lo que ve Planeación antes de publicar: la limpieza (forma de Calidad de datos)
