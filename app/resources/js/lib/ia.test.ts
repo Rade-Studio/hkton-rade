@@ -18,9 +18,12 @@ import {
     pedirSegundaOpinion,
     resumenOpinion,
     textoDescartadas,
+    textoCapacidades,
     textoInterruptor,
     VEREDICTOS,
 } from './ia';
+
+const SOLO_TEXTO = { texto: true, embeddings: false, voz: false };
 
 const obj = (titulo: string, gravedad: Objecion['gravedad']): Objecion => ({ titulo, gravedad, texto: '', hechos: [] });
 
@@ -38,11 +41,33 @@ describe('rótulos', () => {
 
     test('texto del interruptor con modelo y origen', () => {
         expect(
-            textoInterruptor({ disponible: true, encendida: false, modelo: 'qwen4-mtp', origen: 'Servidor del reto' }),
+            textoInterruptor({
+                disponible: true,
+                encendida: false,
+                modelo: 'qwen4-mtp',
+                origen: 'Servidor del reto',
+                capacidades: SOLO_TEXTO,
+            }),
         ).toBe('Apagada · qwen4-mtp · Servidor del reto');
-        expect(textoInterruptor({ disponible: true, encendida: true, modelo: null, origen: 'Servidor del reto' })).toBe(
-            'Encendida · Servidor del reto',
+        expect(
+            textoInterruptor({
+                disponible: true,
+                encendida: true,
+                modelo: null,
+                origen: 'Servidor del reto',
+                capacidades: SOLO_TEXTO,
+            }),
+        ).toBe('Encendida · Servidor del reto');
+    });
+});
+
+describe('capacidades del servidor', () => {
+    test('una línea con lo que hay, en orden fijo', () => {
+        expect(textoCapacidades(SOLO_TEXTO)).toBe('Capacidades: texto');
+        expect(textoCapacidades({ texto: true, embeddings: true, voz: true })).toBe(
+            'Capacidades: texto, embeddings, voz',
         );
+        expect(textoCapacidades({ texto: false, embeddings: false, voz: false })).toBe('Capacidades: ninguna');
     });
 });
 
@@ -205,7 +230,13 @@ describe('llamadas', () => {
         );
 
     test('no disponible se distingue de una lectura fallida', async () => {
-        const no = { disponible: false, encendida: false, modelo: null, origen: 'Servidor del reto' };
+        const no = {
+            disponible: false,
+            encendida: false,
+            modelo: null,
+            origen: 'Servidor del reto',
+            capacidades: { texto: false, embeddings: false, voz: false },
+        };
         responder(200, no);
         expect(await leerIa()).toEqual(no);
         responder(403, {});

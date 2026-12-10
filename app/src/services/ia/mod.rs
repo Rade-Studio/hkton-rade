@@ -4,6 +4,8 @@
 
 pub mod marcas;
 
+use std::collections::BTreeMap;
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use laravel::http::client;
@@ -49,7 +51,48 @@ pub async fn modelo(config: &Ia) -> Option<String> {
     if let Some(m) = config.modelo() {
         return Some(m.to_owned());
     }
+    modelos(config).await?.into_iter().next()
+}
+
+/// Qué ofrece el servidor de IA, según los modelos que publica (ia-comunidad S4).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
+pub struct Capacidades {
+    pub texto: bool,
+    pub embeddings: bool,
+    pub voz: bool,
+}
+
+const EMBEDDINGS: [&str; 4] = ["embed", "gte", "bge", "e5"];
+const VOZ: [&str; 4] = ["tts", "speech", "supertonic", "chatterbox"];
+
+/// El modelo de texto y las capacidades, con una sola consulta a la lista. Sin configuración no se
+/// consulta nada; si la lista no se obtiene, solo cuenta el modelo fijado.
+pub async fn servidor(config: &Ia) -> (Option<String>, Capacidades) {
+    if !config.disponible() {
+        return (None, Capacidades::default());
+    }
+    let lista = modelos(config).await.unwrap_or_default();
+    let modelo = config.modelo().map(str::to_owned).or_else(|| lista.first().cloned());
+    (modelo, capacidades(config, &lista))
+}
+
+fn capacidades(config: &Ia, lista: &[String]) -> Capacidades {
+    let ids: Vec<String> = lista.iter().map(|m| m.to_lowercase()).collect();
+    let es = |id: &String, marcas: &[&str]| marcas.iter().any(|m| id.contains(m));
+    Capacidades {
+        texto: config.modelo().is_some() || ids.iter().any(|id| !es(id, &EMBEDDINGS) && !es(id, &VOZ)),
+        embeddings: ids.iter().any(|id| es(id, &EMBEDDINGS)),
+        voz: ids.iter().any(|id| es(id, &VOZ)),
+    }
+}
+
+/// Ids de `GET {QVAC_URL}/models`, una vez por proceso y por URL. Un fallo no se guarda.
+async fn modelos(config: &Ia) -> Option<Vec<String>> {
+    static LISTAS: Mutex<BTreeMap<String, Vec<String>>> = Mutex::new(BTreeMap::new());
     let (url, clave) = (config.url()?, config.clave()?);
+    if let Some(lista) = LISTAS.lock().ok()?.get(url) {
+        return Some(lista.clone());
+    }
     let respuesta = client::get(format!("{url}/models"))
         .token(clave)
         .accept_json()
@@ -58,7 +101,13 @@ pub async fn modelo(config: &Ia) -> Option<String> {
         .ensure_successful()
         .await
         .ok()?;
-    respuesta.json::<Value>().ok()?["data"][0]["id"].as_str().map(str::to_owned)
+    let lista: Vec<String> = respuesta.json::<Value>().ok()?["data"]
+        .as_array()?
+        .iter()
+        .filter_map(|m| m["id"].as_str().map(str::to_owned))
+        .collect();
+    LISTAS.lock().ok()?.insert(url.to_owned(), lista.clone());
+    Some(lista)
 }
 
 /// Lo común de toda petición; quien llama agrega herramientas o `response_format`.

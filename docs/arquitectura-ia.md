@@ -38,6 +38,12 @@ Sin `QVAC_URL` o sin `QVAC_API_KEY` la IA aparece como no disponible y no se lla
 
 `GET /api/segunda-opinion/ultima?criterio=&monto=` (solo Planeación; mismas validaciones y 422 que el POST) lee `segundas_opiniones` y nunca llama al servidor de IA: sirve con la IA apagada, sin configurar o caída, y no consume el cupo del modelo. Devuelve la última fila de la versión de datos activa con ese criterio y monto; si no hay, la última de la versión, nunca de otra. El cuerpo es el `contenido` guardado tal cual, más `id`, `guardada: true`, `guardada_en` (ISO 8601), el `criterio` y el `monto` de esa fila y `coincide` (si ambos son los pedidos). Sin ninguna opinión en la versión: 404 con «Todavía no hay una opinión guardada para esta versión de datos.». En la hoja Plan, «Ver la última guardada» la muestra con la banda «Opinión guardada el …» y, si no es de la selección, sobre qué estrategia y monto es.
 
+## Capacidades del servidor
+
+`GET /api/ia` y `POST /api/ia` devuelven `capacidades: { texto, embeddings, voz }`, deducidas de los ids que publica `GET {QVAC_URL}/models` (embeddings: `embed`, `gte`, `bge`, `e5`; voz: `tts`, `speech`, `supertonic`, `chatterbox`; cualquier otro es de texto). La lista se pide una vez por proceso y por URL; un fallo no se guarda y deja solo `texto` si `QVAC_MODELO` está fijado. Sin configuración las tres son `false` y no sale ninguna petición. La pantalla las muestra en una línea junto al interruptor («Capacidades: texto»).
+
+Resultado real del servidor del reto (comprobado el 2026-12-10): `GET /models` devuelve solo `qwen4-mtp`; `/embeddings`, `/audio/speech`, `/audio/transcriptions` y `/rerank` responden 404. Por eso RF-E2 (búsqueda semántica) y RF-E3 (voz) no aplican y la app no ofrece nada de ellas (RF-E4). La transcripción de voz queda fuera de alcance por privacidad.
+
 ## Qué sale y qué no
 
 Sale: el encargo, la estrategia y el monto, y hechos agregados por zona (conteos, montos, niveles y códigos de zona).
