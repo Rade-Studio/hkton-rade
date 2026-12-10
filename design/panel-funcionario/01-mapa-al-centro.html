@@ -142,10 +142,54 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 .tel-form fieldset{border:0;padding:0;margin:0;display:grid;gap:6px}.tel-form legend{font-size:13px;font-weight:600;margin-bottom:4px}
 .tel-form .op{display:inline-flex;gap:6px;font-weight:400;margin-right:16px}.tel-form .chk{display:flex;gap:8px;font-weight:400;align-items:center;min-height:32px}
 .tel-form .btn{min-height:44px;background:#fff;color:#0F172A;border-color:#CBD5E1}.tel-form .btn.prim{background:#0F172A;color:#fff;border-color:#0F172A}
-/* familia */
-.fam{max-width:620px;margin:0 auto;display:grid;gap:12px}.fam .hoja{width:auto;max-height:none;box-shadow:var(--sombra-panel)}
-.fam-b{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:end}.fam-b label{grid-column:1/-1}
-.fam-b input{padding:10px 12px;border:1px solid var(--borde);border-radius:8px;background:var(--superficie);color:var(--texto);font-size:16px;min-height:44px}
+/* Mi vivienda */
+.fam{max-width:680px;margin:0 auto;display:grid;gap:16px}
+.fam .hoja{width:auto;max-height:none;box-shadow:var(--sombra-panel)}
+.fam-f{display:grid;gap:16px;padding:18px 20px}
+.fam-campo{display:grid;gap:6px}
+.fam-campo>label,.dir legend{font-size:13px;font-weight:600}
+.fam-ayuda{margin:0;font-size:12.5px;color:var(--texto-suave)}
+.fam-in{width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid var(--borde);border-radius:8px;background:var(--superficie);color:var(--texto);font:inherit;font-size:16px}
+.fam-in::placeholder{color:var(--texto-suave);opacity:0.8}
+.fam-in:focus{border-color:var(--color-foco)}
+.fam-clave{max-width:280px}
+.fam-acc{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.fam-acc .btn{min-height:44px;padding:10px 20px}
+.cbx{position:relative}
+.cbx-lista{position:absolute;z-index:5;top:calc(100% + 4px);left:0;right:0;max-height:296px;overflow:auto;margin:0;padding:4px;list-style:none;background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);box-shadow:var(--sombra-panel)}
+.cbx-op{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:40px;padding:8px 10px;border-radius:6px;cursor:pointer}
+.cbx-op[aria-selected="true"]{background:var(--hover);box-shadow:inset 3px 0 0 var(--color-foco)}
+.cbx-op mark{background:none;color:inherit;font-weight:700}
+.cbx-op small{color:var(--texto-suave);font-size:12px;white-space:nowrap}
+.dir{display:grid;gap:10px;margin:0;padding:12px 14px 14px;border:1px solid var(--borde);border-radius:var(--radio)}
+.dir legend{padding:0 4px}
+.dir-g{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr) auto minmax(0,1fr) minmax(0,0.8fr) auto minmax(0,1fr);gap:6px;align-items:end}
+.dir-g label{display:grid;gap:3px;font-size:12px;color:var(--texto-suave)}
+.dir-s{padding-bottom:11px;font-size:18px;font-weight:700;color:var(--texto-suave)}
+.dir-prev{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;margin:0;padding:8px 12px;border-radius:6px;background:var(--hover)}
+.dir-prev b{font-size:15px}
+.zc-g{display:grid;gap:18px}
+.zc-g h2{margin:0 0 2px}
+.zc-grupo h3{display:flex;gap:8px;align-items:center;margin:0 0 10px;font-size:14px}
+.zc-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.zc{width:100%;height:100%;display:grid;gap:6px;align-content:start;padding:12px 14px;text-align:left;background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);box-shadow:var(--sombra-sm);cursor:pointer;transition:border-color var(--duracion-rapida),box-shadow var(--duracion-rapida)}
+.zc:hover{border-color:var(--texto-suave);box-shadow:var(--sombra-panel)}
+.zc-id{font-size:12px;font-weight:600;color:var(--texto-suave)}
+.zc b{line-height:1.3}
+.zc-pca{font-size:12.5px;color:var(--texto-suave)}
+.zc-pca .num{font-weight:700;color:var(--texto)}
+.zc .barra>span{background:var(--color-riesgo-alto)}
+.zc-ir{margin-top:2px;font-size:13px;font-weight:600;color:var(--color-foco)}
+.ico-am{width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:8px}
+.ico-am svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.am-inundacion{background:#0284c71f;color:var(--color-cauce)}
+.am-deslizamiento{background:#f59e0b26;color:var(--t-medio)}
+.am-incendio_forestal{background:#991b1b1f;color:var(--t-critico)}
+@media (max-width:640px){.fam-f{padding:14px}
+.dir-g{grid-template-columns:minmax(0,1fr) minmax(0,0.8fr) auto minmax(0,1fr) minmax(0,0.8fr) auto minmax(0,1fr)}
+.dir-via{grid-column:1/-1}
+.fam-clave{max-width:none}
+}
 
 /* origen de los datos */
 .origen{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--borde);background:var(--hover);color:var(--texto-suave);border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:600;white-space:nowrap;vertical-align:middle;cursor:pointer}
@@ -359,9 +403,72 @@ const ROLES={planeacion:{nom:'Planeación',desc:'Equipo de prevención: decide z
   ciudadania:{nom:'Ciudadanía',desc:'Familias y público: solo datos agregados',grupos:[{nom:'Ciudadanía',ico:'publico',tabs:[['publico','Consulta pública'],['familia','Mi vivienda']]}]}};
 const GRUPO_DE={},ULTIMA={};for(const o of Object.values(ROLES)){o.tabs=o.grupos.flatMap(g=>g.tabs);for(const g of o.grupos)for(const [t] of g.tabs)GRUPO_DE[t]=g}
 const ROL_DE={};for(const [r,o] of Object.entries(ROLES))for(const [t] of o.tabs)ROL_DE[t]=r;
+const VIAS=['Calle','Carrera','Avenida Calle','Avenida Carrera','Avenida','Diagonal','Transversal','Autopista','Circular','Kilómetro'];
+const DIR0={via:'Calle',num:'',letra:'',cruce:'',letraCruce:'',placa:''};
+const ALIAS={cl:'Calle',cll:'Calle',call:'Calle',calle:'Calle',kr:'Carrera',kra:'Carrera',cr:'Carrera',cra:'Carrera',carr:'Carrera',carrera:'Carrera',ac:'Avenida Calle',ak:'Avenida Carrera',av:'Avenida',avd:'Avenida',avda:'Avenida',avenida:'Avenida',dg:'Diagonal',diag:'Diagonal',diagonal:'Diagonal',tv:'Transversal',tr:'Transversal',trans:'Transversal',transv:'Transversal',transversal:'Transversal',aut:'Autopista',autop:'Autopista',autopista:'Autopista',cq:'Circular',cir:'Circular',circ:'Circular',circular:'Circular',km:'Kilómetro',kilometro:'Kilómetro'};
+const NUMERO=new Set(['#','no','nro','num','numero']),CARD={sur:'Sur',norte:'Norte',este:'Este',oeste:'Oeste'};
+const plegar=t=>t.replace(/[\s\S]/g,c=>c.normalize('NFD')[0].toLowerCase());
+function leerDir(texto){const tk=plegar(texto).replace(/n\s*[°º]/g,' # ').replace(/[°º]/g,' # ').replace(/[#]/g,' # ').replace(/[-–]/g,' - ').replace(/(\d)([a-z])/g,'$1 $2').replace(/([a-z])(\d)/g,'$1 $2').replace(/[.,;:]/g,' ').split(/\s+/).filter(Boolean);
+  const d={...DIR0};let k=0;const pal=[];while(k<tk.length&&/^[a-z]+$/.test(tk[k])&&!NUMERO.has(tk[k]))pal.push(tk[k++]);
+  const [a,b]=pal.map(p=>ALIAS[p]);if(a==='Avenida'&&(b==='Calle'||b==='Carrera'))d.via='Avenida '+b;else if(a)d.via=a;
+  let e=0;const letra=(c,t)=>d[c]=[d[c],t==='bis'?'Bis':(CARD[t]||t.toUpperCase())].filter(Boolean).join(' ');
+  for(;k<tk.length;k++){const t=tk[k],s=tk[k+1],marca=NUMERO.has(t)||(t==='n'&&s!=='#'&&s!=='no');
+    if(/^\d+$/.test(t)){if(e===0){d.num=t;e=1}else if(e<=2){d.cruce=t;e=3}else if(e<=4){d.placa=t;e=5}}
+    else if(marca){if(e===1)e=2}else if(t==='-'){if(e===3)e=4}else if(t==='n'){if(e===1)letra('letra','norte')}
+    else if(CARD[t]&&e===5)letra('letra',t);else if(/^[a-z]$/.test(t)||t==='bis'||CARD[t]){if(e===1)letra('letra',t);else if(e===3)letra('letraCruce',t)}}
+  return d}
+function conLetra(n,l){const [p,...r]=l.split(' ').filter(Boolean);if(!p)return n;return [p.length===1?n+p:n+' '+p,...r].join(' ')}
+const fmtDir=d=>d.num?`${d.via} ${conLetra(d.num,d.letra)}${d.cruce?' # '+conLetra(d.cruce,d.letraCruce):''}${d.placa?'-'+d.placa:''}`:'';
+function filtrarB(texto){const q=plegar(texto).trim(),o=b=>{const n=plegar(b.b);if(!q)return 0;if(n.startsWith(q))return 1;const w=n.split(/\s+/);if(q.split(/\s+/).every(t=>w.some(p=>p.startsWith(t))))return 2;return n.includes(q)?3:9};
+  return D.barrios.map(b=>[o(b),b]).filter(([x])=>x<9).sort((x,y)=>x[0]-y[0]||x[1].b.localeCompare(y[1].b,'es')).map(([,b])=>b)}
+const mismoB=(a,b)=>plegar(a).trim()===plegar(b).trim();
+const AM_ICO={inundacion:'M12 3s-5 5.6-5 9a5 5 0 0 0 10 0c0-3.4-5-9-5-9zM3 20c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1',deslizamiento:'M3 20h18L13 6l-3 5-2-2zM15 14l2 2M7 17l1.5-1.5',incendio_forestal:'M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-1.5 2-2 3.5-2 5-1-1-2-2-2-4-2 2-4 5-4 9a6 6 0 0 0 6 6zM12 21a2.5 2.5 0 0 1-2.5-2.5c0-1.5 1-2.5 2.5-4 1.5 1.5 2.5 2.5 2.5 4A2.5 2.5 0 0 1 12 21z'};
+const icoAm=t=>`<span class="ico-am am-${t}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${AM_ICO[t]}"/></svg></span>`;
+const MEDF={reubicar:'Reubicar',obra:'Mitigar con obra',mejoramiento:'Mitigar: mejoramiento',vigilar:'Vigilar y controlar ocupación',comunicar:'Comunicar'};
+// Simula POST /api/vivienda con los datos del lienzo (en la app responde el servidor; sin clave no mira la dirección)
+function consultaFam(zona){const f=ST.fam,b=D.barrios.find(x=>mismoB(x.b,f.barrio)),dir=fmtDir(f.dir),clave=f.clave.trim();
+  if(f.barrio.trim()&&!b)return{estado:'error',message:'Elige tu barrio de la lista.'};
+  if(clave&&!dir)return{estado:'error',message:'Escribe la dirección de tu vivienda.'};
+  if(clave.length===8){const i=D.inm.find(i=>fmtDir(leerDir(i.dir))===dir);if(i)return{estado:'vivienda',z:i.z,i}}
+  const zs=b?b.z.filter(z=>D.zonas[z]):null,z=zona||(zs&&zs.length===1?zs[0]:null);
+  if(z&&D.zonas[z])return{estado:'zona',z,message:clave?'La clave no coincide.':''};
+  return{estado:'elige_zona',zonas:Object.keys(D.zonas).filter(id=>!zs||zs.includes(id)),message:clave?'La clave no coincide. Elige tu zona.':zs?'Tu barrio está en varias zonas. Elige la tuya.':dir?'No pudimos ubicar tu dirección sin la clave. Elige tu zona.':'Elige la zona donde está tu vivienda.'}}
+function famAyuda(){const b=D.barrios.find(x=>mismoB(x.b,ST.fam.barrio));
+  return b?(b.z.length===1?`Tu zona: <b>${b.z[0]}</b> · ${esc(D.zonas[b.z[0]]?D.zonas[b.z[0]].nom:'')}`:`Este barrio está en ${b.z.length} zonas: te pediremos elegir la tuya.`):'Sin barrio te mostramos todas las zonas para que elijas la tuya.'}
+function famLista(){const f=ST.fam,op=filtrarB(f.barrio),vis=f.abierto&&op.length>0,i=$('#barrio'),q=plegar(f.barrio).trim();
+  i.setAttribute('aria-expanded',vis);if(vis&&f.activo>=0)i.setAttribute('aria-activedescendant','barrio-op-'+f.activo);else i.removeAttribute('aria-activedescendant');
+  const res=t=>{const k=q?plegar(t).indexOf(q):-1;return k<0?esc(t):esc(t.slice(0,k))+'<mark>'+esc(t.slice(k,k+q.length))+'</mark>'+esc(t.slice(k+q.length))};
+  const l=$('#barrio-lista');if(l)l.remove();if(!vis)return;
+  i.insertAdjacentHTML('afterend',`<ul class="cbx-lista" id="barrio-lista" role="listbox" aria-label="Barrios">${op.map((b,k)=>`<li id="barrio-op-${k}" role="option" aria-selected="${k===f.activo}" class="cbx-op" data-barrio="${esc(b.b)}"><span>${res(b.b)}</span><small>${b.z.length>1?b.z.length+' zonas':b.z[0]}</small></li>`).join('')}</ul>`);
+  const a=$('#barrio-op-'+f.activo);if(a)a.scrollIntoView({block:'nearest'})}
+function famBarrio(v){ST.fam.barrio=v;ST.fam.abierto=false;ST.fam.activo=-1;$('#barrio').value=v;famLista();$('#barrio-ayuda').innerHTML=famAyuda()}
+function famDir(d,foco){ST.fam.dir=d;for(const [c,v] of Object.entries(d)){const e=$(`[data-dir="${c}"]`);if(e&&e.value!==v)e.value=v}
+  const t=fmtDir(d);$('#dir-prev').innerHTML=`<span class="et">Así la buscamos:</span>${t?`<b>${esc(t)}</b>`:'<span class="et">escribe el número de la vía</span>'}`;if(foco)$(`[data-dir="${foco}"]`).focus()}
+function famRepartir(crudo){const d=leerDir(crudo);if(!d.num)return false;famDir(d,d.placa?'placa':d.cruce?'cruce':'num');return true}
+function famCampo(c,et,extra){return `<label>${et}<input data-dir="${c}" class="fam-in" value="${esc(ST.fam.dir[c])}" autocomplete="off" spellcheck="false" ${extra}></label>`}
+function fichaFam(r){const z=D.zonas[r.z],q=D.fichas[z.tipo],i=r.i;
+  return `${r.estado==='zona'&&r.message?`<p class="vacio" role="status">${r.message} Te mostramos el riesgo de tu zona.</p>`:''}<div class="hoja"><div class="hoja-acc"><button class="btn" data-acc="imprimir">Imprimir</button></div>
+  <p class="et">Territorio Previene · Gestión del Riesgo</p><h2>Ficha de prevención para tu familia</h2>${i?`<div class="nivel-g niv-${i.n}">Riesgo ${NOM[i.n].toUpperCase()}</div>
+  <p>Vivienda <b>${i.id}</b> · ${esc(i.b)} · ${esc(z.nom)}. Amenaza principal: <b>${TIPO[i.t].toLowerCase()}</b>.</p><p style="margin-top:6px">Tu vivienda está priorizada para: <b>${MEDF[i.me]}</b>${i.mo?` (${esc(i.mo.toLowerCase())})`:''}. Un funcionario te visitará para explicarte los pasos.</p>`
+  :`<p>Zona <b>${r.z}</b> · ${esc(z.nom)} · ${esc(z.loc.replace('Localidad ',''))}. Amenaza principal: <b>${TIPO[z.tipo].toLowerCase()}</b>. En la zona, <b class="num">${z.pca} %</b> de las viviendas está en riesgo alto o crítico.</p><p style="margin-top:6px">Si tu vivienda está priorizada, un funcionario te visitará para explicarte la medida y los pasos.</p>`}
+  <h3>Qué hacer antes</h3><ul>${q.antes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><h3>Durante la emergencia</h3><ul>${q.durante.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+  <h3>Para recibir alertas</h3><p>Autoriza en la visita que te enviemos avisos por WhatsApp, SMS o correo cuando la lluvia supere el umbral de tu zona${z.umbral?` (${z.umbral} mm en una hora)`:''}.</p><div class="linea123">Línea de emergencias 123</div></div>`}
+function zonasFam(r){return `<section class="zc-g" aria-labelledby="zc-titulo"><div><h2 id="zc-titulo">Elige tu zona</h2><p class="et" role="status">${r.message}</p></div>${['inundacion','deslizamiento','incendio_forestal'].map(t=>{const g=r.zonas.filter(id=>D.zonas[id].tipo===t);
+  return g.length?`<section class="zc-grupo" aria-labelledby="zc-${t}"><h3 id="zc-${t}">${icoAm(t)}${TIPO[t]} <span class="et">· ${g.length}</span></h3><ul class="zc-lista">${g.map(id=>{const z=D.zonas[id];return `<li><button type="button" class="zc" data-zc="${id}"><span class="zc-id num">${id}</span><b>${esc(z.nom)}</b><span class="zc-pca"><span class="num">${z.pca} %</span> en riesgo alto o crítico</span><span class="barra"><span style="width:${z.pca}%"></span></span><span class="zc-ir">Ver mi zona →</span></button></li>`}).join('')}</ul></section>`:''}).join('')}</section>`}
+function fFamilia(el){const f=ST.fam,r=f.r;
+  el.innerHTML=`<div class="fam"><div><h1>Mi vivienda</h1><p class="et">Elige tu barrio para ver el riesgo de tu zona y qué hacer. Si el funcionario te dejó una clave en la visita, escribe también tu dirección para ver la ficha de tu vivienda.</p></div>
+  <form class="card fam-f" data-fam><div class="fam-campo"><label for="barrio">Barrio</label><div class="cbx"><input id="barrio" class="fam-in" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="barrio-lista" aria-describedby="barrio-ayuda" autocomplete="off" spellcheck="false" placeholder="Escribe las primeras letras, p. ej. porv" value="${esc(f.barrio)}"></div><p id="barrio-ayuda" class="fam-ayuda">${famAyuda()}</p></div>
+  <fieldset class="dir"><legend>Dirección de tu vivienda <span class="et">· con la clave</span></legend><div class="dir-g"><label class="dir-via">Vía<select class="fam-in" data-dir="via">${VIAS.map(v=>`<option${v===f.dir.via?' selected':''}>${v}</option>`).join('')}</select></label>
+  ${famCampo('num','Número','inputmode="numeric" placeholder="60" aria-label="Número de la vía"')}${famCampo('letra','Letra','placeholder="A" aria-label="Letra, Bis o sentido de la vía" autocapitalize="characters"')}<span class="dir-s" aria-hidden="true">#</span>
+  ${famCampo('cruce','Cruce','inputmode="numeric" placeholder="28" aria-label="Número del cruce"')}${famCampo('letraCruce','Letra','placeholder="B" aria-label="Letra del cruce" autocapitalize="characters"')}<span class="dir-s" aria-hidden="true">-</span>${famCampo('placa','Placa','inputmode="numeric" placeholder="12" aria-label="Placa"')}</div>
+  <p class="dir-prev" id="dir-prev" aria-live="polite"></p><p class="fam-ayuda">Puedes pegarla completa en cualquier casilla: «Cra 28 No. 60-12» o «cl 60 28 12».</p></fieldset>
+  <div class="fam-campo fam-clave"><label for="cod">Clave de la visita (opcional)</label><input id="cod" class="fam-in" value="${esc(f.clave)}" placeholder="8 letras y números" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+  <div class="fam-acc"><button class="btn prim">Ver mi ficha</button><span class="fam-ayuda">Con la dirección y la clave verás tu vivienda.</span></div></form>
+  ${!r?'':r.estado==='elige_zona'?zonasFam(r):r.estado==='error'?`<p class="vacio" role="status">${esc(r.message)}</p>`:fichaFam(r)}</div>`;
+  famDir(f.dir)}
 const IDX={};D.inm.forEach((i,k)=>IDX[i.id]=k);
 const PEND=D.op.filter(k=>D.inm[k].v);
-const ST={tab:'mapa',sel:D.op[0],zona:D.plan[0].z,f:{t:'',l:'',b:'',z:''},cort:50,timer:null,vsel:null,vz:'',vq:'',vpaso:'lista',hechas:new Set(),cod:D.inm[D.op[0]].id};
+const ST={tab:'mapa',sel:D.op[0],zona:D.plan[0].z,f:{t:'',l:'',b:'',z:''},cort:50,timer:null,vsel:null,vz:'',vq:'',vpaso:'lista',hechas:new Set(),fam:{barrio:'',dir:{...DIR0},clave:'',r:null,abierto:false,activo:-1}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>Math.round(n).toLocaleString('es-CO');
 const cop=m=>m>=1000?'$'+(m/1000).toLocaleString('es-CO',{maximumFractionDigits:1})+' mil M':'$'+fmt(m)+' M';
@@ -488,10 +595,6 @@ function fVisForm(el){const k=ST.vsel,i=D.inm[k],z=D.zonas[i.z];const ch=(t)=>`<
   <div class="vp-acc"><div class="vp-acc-in"><p class="et">Funciona sin conexión: se sincroniza al volver la señal y el puntaje se recalcula con lo observado.</p><button type="button" class="btn" data-acc="vis-volver">Cancelar</button><button type="button" class="btn prim" data-acc="guardar">Guardar visita</button></div></div></div>`}
 function salirVisita(){ST.vpaso='lista';ST.vb=ST.vbAntes||VB0.slice();fill();const b=$('[data-acc=visitar]');if(b)b.focus()}
 function fVisMapa(el){const vis=new Set(buscadas());el.innerHTML=svgMapa({puntos:1,r:5,solo:(i,k)=>vis.has(k),label:'Inmuebles pendientes de visita'})}
-function fFamilia(el){const k=IDX[ST.cod.trim().toUpperCase()];
-  el.innerHTML=`<div class="fam"><h1>Mi vivienda</h1><p class="et">Escribe el código que te dejó el funcionario en la visita para ver el riesgo de tu vivienda y qué hacer.</p>
-  <form class="fam-b" data-fam onsubmit="return false"><label class="et" for="cod">Código de la vivienda</label><input id="cod" value="${esc(ST.cod)}" autocomplete="off"><button class="btn prim" data-acc="buscar">Ver mi ficha</button></form>
-  ${k==null?'<p class="vacio">No encontramos ese código. Revisa que tenga la forma INM-00000.</p>':fichaHTML(k,0)}</div>`}
 
 /* ---------- fuentes, origen de los datos y condición de hoy ---------- */
 const NIVC={normal:'Normal',atencion:'Atención',alerta:'Alerta',sin_datos:'Sin datos'};
@@ -682,7 +785,7 @@ document.addEventListener('click',e=>{const t=e.target;
     else if(a==='nueva'){ST.carga.paso=1;fill()}
     else if(a==='ficha')ficha(ST.sel);else if(a==='guardar'){ST.hechas.add(ST.vsel);salirVisita()}
     else if(a==='visitar'){const i=D.inm[ST.vsel],w=VB0[2]/5,h=w*0.6;ST.vbAntes=ST.vb;ST.vb=[i.x-w/2,i.y-h/2,w,h];ST.vpaso='form';fill();$('#vista').scrollTop=0;$('#vp-tit').focus()}else if(a==='vis-volver')salirVisita()
-    else if(a==='buscar'){ST.cod=$('#cod').value;fill()}else if(a==='imprimir')print();else if(a==='cerrar')$('#ficha').hidden=true;
+    else if(a==='imprimir')print();else if(a==='cerrar')$('#ficha').hidden=true;
     else if(a==='play'){if(ST.timer){clearInterval(ST.timer);ST.timer=null;ac.textContent='▶';ac.setAttribute('aria-label','Reproducir');return}
       ac.textContent='❚❚';ac.setAttribute('aria-label','Pausar');const paso=matchMedia('(prefers-reduced-motion: reduce)').matches?6:1;
       const n=tlDatos().n;ST.timer=setInterval(()=>{ST.pos[ST.ent]=(ST.pos[ST.ent]+paso)%n;fEsc()},110)}return}
@@ -701,7 +804,24 @@ document.addEventListener('dragleave',e=>{const z=e.target.closest('[data-drop]'
 document.addEventListener('drop',e=>{const z=e.target.closest('[data-drop]');if(z){e.preventDefault();z.classList.remove('encima');leerArchivos([...e.dataTransfer.files])}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('.rol-menu').forEach(m=>m.hidden=true);if(e.key==='Escape'&&!$('#ficha').hidden)$('#ficha').hidden=true;else if(e.key==='Escape'&&ST.tab==='visitas'&&ST.vpaso==='form')salirVisita();if(e.key==='Enter'&&e.target.matches('tr[tabindex]'))e.target.click()});
 document.addEventListener('change',e=>{if(e.target.matches('[data-archivos]'))leerArchivos([...e.target.files]);const s=e.target.closest('select[data-f]');if(s){ST.f[s.dataset.f]=s.value;fill()}const v=e.target.closest('select[data-vz]');if(v){ST.vz=v.value;if(!pendientes().includes(ST.vsel))ST.vsel=null;fill()}});
-document.addEventListener('submit',e=>{if(e.target.matches('[data-fam]')){e.preventDefault();ST.cod=$('#cod').value;fill()}});
+document.addEventListener('submit',e=>{if(e.target.matches('[data-fam]')){e.preventDefault();ST.fam.r=consultaFam();fill()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='barrio'){ST.fam.barrio=t.value;ST.fam.abierto=true;ST.fam.activo=t.value.trim()?0:-1;famLista();$('#barrio-ayuda').innerHTML=famAyuda()}
+  else if(t.id==='cod'){const p=t.selectionStart;t.value=t.value.toUpperCase();t.setSelectionRange(p,p);ST.fam.clave=t.value}
+  else if(t.tagName==='INPUT'&&t.dataset.dir){const c=t.dataset.dir,v=t.value,d=ST.fam.dir;
+    if(c==='num'||c==='cruce'){if(/[a-z]{2,}.*\d|#/i.test(v)&&famRepartir(v))return;const m=v.match(/^(\d*)\s*(.*)$/),l=c==='num'?'letra':'letraCruce';famDir({...d,[c]:m[1],...(m[2]?{[l]:m[2].toUpperCase()}:{})},m[2]?l:null)}
+    else famDir({...d,[c]:v})}});
+document.addEventListener('change',e=>{if(e.target.matches('select[data-dir]'))famDir({...ST.fam.dir,via:e.target.value})});
+document.addEventListener('paste',e=>{const t=e.target;if(t.tagName==='INPUT'&&t.dataset.dir){const c=e.clipboardData.getData('text');if(/[\s#-]/.test(c.trim())&&famRepartir(c))e.preventDefault()}});
+document.addEventListener('focusin',e=>{if(e.target.id==='barrio'){ST.fam.abierto=true;famLista()}});
+document.addEventListener('focusout',e=>{if(e.target.id==='barrio'){ST.fam.abierto=false;famLista()}});
+document.addEventListener('mousedown',e=>{if(e.target.closest('.cbx-op'))e.preventDefault()});
+document.addEventListener('click',e=>{const o=e.target.closest('.cbx-op');if(o)famBarrio(o.dataset.barrio);const z=e.target.closest('[data-zc]');if(z){ST.fam.r=consultaFam(z.dataset.zc);fill()}});
+document.addEventListener('mouseover',e=>{const o=e.target.closest('.cbx-op');if(o){const k=+o.id.slice(10);if(k!==ST.fam.activo){ST.fam.activo=k;famLista()}}});
+document.addEventListener('keydown',e=>{const t=e.target,f=ST.fam;
+  if(t.id==='barrio'){const op=filtrarB(f.barrio),vis=f.abierto&&op.length>0;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();f.abierto=true;if(op.length)f.activo=(f.activo+(e.key==='ArrowDown'?1:-1)+op.length)%op.length;famLista()}
+    else if(e.key==='Enter'&&vis&&f.activo>=0){e.preventDefault();famBarrio(op[f.activo].b)}else if(e.key==='Escape'&&vis){e.preventDefault();e.stopPropagation();f.abierto=false;famLista()}}
+  else if(t.tagName==='INPUT'&&t.dataset.dir){const s={num:['#','cruce'],letra:['#','cruce'],cruce:['-','placa'],letraCruce:['-','placa']}[t.dataset.dir];if(s&&e.key===s[0]){e.preventDefault();$(`[data-dir="${s[1]}"]`).focus()}}},true);
 document.addEventListener('input',e=>{const t=e.target;
   if(t.matches('[data-vq]')){ST.vq=t.value;fVisFilas($('#vis-filas'));fVisMapa($('#vis-mapa'));ponerZoom()}
   if(t.id==='t'){ST.pos[ST.ent]=+t.value;fEsc()}

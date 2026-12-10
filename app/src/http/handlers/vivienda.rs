@@ -1,25 +1,32 @@
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
-use serde_json::json;
+use serde_json::{Value, json};
 
+use crate::models::Rol;
 use crate::services::panel::Panel;
 
-/// Mi vivienda: la familia escribe su dirección y, si la tiene, la clave que le dejó la visita.
+/// Mi vivienda: la familia elige su barrio y, si tiene la clave que le dejó la visita, escribe
+/// también su dirección.
 #[laravel::input]
 #[validate(anyone)]
 pub struct Consulta {
     #[validate(
-        required.message("Escribe la dirección de tu vivienda."),
+        required_with(clave).message("Escribe la dirección de tu vivienda."),
         max_length(120).message("La dirección es muy larga: escríbela como aparece en el recibo.")
     )]
-    direccion: String,
+    direccion: Option<String>,
     #[validate(max_length(20).message("La clave de la visita tiene 8 caracteres."))]
     clave: Option<String>,
     #[validate(max_length(20))]
     zona: Option<String>,
+    #[validate(max_length(80).message("Elige tu barrio de la lista."))]
+    barrio: Option<String>,
 }
 
+const BARRIO_DESCONOCIDO: &str = "Elige tu barrio de la lista.";
+const ELIGE_TU_ZONA: &str = "Elige la zona donde está tu vivienda.";
+const BARRIO_EN_VARIAS_ZONAS: &str = "Tu barrio está en varias zonas. Elige la tuya.";
 const DEMASIADOS: &str = "Demasiados intentos. Espera un minuto y vuelve a intentarlo.";
 
 /// Solo las claves erradas cuentan para el límite de 5; las consultas sin clave tienen uno más
@@ -38,10 +45,74 @@ pub async fn store(consulta: ValidRequest<Consulta>) -> laravel::Result<Response
     }
 
     let panel = laravel::resolve::<Panel>().await?;
-    let respuesta = panel.vivienda(&consulta.direccion, consulta.clave.as_deref(), consulta.zona.as_deref());
+    let zonas_barrio = match consulta.barrio.as_deref() {
+        Some(barrio) => match zonas_del_barrio(&panel.vista(Rol::Publico), barrio) {
+            Some(zonas) => Some(zonas),
+            None => {
+                let errores = json!({ "message": BARRIO_DESCONOCIDO, "errors": { "barrio": [BARRIO_DESCONOCIDO] } });
+                return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(errores)).into_response());
+            }
+        },
+        None => None,
+    };
+    let zona = consulta.zona.clone().or_else(|| match zonas_barrio.as_deref() {
+        Some([unica]) => Some(unica.clone()),
+        _ => None,
+    });
+
+    let mut respuesta = panel.vivienda(
+        consulta.direccion.as_deref().unwrap_or_default(),
+        consulta.clave.as_deref(),
+        zona.as_deref(),
+    );
+    if respuesta["estado"] == "elige_zona" {
+        if let (Some(zonas), Some(ofrecidas)) = (&zonas_barrio, respuesta["zonas"].as_array_mut()) {
+            ofrecidas.retain(|z| z["id"].as_str().is_some_and(|id| zonas.iter().any(|b| b == id)));
+        }
+        if consulta.clave.is_none() && zonas_barrio.is_some() {
+            respuesta["message"] = json!(BARRIO_EN_VARIAS_ZONAS);
+        } else if consulta.clave.is_none() && consulta.direccion.is_none() {
+            respuesta["message"] = json!(ELIGE_TU_ZONA);
+        }
+    }
     if consulta.clave.is_some() && respuesta["estado"] != "vivienda" {
         rate_limit::hit(&llave_claves, limite_claves).await?;
     }
 
     Ok(Json(respuesta).into_response())
+}
+
+/// Zonas públicas del barrio, según la lista que recibe la Consulta pública; sin mayúsculas ni tildes.
+fn zonas_del_barrio(publico: &Value, barrio: &str) -> Option<Vec<String>> {
+    let buscado = plegar(barrio);
+    let b = publico["barrios"]
+        .as_array()?
+        .iter()
+        .find(|b| b["b"].as_str().is_some_and(|n| plegar(n) == buscado))?;
+
+    Some(
+        b["z"]
+            .as_array()?
+            .iter()
+            .filter_map(Value::as_str)
+            .filter(|z| publico["zonas"].get(z).is_some())
+            .map(String::from)
+            .collect(),
+    )
+}
+
+fn plegar(texto: &str) -> String {
+    texto
+        .trim()
+        .to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'á' | 'à' | 'ä' => 'a',
+            'é' | 'è' | 'ë' => 'e',
+            'í' | 'ì' | 'ï' => 'i',
+            'ó' | 'ò' | 'ö' => 'o',
+            'ú' | 'ù' | 'ü' => 'u',
+            c => c,
+        })
+        .collect()
 }

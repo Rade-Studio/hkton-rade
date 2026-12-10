@@ -303,6 +303,146 @@ fn la_n_de_norte_no_se_descarta() {
     );
 }
 
+/// El constructor de la app escribe «Calle 60A # 28B-12» y «Avenida Calle»; el registro puede
+/// traer la letra separada o la abreviatura.
+#[test]
+fn la_direccion_del_constructor_coincide_con_sus_variantes() {
+    assert_eq!(
+        normalizar_direccion("Calle 60A # 28B-12"),
+        normalizar_direccion("Cl 60 A No. 28 B 12")
+    );
+    assert_eq!(
+        normalizar_direccion("Avenida Calle 80 # 20-5"),
+        normalizar_direccion("AC 80 # 20-5")
+    );
+    assert_eq!(
+        normalizar_direccion("Transversal 4 Bis # 2-1"),
+        normalizar_direccion("Tv 4bis # 2-1")
+    );
+    assert_eq!(
+        normalizar_direccion("Kilómetro 5 # 2-1"),
+        normalizar_direccion("km 5 # 2-1")
+    );
+}
+
+// Barrio (S9): lleva a su zona con los datos públicos; sin clave la respuesta no depende de la dirección.
+
+async fn barrios_publicos(app: &Application) -> Vec<Value> {
+    app.get("/api/panel").await.json()["barrios"]
+        .as_array()
+        .unwrap()
+        .clone()
+}
+
+fn zonas_del(barrio: &Value) -> Vec<&str> {
+    barrio["z"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .collect()
+}
+
+#[laravel::test]
+async fn sin_clave_con_el_barrio_la_respuesta_no_depende_de_la_direccion(app: Application) -> laravel::Result<()> {
+    let inm = inmuebles(&app, Rol::Campo).await?;
+    let i = unica(&inm);
+    let dir = i["dir"].as_str().unwrap();
+    let barrio = i["b"].as_str().unwrap();
+    let otra = vecina(&inm, dir);
+
+    let registrada = consultar(&app, json!({ "direccion": dir, "barrio": barrio })).await;
+    assert_eq!(
+        registrada,
+        consultar(&app, json!({ "direccion": otra, "barrio": barrio })).await
+    );
+    assert_eq!(registrada, consultar(&app, json!({ "barrio": barrio })).await);
+    assert!(!registrada.contains("INM-"));
+
+    let errada = consultar(&app, json!({ "direccion": dir, "clave": ERRADA, "barrio": barrio })).await;
+    assert_eq!(
+        errada,
+        consultar(&app, json!({ "direccion": otra, "clave": ERRADA, "barrio": barrio })).await
+    );
+    sin_datos_personales(&serde_json::from_str(&errada).unwrap());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn el_barrio_de_una_zona_lleva_a_esa_zona_publica(app: Application) {
+    let barrios = barrios_publicos(&app).await;
+    let b = barrios.iter().find(|b| zonas_del(b).len() == 1).unwrap();
+    let zona = zonas_del(b)[0];
+
+    let r: Value = serde_json::from_str(&consultar(&app, json!({ "barrio": b["b"] })).await).unwrap();
+    assert_eq!(r["estado"], "zona");
+    assert_eq!(r["zona"], zona_publica(&app, zona).await);
+    assert!(r.get("message").is_none());
+
+    let mayusculas = b["b"].as_str().unwrap().to_uppercase();
+    let r2: Value = serde_json::from_str(&consultar(&app, json!({ "barrio": mayusculas })).await).unwrap();
+    assert_eq!(r2["zona"]["id"], zona);
+}
+
+#[laravel::test]
+async fn el_barrio_de_varias_zonas_ofrece_solo_esas_zonas(app: Application) {
+    let barrios = barrios_publicos(&app).await;
+    let b = barrios
+        .iter()
+        .find(|b| zonas_del(b).len() > 1)
+        .expect("el sample tiene un barrio en dos zonas");
+    let publicas = app.get("/api/panel").await.json()["zonas"].clone();
+
+    let r: Value = serde_json::from_str(&consultar(&app, json!({ "barrio": b["b"] })).await).unwrap();
+    assert_eq!(r["estado"], "elige_zona");
+    assert_eq!(r["message"], "Tu barrio está en varias zonas. Elige la tuya.");
+    let mut ids: Vec<&str> = r["zonas"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|z| z["id"].as_str().unwrap())
+        .collect();
+    ids.sort_unstable();
+    let mut esperadas = zonas_del(b);
+    esperadas.sort_unstable();
+    assert_eq!(ids, esperadas);
+    for z in r["zonas"].as_array().unwrap() {
+        let p = &publicas[z["id"].as_str().unwrap()];
+        assert_eq!(
+            z,
+            &json!({ "id": z["id"], "nom": p["nom"], "tipo": p["tipo"], "pca": p["pca"] })
+        );
+    }
+
+    let elegida = ids[1];
+    let z: Value = serde_json::from_str(&consultar(&app, json!({ "barrio": b["b"], "zona": elegida })).await).unwrap();
+    assert_eq!(z["estado"], "zona");
+    assert_eq!(z["zona"]["id"], elegida);
+}
+
+#[laravel::test]
+async fn un_barrio_que_no_esta_en_la_lista_publica_se_rechaza(app: Application) {
+    let response = app
+        .post("/api/vivienda")
+        .json(json!({ "barrio": "Barrio Inventado" }))
+        .await;
+
+    response.assert_unprocessable();
+    response.assert_invalid(&["barrio"]);
+    assert_eq!(response.json()["message"], "Elige tu barrio de la lista.");
+}
+
+#[laravel::test]
+async fn sin_barrio_ni_direccion_se_ofrecen_todas_las_zonas(app: Application) {
+    let r: Value = serde_json::from_str(&consultar(&app, json!({})).await).unwrap();
+    let publicas = app.get("/api/panel").await.json()["zonas"].as_object().unwrap().len();
+
+    assert_eq!(r["estado"], "elige_zona");
+    assert_eq!(r["message"], "Elige la zona donde está tu vivienda.");
+    assert_eq!(r["zonas"].as_array().unwrap().len(), publicas);
+}
+
 // Límite de intentos: 5 claves erradas por minuto; las consultas sin clave, 30 por minuto.
 
 const ERRADA: &str = "ZZZZZZZZ";

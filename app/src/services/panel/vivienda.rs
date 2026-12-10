@@ -67,7 +67,19 @@ pub fn normalizar_direccion(direccion: &str) -> String {
             _ => ' ',
         })
         .collect();
-    let limpio = limpio.replace('#', " # ");
+    // «60A» y «60 A» son la misma dirección: se separan números y letras.
+    let mut separado = String::with_capacity(limpio.len());
+    let mut previo: Option<char> = None;
+    for c in limpio.chars() {
+        if previo
+            .is_some_and(|p| p.is_ascii_digit() != c.is_ascii_digit() && p.is_alphanumeric() && c.is_alphanumeric())
+        {
+            separado.push(' ');
+        }
+        separado.push(c);
+        previo = Some(c);
+    }
+    let limpio = separado.replace('#', " # ");
     let tokens: Vec<&str> = limpio.split_whitespace().collect();
 
     tokens
@@ -77,11 +89,17 @@ pub fn normalizar_direccion(direccion: &str) -> String {
             // «Calle 5 N # 3-2»: la N seguida de «#» o «No» es Norte, no «número»...
             "n" if tokens.get(k + 1).is_some_and(|s| es_numero(s)) => Some("norte"),
             t if es_numero(t) || t == "n" => None,
-            "cl" | "cll" | "calle" => Some("calle"),
-            "cra" | "kra" | "kr" | "cr" | "carrera" => Some("carrera"),
-            "av" | "avda" | "avenida" => Some("avenida"),
+            // Mismas abreviaturas que el constructor de dirección de la app (lib/direccion.ts).
+            "cl" | "cll" | "call" | "calle" => Some("calle"),
+            "cra" | "kra" | "kr" | "cr" | "carr" | "carrera" => Some("carrera"),
+            "ac" => Some("avenida calle"),
+            "ak" => Some("avenida carrera"),
+            "av" | "avd" | "avda" | "avenida" => Some("avenida"),
             "dg" | "diag" | "diagonal" => Some("diagonal"),
-            "tv" | "trans" | "transv" | "transversal" => Some("transversal"),
+            "tv" | "tr" | "trans" | "transv" | "transversal" => Some("transversal"),
+            "aut" | "autop" | "autopista" => Some("autopista"),
+            "cq" | "cir" | "circ" | "circular" => Some("circular"),
+            "km" | "kilometro" => Some("kilometro"),
             otro => Some(otro),
         })
         .collect::<Vec<_>>()
@@ -131,7 +149,7 @@ fn zonas(publico: &Value) -> Vec<Value> {
         .as_object()
         .into_iter()
         .flatten()
-        .map(|(id, z)| json!({ "id": id, "nom": z["nom"] }))
+        .map(|(id, z)| json!({ "id": id, "nom": z["nom"], "tipo": z["tipo"], "pca": z["pca"] }))
         .collect()
 }
 
