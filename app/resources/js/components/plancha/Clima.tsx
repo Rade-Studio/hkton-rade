@@ -65,19 +65,23 @@ function Resultado({
     const al = filas.filter((x) => x.nivel === 'alerta');
     return (
         <>
-            <div className="pl-dos-cifras">
-                <div>
-                    <p className="cifra" style={{ color: '#c62f2f' }}>
-                        {al.length}
-                    </p>
-                    <p className="et">zonas en alerta</p>
+            <div className="pl-cols">
+                <div className="pl-dos-cifras">
+                    <div>
+                        <p className="cifra" style={{ color: '#c62f2f' }}>
+                            {al.length}
+                        </p>
+                        <p className="et">zonas en alerta</p>
+                    </div>
+                    <div>
+                        <p className="cifra">{fmt(al.reduce((a, x) => a + x.personas, 0))}</p>
+                        <p className="et">personas expuestas</p>
+                    </div>
                 </div>
                 <div>
-                    <p className="cifra">{fmt(al.reduce((a, x) => a + x.personas, 0))}</p>
-                    <p className="et">personas expuestas</p>
+                    <AvisarHogares filas={filas} hora={hora} envio={envio} />
                 </div>
             </div>
-            <AvisarHogares filas={filas} hora={hora} envio={envio} />
             <ListaClima
                 filas={filas.map((x) => ({ id: x.id_zona, nivel: x.nivel, det: x.motivo }))}
                 elegirZona={elegirZona}

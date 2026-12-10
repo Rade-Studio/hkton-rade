@@ -75,3 +75,6 @@ Mapa a pantalla completa con hojas flotantes, pestañas verticales a la derecha,
     - No envía si la fuente cambió con la confirmación abierta.
     - Las zonas que fallaron se pueden reintentar.
   - Sin hacer: «13 si las obras rinden menos», porque el servidor no da ese número.
+- **L9** T7 verificado en Chromium a 1440×900 (panel de 691 px), 1024×768 (635 px) y 390×844 (hoja inferior sin cambios), sin desbordes ni errores de consola. 55 pruebas.
+  - Corrige un fallo de `main`: Campo no cargaba porque no recibe `meta.costo`.
+  - Pendiente menor: al cambiar de pestaña a una hoja ancha el mapa no se reencuadra solo; se reencuadra con «ajustar».

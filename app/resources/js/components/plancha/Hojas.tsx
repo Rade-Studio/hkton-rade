@@ -230,43 +230,47 @@ function Plan({ elegirZona }: PropsHoja) {
     const paso = 500;
     return (
         <>
-            <p className="et">Críticos con el plan completo</p>
-            <p className="pl-plan-cifra">
-                {m.antes.crit} <span className="flecha">→</span>{' '}
-                <span style={{ color: '#2f7d4a' }}>{m.despues.crit}</span>
-            </p>
-            <p className="pl-sub" style={{ marginTop: 4 }}>
-                {fmt(m.costo)} M en total
-            </p>
-            <div className="pl-medidas">
-                {ORDEN_MED.filter((k) => m.medidas[k]).map((k) => (
-                    <span key={k} style={{ borderColor: MEDC[k], color: MEDC[k] }}>
-                        {MED[k]} <b>{fmt(m.medidas[k])}</b>
-                    </span>
-                ))}
-            </div>
-            <div className="regla" style={{ paddingTop: 12 }}>
-                <label className="et" htmlFor="pres">
-                    Presupuesto disponible · {fmt(pres)} M
-                </label>
-                <input
-                    id="pres"
-                    type="range"
-                    className="pl-rango"
-                    min={0}
-                    max={Math.ceil(m.costo / paso) * paso}
-                    step={paso}
-                    value={pres}
-                    onChange={(e) => {
-                        setPres(Number(e.target.value));
-                        setCort(0);
-                    }}
-                    style={{ margin: '8px 0 4px' }}
-                />
-                <p style={{ marginBottom: 12, fontSize: 13 }}>
-                    Quedan <b style={{ color: '#a61b1b' }}>{fmt(metaPres(d.inm, fin).crit)}</b> críticos · alcanza para{' '}
-                    {fin.size} zonas
-                </p>
+            <div className="pl-cols">
+                <div>
+                    <p className="et">Críticos con el plan completo</p>
+                    <p className="pl-plan-cifra">
+                        {m.antes.crit} <span className="flecha">→</span>{' '}
+                        <span style={{ color: '#2f7d4a' }}>{m.despues.crit}</span>
+                    </p>
+                    <p className="pl-sub" style={{ marginTop: 4 }}>
+                        {fmt(m.costo)} M en total
+                    </p>
+                    <div className="pl-medidas">
+                        {ORDEN_MED.filter((k) => m.medidas[k]).map((k) => (
+                            <span key={k} style={{ borderColor: MEDC[k], color: MEDC[k] }}>
+                                {MED[k]} <b>{fmt(m.medidas[k])}</b>
+                            </span>
+                        ))}
+                    </div>
+                </div>
+                <div className="regla pl-plan-pres" style={{ paddingTop: 12 }}>
+                    <label className="et" htmlFor="pres">
+                        Presupuesto disponible · {fmt(pres)} M
+                    </label>
+                    <input
+                        id="pres"
+                        type="range"
+                        className="pl-rango"
+                        min={0}
+                        max={Math.ceil(m.costo / paso) * paso}
+                        step={paso}
+                        value={pres}
+                        onChange={(e) => {
+                            setPres(Number(e.target.value));
+                            setCort(0);
+                        }}
+                        style={{ margin: '8px 0 4px' }}
+                    />
+                    <p style={{ marginBottom: 12, fontSize: 13 }}>
+                        Quedan <b style={{ color: '#a61b1b' }}>{fmt(metaPres(d.inm, fin).crit)}</b> críticos · alcanza
+                        para {fin.size} zonas
+                    </p>
+                </div>
             </div>
             <div className="pl-plan-cab">
                 <span>#</span>
@@ -331,7 +335,17 @@ function Datos({ vd, setVd, elegirInm }: PropsHoja) {
                 v={vd}
                 set={setVd}
             />
-            {vd === 'cal' ? <CalidadHoja elegirInm={elegirInm} /> : vd === 'fue' ? <FuentesHoja /> : <CargarHoja />}
+            {vd === 'cal' ? (
+                <div className="pl-rejilla">
+                    <CalidadHoja elegirInm={elegirInm} />
+                </div>
+            ) : vd === 'fue' ? (
+                <div className="pl-rejilla">
+                    <FuentesHoja />
+                </div>
+            ) : (
+                <CargarHoja />
+            )}
         </>
     );
 }
@@ -386,35 +400,41 @@ function Zona({ rol }: PropsHoja) {
                     <p>{dec(mp, 1)}</p>puntaje
                 </div>
             </div>
-            {p && (
-                <>
-                    <p className="et" style={{ marginTop: 16 }}>
-                        Medida del plan
+            <div className="pl-cols">
+                <div>
+                    {p && (
+                        <>
+                            <p className="et" style={{ marginTop: 16 }}>
+                                Medida del plan
+                            </p>
+                            <p style={{ margin: '2px 0 0', fontWeight: 600 }}>{MED[p.med]}</p>
+                            {p.obra && (
+                                <p className="pl-sub">
+                                    {p.obra.nombre} · {fmt(p.obra.cant)} {p.obra.unidad}
+                                </p>
+                            )}
+                            {rol === 'planeacion' && (
+                                <div className="pl-dos">
+                                    <div>
+                                        <p>{fmt(p.costo)} M</p>con el plan
+                                    </div>
+                                    <div>
+                                        <p>{fmt(p.creub)} M</p>si se reubica a todos
+                                    </div>
+                                </div>
+                            )}
+                        </>
+                    )}
+                </div>
+                <div>
+                    <p className="pl-zona-avisos" style={{ margin: '12px 0 0', fontSize: 13 }}>
+                        <b>{z.acep}</b> de {z.hog} hogares aceptan avisos
                     </p>
-                    <p style={{ margin: '2px 0 0', fontWeight: 600 }}>{MED[p.med]}</p>
-                    {p.obra && (
-                        <p className="pl-sub">
-                            {p.obra.nombre} · {fmt(p.obra.cant)} {p.obra.unidad}
-                        </p>
+                    {rol === 'planeacion' && hoy && (hoy.nivel === 'alerta' || hoy.nivel === 'atencion') && (
+                        <EnviarAviso zona={zona} nivel={hoy.nivel} motivo={hoy.resumen} condicion={clave} />
                     )}
-                    {rol === 'planeacion' && (
-                        <div className="pl-dos">
-                            <div>
-                                <p>{fmt(p.costo)} M</p>con el plan
-                            </div>
-                            <div>
-                                <p>{fmt(p.creub)} M</p>si se reubica a todos
-                            </div>
-                        </div>
-                    )}
-                </>
-            )}
-            <p style={{ margin: '12px 0 0', fontSize: 13 }}>
-                <b>{z.acep}</b> de {z.hog} hogares aceptan avisos
-            </p>
-            {rol === 'planeacion' && hoy && (hoy.nivel === 'alerta' || hoy.nivel === 'atencion') && (
-                <EnviarAviso zona={zona} nivel={hoy.nivel} motivo={hoy.resumen} condicion={clave} />
-            )}
+                </div>
+            </div>
         </>
     );
 }
@@ -425,79 +445,85 @@ function Inmueble({ rol }: PropsHoja) {
     if (!i || sel == null) return <p className="pl-nota">Elige un inmueble en el mapa o en la lista.</p>;
     const mx = Math.max(...i.ap.map((a) => a[1]), 1);
     return (
-        <>
-            <div className="pl-zona-cab">
-                <p className="pl-tit">{i.id}</p>
-                <span className="pastilla" style={{ background: NIV[i.n], color: TINTA[i.n] }}>
-                    {NOM[i.n]}
-                </span>
-                <span className="pl-sub" style={{ marginLeft: 'auto' }}>
-                    prioridad {i.pr}
-                </span>
-            </div>
-            <p className="pl-sub">
-                {i.dir} · {i.b} · {i.z}
-            </p>
-            <div className="pl-cifra-fila" style={{ marginTop: 10 }}>
-                <p className="cifra">{dec(i.p, 2)}</p>
-                <span className="pl-sub">de 100</span>
-            </div>
-            <p className="pl-sub">
-                {i.pe} personas · {i.m5} menores de 5 · {i.ma} mayores · {i.di} con discapacidad
-            </p>
-            <p className="et" style={{ marginTop: 16 }}>
-                Qué subió su puntaje
-            </p>
-            {i.ap.map(([t, pts]) => (
-                <div key={t} className="pl-aporte">
-                    <div>
-                        <span>{t}</span>
-                        <b>+{dec(pts, 1)}</b>
-                    </div>
-                    <div className="pl-pista">
-                        <span style={{ width: `${(pts / mx) * 100}%`, background: '#15191e' }} />
-                    </div>
+        <div className="pl-cols pl-inm">
+            <div className="pl-inm-cab">
+                <div className="pl-zona-cab">
+                    <p className="pl-tit">{i.id}</p>
+                    <span className="pastilla" style={{ background: NIV[i.n], color: TINTA[i.n] }}>
+                        {NOM[i.n]}
+                    </span>
+                    <span className="pl-sub" style={{ marginLeft: 'auto' }}>
+                        prioridad {i.pr}
+                    </span>
                 </div>
-            ))}
-            <div className="pl-cuatro" style={{ marginTop: 16 }}>
-                {i.c.map((v, k) => (
-                    <div key={COMP[k]}>
-                        <p style={{ fontSize: 16 }}>{dec(v, 2)}</p>
-                        {COMP[k]}
+                <p className="pl-sub">
+                    {i.dir} · {i.b} · {i.z}
+                </p>
+                <div className="pl-cifra-fila" style={{ marginTop: 10 }}>
+                    <p className="cifra">{dec(i.p, 2)}</p>
+                    <span className="pl-sub">de 100</span>
+                </div>
+                <p className="pl-sub">
+                    {i.pe} personas · {i.m5} menores de 5 · {i.ma} mayores · {i.di} con discapacidad
+                </p>
+            </div>
+            <div className="pl-inm-aportes">
+                <p className="et" style={{ marginTop: 16 }}>
+                    Qué subió su puntaje
+                </p>
+                {i.ap.map(([t, pts]) => (
+                    <div key={t} className="pl-aporte">
+                        <div>
+                            <span>{t}</span>
+                            <b>+{dec(pts, 1)}</b>
+                        </div>
+                        <div className="pl-pista">
+                            <span style={{ width: `${(pts / mx) * 100}%`, background: '#15191e' }} />
+                        </div>
                     </div>
                 ))}
             </div>
-            <p className="et" style={{ marginTop: 16 }}>
-                Medida
-            </p>
-            <p style={{ margin: '2px 0 0' }}>
-                <b>{MED[i.me]}</b> → queda en {NOM[i.np].toLowerCase()} ({dec(i.pp, 2)})
-            </p>
-            {i.q.length > 0 && (
-                <div className="pl-marcas">
-                    {i.q.map((q) => (
-                        <span key={q} className="marca">
-                            {MARCA[q] ?? q}
-                        </span>
+            <div className="pl-inm-resto">
+                <div className="pl-cuatro" style={{ marginTop: 16 }}>
+                    {i.c.map((v, k) => (
+                        <div key={COMP[k]}>
+                            <p style={{ fontSize: 16 }}>{dec(v, 2)}</p>
+                            {COMP[k]}
+                        </div>
                     ))}
                 </div>
-            )}
-            {rol === 'campo' && i.cl && (
-                <p className="regla pl-clave">
-                    Clave de la visita <b>{i.cl}</b>
+                <p className="et" style={{ marginTop: 16 }}>
+                    Medida
                 </p>
-            )}
-            {rol === 'planeacion' && (
-                <button
-                    type="button"
-                    className="prim"
-                    style={{ width: '100%', marginTop: 16 }}
-                    onClick={() => abrirFicha(sel)}
-                >
-                    Ficha para la familia
-                </button>
-            )}
-        </>
+                <p style={{ margin: '2px 0 0' }}>
+                    <b>{MED[i.me]}</b> → queda en {NOM[i.np].toLowerCase()} ({dec(i.pp, 2)})
+                </p>
+                {i.q.length > 0 && (
+                    <div className="pl-marcas">
+                        {i.q.map((q) => (
+                            <span key={q} className="marca">
+                                {MARCA[q] ?? q}
+                            </span>
+                        ))}
+                    </div>
+                )}
+                {rol === 'campo' && i.cl && (
+                    <p className="regla pl-clave">
+                        Clave de la visita <b>{i.cl}</b>
+                    </p>
+                )}
+                {rol === 'planeacion' && (
+                    <button
+                        type="button"
+                        className="prim"
+                        style={{ width: '100%', marginTop: 16 }}
+                        onClick={() => abrirFicha(sel)}
+                    >
+                        Ficha para la familia
+                    </button>
+                )}
+            </div>
+        </div>
     );
 }
 

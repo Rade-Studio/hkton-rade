@@ -48,7 +48,7 @@ export default function Visitas({ hoja = false }: { hoja?: boolean }) {
     const vigente = useRef(true);
     const cargar = useCallback(() => {
         setSinCargar(false);
-        visitados().then((ultimas) => {
+        void visitados().then((ultimas) => {
             if (!vigente.current) return;
             if (ultimas) setHechas((prev) => unirVisitas(prev, ultimas));
             else setSinCargar(true);

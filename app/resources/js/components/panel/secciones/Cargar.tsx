@@ -417,7 +417,7 @@ export function CargarHoja() {
                 onDrop={(e) => {
                     e.preventDefault();
                     setEncima(false);
-                    subir([...e.dataTransfer.files]);
+                    void subir([...e.dataTransfer.files]);
                 }}
             >
                 <svg
