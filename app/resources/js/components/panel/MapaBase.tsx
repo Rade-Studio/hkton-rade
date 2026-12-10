@@ -27,7 +27,27 @@ import {
     zonasFeatures,
 } from '../../lib/mapa';
 import type { Inmueble, Nivel, NivelClima } from '../../types/panel';
+import {
+    capasPlancha,
+    marcasEstaciones,
+    pintarCalor,
+    pintarPlancha,
+    repintarBase,
+    rotulosZonas,
+} from '../../lib/plancha/capas';
+import { CLIMA_PL, PL } from '../../lib/plancha/mapa';
 import { useEstado } from './estado';
+
+/*
+ * Modo opcional `estilo="plancha"` (design/plancha, S2): repinta la base positron con los tokens,
+ * zonas con tramas `fill-pattern`, calor por zona desenfocado con halo verde, puntos de radio fijo,
+ * rótulos Barlow y estaciones en triángulo. Props de ese modo:
+ * - `modo`: 'riesgo' (tramas y calor por puntaje) o 'clima' (sin tramas, borde por nivel de `climaZona`).
+ * - `climaZona`: nivel de clima por zona (lo calcula el motor).
+ * - `calorZonas`: puntaje medio por zona (`mp`) para el calor; sin él no hay calor.
+ * - `estacionesMm`: lluvia de 24 h por estación; si viene, se dibujan las estaciones con «Nombre · N mm».
+ * La cámara del diseño (volarA, acercar, escalaBarra) está en lib/plancha/capas.ts.
+ */
 
 // El bundle no trae el worker junto al módulo: Vite lo empaqueta aparte y le damos su URL.
 setWorkerUrl(trabajador);
@@ -44,11 +64,11 @@ const MEJORA = '#059669';
 /** Si el mapa base no responde en este tiempo, se dibuja sin él. */
 const ESPERA_BASE = 6000;
 /** Estilo local sin fuentes remotas: solo el fondo de design/system.md (--color-fondo). */
-const ESTILO_LOCAL: StyleSpecification = {
+const estiloLocal = (fondo: string): StyleSpecification => ({
     version: 8,
     sources: {},
-    layers: [{ id: 'fondo', type: 'background', paint: { 'background-color': '#f8fafc' } }],
-};
+    layers: [{ id: 'fondo', type: 'background', paint: { 'background-color': fondo } }],
+});
 const CALOR: ExpressionSpecification = [
     'interpolate',
     ['linear'],
@@ -91,6 +111,12 @@ interface Props {
     ubicar?: number;
     onPunto?: (k: number) => void;
     onZona?: (id: string) => void;
+    /** aspecto «Plancha del POT»; ver el comentario de arriba */
+    estilo?: 'plancha';
+    modo?: 'riesgo' | 'clima';
+    climaZona?: Record<string, NivelClima>;
+    calorZonas?: Record<string, number>;
+    estacionesMm?: Record<string, number>;
 }
 
 const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -154,6 +180,10 @@ export function MapaBase(o: Props) {
             montado = true;
             clearTimeout(espera);
             capas(m, sinBase);
+            if (props.current.estilo === 'plancha') {
+                if (!sinBase) repintarBase(m);
+                capasPlancha(m, caja0);
+            }
             setLocal(sinBase);
             setListo(true);
         };
@@ -163,7 +193,7 @@ export function MapaBase(o: Props) {
             cayo = true;
             clearTimeout(espera);
             m.once('style.load', () => montar(true));
-            m.setStyle(ESTILO_LOCAL);
+            m.setStyle(estiloLocal(props.current.estilo === 'plancha' ? PL.plano : '#f8fafc'));
         };
         const espera = setTimeout(caer, ESPERA_BASE);
         m.on('load', () => {
@@ -174,10 +204,11 @@ export function MapaBase(o: Props) {
             else console.warn('Mapa base:', e.error?.message ?? e);
         });
 
-        const interactivas = ['pts', 'z-fill'];
+        const interactivas = ['pts', 'pl-pts', 'z-fill'];
+        const esPunto = (x: MapGeoJSONFeature) => x.layer.id === 'pts' || x.layer.id === 'pl-pts';
         m.on('click', (e) => {
             const fs = m.queryRenderedFeatures(e.point, { layers: interactivas.filter((l) => m.getLayer(l)) });
-            const p = fs.find((x: MapGeoJSONFeature) => x.layer.id === 'pts' && x.properties.ok);
+            const p = fs.find((x: MapGeoJSONFeature) => esPunto(x) && x.properties.ok);
             if (p) return props.current.onPunto?.(Number(p.properties.k));
             const z = fs.find((x: MapGeoJSONFeature) => x.layer.id === 'z-fill');
             if (z) props.current.onZona?.(String(z.properties.zona));
@@ -185,7 +216,7 @@ export function MapaBase(o: Props) {
         m.on('mousemove', (e) => {
             const ls = interactivas.filter((l) => m.getLayer(l));
             const fs = ls.length ? m.queryRenderedFeatures(e.point, { layers: ls }) : [];
-            const hay = fs.some((x) => (x.layer.id === 'pts' ? x.properties.ok : !!props.current.onZona));
+            const hay = fs.some((x) => (esPunto(x) ? x.properties.ok : !!props.current.onZona));
             m.getCanvas().style.cursor = hay ? 'pointer' : '';
         });
 
@@ -216,7 +247,9 @@ export function MapaBase(o: Props) {
     }, []);
 
     // Colecciones memoizadas por sus entradas reales: mover la cortina no las reconstruye.
-    const modo = o.zonas ?? 'amenaza';
+    const pl = o.estilo === 'plancha';
+    // la plancha necesita los polígonos alta/media de cada zona: siempre en modo amenaza
+    const modo = pl ? 'amenaza' : (o.zonas ?? 'amenaza');
     const elegida = o.selz ? zona : '';
     const etq = !!o.etq;
     const zs = useMemo(
@@ -256,26 +289,67 @@ export function MapaBase(o: Props) {
     // Sin mapa base no hay glifos: etiquetas de zonas y estaciones como marcadores HTML.
     useEffect(() => {
         const m = mapa.current;
-        if (!m || !listo || !local) return;
+        if (!m || !listo || !local || pl) return;
         const ms = [
             ...zs.etq.map((x) => etiqueta(x, 'mapa-etq')),
             ...es.features.map((x) => etiqueta(x, 'mapa-etq est')),
         ].map((x) => x.addTo(m));
         return () => ms.forEach((x) => x.remove());
-    }, [listo, local, zs, es]);
+    }, [listo, local, pl, zs, es]);
 
     const r = o.r ?? 4;
     const ubicar = o.ubicar;
     useEffect(() => {
         const m = mapa.current;
         if (!m || !listo) return;
-        m.setLayoutProperty('pts', 'visibility', o.puntos ? 'visible' : 'none');
-        m.setLayoutProperty('pts-sel', 'visibility', o.puntos ? 'visible' : 'none');
-        m.setLayoutProperty('calor', 'visibility', o.calor ? 'visible' : 'none');
+        const ver = (id: string, si: boolean | undefined) =>
+            m.setLayoutProperty(id, 'visibility', si ? 'visible' : 'none');
+        ver('pts', o.puntos && !pl);
+        ver('pts-sel', o.puntos && !pl);
+        ver('calor', o.calor && !pl);
+        if (pl) {
+            ver('pl-pts', o.puntos);
+            ver('pl-pts-sel', o.puntos);
+        }
         m.setPaintProperty('pts', 'circle-radius', ['interpolate', ['linear'], ['zoom'], 11, r * 0.8, 16, r * 2]);
         m.setPaintProperty('pts-sel', 'circle-radius', ['interpolate', ['linear'], ['zoom'], 11, r * 1.4, 16, r * 3.2]);
         m.setFilter('pts-sel', ['==', ['get', 'k'], ubicar ?? sel ?? -1]);
-    }, [listo, o.puntos, o.calor, r, ubicar, sel]);
+    }, [listo, pl, o.puntos, o.calor, r, ubicar, sel]);
+
+    const modoPl = o.modo ?? 'riesgo';
+    useEffect(() => {
+        const m = mapa.current;
+        if (!m || !listo || !pl) return;
+        // las capas propias de la plancha reemplazan a las de siempre; z-fill queda invisible para los clics
+        for (const id of ['z-line', 'z-line-dash', 'cauce', 'calor-b', 'est', 'etq-t', 'est-t'])
+            if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', 'none');
+        m.setPaintProperty('z-fill', 'fill-opacity', 0);
+        pintarPlancha(m, { modo: modoPl, elegida, climaZona: o.climaZona, sel: ubicar ?? sel ?? -1 });
+    }, [listo, pl, modoPl, elegida, o.climaZona, ubicar, sel]);
+
+    useEffect(() => {
+        const m = mapa.current;
+        const caja0 = limites(d);
+        if (!m || !listo || !pl || !caja0) return;
+        m.setLayoutProperty('pl-calor', 'visibility', o.calorZonas ? 'visible' : 'none');
+        if (!o.calorZonas) return;
+        const cz = o.climaZona;
+        pintarCalor(
+            m,
+            d,
+            caja0,
+            o.calorZonas,
+            modoPl === 'clima' ? (z) => CLIMA_PL[cz?.[z] ?? 'sin_datos'] : undefined,
+        );
+    }, [listo, pl, d, o.calorZonas, o.climaZona, modoPl]);
+
+    const mm = o.estacionesMm;
+    useEffect(() => {
+        const m = mapa.current;
+        if (!m || !listo || !pl) return;
+        const ms = [...rotulosZonas(d), ...(mm ? marcasEstaciones(d, mm) : [])].map((x) => x.addTo(m));
+        return () => ms.forEach((x) => x.remove());
+    }, [listo, pl, d, mm]);
 
     // El ubicador sigue a la vivienda elegida aunque el mapa ya esté abierto.
     useEffect(() => {
