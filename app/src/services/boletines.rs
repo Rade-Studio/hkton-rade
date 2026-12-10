@@ -63,6 +63,7 @@ pub const SISTEMA: &str = r#"Redactas el boletín de una zona para la comunidad,
 
 Reglas:
 - No escribas cifras. Si existe el hecho H1 y lo quieres usar, escribe {H1} donde va la cifra; la app pone el número.
+- H1 dice cuántos inmuebles que hoy están en riesgo crítico bajarían de nivel con la medida. No es el total de inmuebles en riesgo crítico de la zona: no escribas «hay {H1} inmuebles en riesgo crítico». Escríbelo así: «con la medida, {H1} inmuebles en riesgo crítico bajarían de nivel».
 - El único código de zona que puedes escribir es el de esta zona. No nombres otras zonas.
 - No escribas nombres de meses ni prometas plazos (mañana, la próxima semana, este mes, este año, en pocos días).
 - No escribas montos, costos ni ids de guías dentro de los textos.
