@@ -1,0 +1,795 @@
+//! Segunda opinión con IA (S5 a S14): interruptor, consulta con herramientas contra un servidor
+//! de IA falso, verificación de hechos, registro y privacidad. Nunca se llama al servidor real.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
+
+use app::models::{Rol, User};
+use app::services::panel::Panel;
+use app::services::segunda_opinion::herramientas::{self, Contexto, Hecho, Hechos};
+use app::services::segunda_opinion::{leer_json, verificar};
+use app::models::Criterio;
+use laravel::http::client;
+use laravel::testing::TestRequest;
+use laravel::testing::prelude::*;
+use riesgo::Pesos;
+use serde_json::Value;
+
+const CLAVE: &str = "CLAVE-SECRETA-DE-PRUEBA-9f3a";
+const URL_CHAT: &str = "ia.prueba/v1/chat/completions";
+const MONTO: i64 = 45_000_000;
+
+fn con_ia() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("QVAC_URL", "https://ia.prueba/v1"),
+            ("QVAC_API_KEY", CLAVE),
+            ("QVAC_MODELO", "modelo-de-prueba"),
+        ])
+        .create()
+}
+
+async fn usuario(rol: Rol) -> laravel::Result<User> {
+    User::factory().con_rol(rol).create().await
+}
+
+async fn encender(app: &Application, user: &User) {
+    app.post("/api/ia").acting_as(user).json(json!({ "encendida": true })).await.assert_ok();
+}
+
+async fn pedir(app: &Application, user: &User) -> laravel::testing::TestResponse {
+    app.post("/api/segunda-opinion")
+        .acting_as(user)
+        .json(json!({ "monto": MONTO, "criterio": "criticos" }))
+        .await
+}
+
+fn llamada(id: &str, nombre: &str, argumentos: Value) -> Value {
+    json!({ "id": id, "type": "function", "function": { "name": nombre, "arguments": argumentos.to_string() } })
+}
+
+fn con_herramientas(llamadas: Vec<Value>) -> Value {
+    json!({ "choices": [{
+        "finish_reason": "tool_calls",
+        "message": { "role": "assistant", "content": null, "reasoning_content": "Pienso cuál pedir.", "tool_calls": llamadas },
+    }] })
+}
+
+fn final_con(contenido: &str) -> Value {
+    json!({ "choices": [{
+        "finish_reason": "stop",
+        "message": { "role": "assistant", "content": contenido, "reasoning_content": "Razonamiento aparte." },
+    }] })
+}
+
+/// Primera respuesta: dos herramientas a la vez (como en el Log L5).
+fn dos_herramientas() -> Value {
+    con_herramientas(vec![
+        llamada("c1", "comparar_estrategias", json!({ "monto": MONTO })),
+        llamada("c2", "robustez_de_zonas", json!({ "zonas": ["ZD-01"] })),
+    ])
+}
+
+fn opinion(objeciones: Value, mejora: Value) -> String {
+    json!({ "veredicto": "aprobar_con_reservas", "objeciones": objeciones, "mejora": mejora }).to_string()
+}
+
+/// Hechos que dan las dos herramientas de [`dos_herramientas`], para saber qué id tiene cada uno.
+fn hechos_esperados(app_motor: &Panel) -> Vec<Hecho> {
+    let actual = app_motor.actual();
+    let motor = actual.motor().unwrap();
+    let vista = actual.vista(Rol::Planeacion);
+    let ctx = Contexto::new(motor, vista, Default::default(), MONTO, Criterio::Criticos);
+    let mut hechos = Hechos::default();
+    herramientas::ejecutar(&ctx, "comparar_estrategias", &json!({ "monto": MONTO }), &mut hechos);
+    herramientas::ejecutar(&ctx, "robustez_de_zonas", &json!({ "zonas": ["ZD-01"] }), &mut hechos);
+    hechos.lista().to_vec()
+}
+
+fn id_de(hechos: &[Hecho], texto: &str) -> String {
+    hechos
+        .iter()
+        .find(|h| h.texto == texto)
+        .unwrap_or_else(|| panic!("no hay hecho «{texto}»"))
+        .id
+        .clone()
+}
+
+fn criticos_del_motor(zona: &str) -> usize {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../docs/sample_datos_reto_prevencion");
+    let (_, _, resultados) = riesgo::calcular(&dir, &Pesos::default()).unwrap();
+    resultados.iter().filter(|r| r.id_zona == zona && r.nivel == "critico").count()
+}
+
+fn chats(http: &client::HttpFake) -> Vec<client::Request> {
+    http.sent().into_iter().filter(|r| r.url().contains("/chat/completions")).collect()
+}
+
+// ------------------------------------------------------------------ camino feliz (S9, S13, S14)
+
+#[laravel::test(app = con_ia)]
+async fn la_segunda_opinion_cumple_el_contrato_con_cifras_del_motor(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let panel = laravel::resolve::<Panel>().await?;
+    let esperados = hechos_esperados(&panel);
+    let criticos = id_de(&esperados, "Críticos de ZD-01");
+    let firmes = id_de(&esperados, "Críticos firmes de ZD-01");
+    let gasto = id_de(&esperados, "Gasto con «Más críticos primero»");
+    let texto = format!("De los {{{criticos}}} críticos de ZD-01, solo {{{firmes}}} son firmes.");
+    let final_ = opinion(
+        json!([
+            { "titulo": "Críticos poco firmes en ZD-01", "gravedad": "media", "texto": texto, "hechos": [criticos, firmes] },
+            { "titulo": "Otra", "gravedad": "alta", "texto": format!("ZD-01 pesa {{{criticos}}} y {{{criticos}}}."), "hechos": [] },
+        ]),
+        json!({ "titulo": "Revisar el gasto", "texto": format!("Se gastan {{{gasto}}} miles de pesos."), "hechos": [gasto] }),
+    );
+    let http = client::fake()
+        .with(URL_CHAT, client::sequence().push(dos_herramientas()).push(final_con(&final_)))
+        .prevent_stray_requests();
+    encender(&app, &planeacion).await;
+
+    let response = pedir(&app, &planeacion).await;
+    response.assert_ok();
+    let cuerpo: Value = response.json();
+
+    assert_eq!(cuerpo["veredicto"], "aprobar_con_reservas");
+    assert_eq!(cuerpo["consultas"], json!(["comparar_estrategias", "robustez_de_zonas"]));
+    assert_eq!(cuerpo["descartadas"], 0);
+    assert_eq!(cuerpo["modelo"], "modelo-de-prueba");
+    assert_eq!(cuerpo["origen"], "Servidor del reto");
+    assert!(cuerpo["ms"].as_i64().unwrap() >= 0);
+    assert!(cuerpo["id"].as_u64().is_some());
+
+    let objeciones = cuerpo["objeciones"].as_array().unwrap();
+    assert_eq!(objeciones.len(), 2);
+    assert_eq!(objeciones[0]["gravedad"], "alta", "ordenadas por gravedad");
+    let valor_criticos = criticos_del_motor("ZD-01").to_string();
+    let primera = &objeciones[1];
+    assert_eq!(primera["hechos"], json!([criticos, firmes]));
+    assert!(primera["texto"].as_str().unwrap().starts_with(&format!("De los {valor_criticos} críticos de ZD-01")));
+    assert!(!primera["texto"].as_str().unwrap().contains('{'));
+    assert_eq!(cuerpo["mejora"]["hechos"], json!([gasto]));
+
+    let citados: Vec<&str> = cuerpo["hechos"].as_array().unwrap().iter().map(|h| h["id"].as_str().unwrap()).collect();
+    assert_eq!(citados.len(), 3, "solo los citados, sin repetir: {citados:?}");
+    let h = cuerpo["hechos"].as_array().unwrap().iter().find(|h| h["id"] == criticos.as_str()).unwrap();
+    assert_eq!(h["valor"], valor_criticos.as_str(), "la cifra sale del motor");
+    assert_eq!(h["texto"], "Críticos de ZD-01");
+    assert_eq!(h["herramienta"], "robustez_de_zonas");
+
+    // El modelo recibe la segunda ronda con los resultados y sin su razonamiento.
+    let enviados = chats(&http);
+    assert_eq!(enviados.len(), 2);
+    let segunda = enviados[1].data();
+    let mensajes = segunda["messages"].as_array().unwrap();
+    let herramientas: Vec<&Value> = mensajes.iter().filter(|m| m["role"] == "tool").collect();
+    assert_eq!(herramientas.len(), 2);
+    assert_eq!(herramientas[0]["tool_call_id"], "c1");
+    assert_eq!(herramientas[1]["tool_call_id"], "c2");
+    assert!(!enviados[1].body().windows(17).any(|w| w == b"reasoning_content"));
+    assert!(segunda["max_tokens"].as_i64().unwrap() >= 1000);
+    assert_eq!(segunda["temperature"], 0.2);
+    assert!(mensajes[0]["content"].as_str().unwrap().chars().count() < 2200);
+    assert_eq!(segunda["model"], "modelo-de-prueba");
+
+    // S13: se guarda con sus campos.
+    app.assert_database_count("segundas_opiniones", 1).await;
+    app.assert_database_has(
+        "segundas_opiniones",
+        json!({
+            "id": cuerpo["id"],
+            "criterio": "criticos",
+            "monto": MONTO,
+            "modelo": "modelo-de-prueba",
+            "origen": "Servidor del reto",
+            "user_id": planeacion.id,
+        }),
+    )
+    .await;
+    let guardada = app::models::SegundaOpinion::query().first().await?.unwrap();
+    assert_eq!(guardada.version, panel.actual().v);
+    assert_eq!(guardada.contenido.0["veredicto"], "aprobar_con_reservas");
+    assert_eq!(guardada.ms, cuerpo["ms"].as_i64().unwrap());
+    Ok(())
+}
+
+// ------------------------------------------------------------------ privacidad (S8) y la clave (S5)
+
+#[laravel::test(app = con_ia)]
+async fn al_servidor_de_ia_solo_salen_agregados_por_zona_y_la_clave_va_en_authorization(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    // Una decisión con nota, para que haya intervenciones y una nota que no debe salir.
+    app.post("/api/decisiones")
+        .acting_as(&planeacion)
+        .json(json!({ "monto": MONTO, "criterio": "criticos", "nota": "Nota privada de Planeación" }))
+        .await
+        .assert_created();
+
+    let todas = vec![
+        llamada("a", "comparar_estrategias", json!({ "monto": MONTO })),
+        llamada("b", "robustez_de_zonas", json!({ "zonas": ["ZD-01", "ZI-05"] })),
+        llamada("c", "calidad_de_datos", json!({ "zonas": [] })),
+        llamada("d", "condicion_de_hoy", json!({})),
+        llamada("e", "siguiente_zona", json!({ "monto": MONTO, "criterio": "vulnerables" })),
+        llamada("f", "intervenciones_actuales", json!({})),
+    ];
+    let http = client::fake()
+        .with(
+            URL_CHAT,
+            client::sequence()
+                .push(con_herramientas(todas))
+                .push(final_con(&opinion(json!([]), Value::Null))),
+        )
+        .prevent_stray_requests();
+    encender(&app, &planeacion).await;
+    pedir(&app, &planeacion).await.assert_ok();
+
+    let enviados = chats(&http);
+    assert_eq!(enviados.len(), 2);
+    let raiz = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../docs/sample_datos_reto_prevencion");
+    let columna = |archivo: &str, nombre: &str| -> Vec<String> {
+        let csv = std::fs::read_to_string(raiz.join(archivo)).unwrap();
+        let mut lineas = csv.lines();
+        let k = lineas.next().unwrap().split(',').position(|c| c == nombre).unwrap();
+        lineas.filter_map(|l| l.split(',').nth(k)).filter(|v| v.len() > 4).map(str::to_owned).collect()
+    };
+    let telefonos = columna("hogares.csv", "telefono_enmascarado");
+    let direcciones = columna("inmuebles.csv", "direccion_aprox");
+    assert!(!telefonos.is_empty() && !direcciones.is_empty());
+
+    for request in &enviados {
+        assert!(request.has_header("authorization", &format!("Bearer {CLAVE}")));
+        let cuerpo = String::from_utf8_lossy(request.body()).into_owned();
+        assert!(!cuerpo.contains(CLAVE), "la clave solo va en el encabezado");
+        for prohibido in [
+            "INM-",
+            "HOG-",
+            "\"id_inmueble\"",
+            "\"id_hogar\"",
+            "telefono",
+            "direccion",
+            "jefe_hogar",
+            "acepta_notificaciones",
+            "canal_contacto",
+            "observaciones",
+            "Nota privada de Planeación",
+            "@",
+        ] {
+            assert!(!cuerpo.contains(prohibido), "salió «{prohibido}» al servidor de IA");
+        }
+        for t in &telefonos {
+            assert!(!cuerpo.contains(t.as_str()), "salió un teléfono");
+        }
+        for d in &direcciones {
+            assert!(!cuerpo.contains(d.as_str()), "salió una dirección: {d}");
+        }
+    }
+    // Las seis herramientas respondieron con hechos.
+    let mensajes = enviados[1].data()["messages"].as_array().unwrap().clone();
+    let respuestas: Vec<&Value> = mensajes.iter().filter(|m| m["role"] == "tool").collect();
+    assert_eq!(respuestas.len(), 6);
+    for r in respuestas {
+        let contenido: Value = serde_json::from_str(r["content"].as_str().unwrap()).unwrap();
+        assert!(!contenido["hechos"].as_array().unwrap().is_empty(), "{contenido}");
+    }
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn un_error_del_servidor_de_ia_no_devuelve_la_clave(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = client::fake()
+        .with(
+            URL_CHAT,
+            client::response().status(401).json(json!({ "error": format!("token inválido: Bearer {CLAVE}") })),
+        )
+        .prevent_stray_requests();
+    encender(&app, &planeacion).await;
+
+    let response = pedir(&app, &planeacion).await;
+    response.assert_status(503);
+    let texto = response.text();
+    assert!(!texto.contains(CLAVE), "{texto}");
+    assert!(!response.json()["message"].as_str().unwrap().is_empty());
+    assert_eq!(chats(&http).len(), 1, "un 401 no se reintenta");
+    app.assert_database_count("segundas_opiniones", 0).await;
+    Ok(())
+}
+
+// ------------------------------------------------------------------ interruptor y disponibilidad (S6, S7)
+
+#[laravel::test(app = con_ia)]
+async fn el_interruptor_empieza_apagado_y_se_guarda_en_la_base(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = client::fake().prevent_stray_requests();
+
+    let estado = app.get("/api/ia").acting_as(&planeacion).await;
+    estado.assert_ok();
+    assert_eq!(
+        estado.json(),
+        json!({ "disponible": true, "encendida": false, "modelo": "modelo-de-prueba", "origen": "Servidor del reto" })
+    );
+
+    let encendida = app.post("/api/ia").acting_as(&planeacion).json(json!({ "encendida": true })).await;
+    encendida.assert_ok();
+    assert_eq!(encendida.json()["encendida"], true);
+    let otra = usuario(Rol::Planeacion).await?;
+    assert_eq!(app.get("/api/ia").acting_as(&otra).await.json()["encendida"], true, "vale para toda la app");
+
+    app.post("/api/ia").acting_as(&planeacion).json(json!({ "encendida": false })).await.assert_ok();
+    assert_eq!(app.get("/api/ia").acting_as(&planeacion).await.json()["encendida"], false);
+    http.assert_nothing_sent();
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn con_la_ia_apagada_la_segunda_opinion_da_422_sin_llamar_a_nadie(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = client::fake().prevent_stray_requests();
+
+    let response = pedir(&app, &planeacion).await;
+    response.assert_status(422);
+    assert_eq!(response.json()["errors"]["ia"][0], "La IA está apagada. Enciéndela para pedir una segunda opinión.");
+    http.assert_nothing_sent();
+    app.assert_database_count("segundas_opiniones", 0).await;
+    Ok(())
+}
+
+#[laravel::test]
+async fn sin_configurar_la_ia_no_esta_disponible_y_no_se_llama_a_nadie(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = client::fake().prevent_stray_requests();
+
+    let estado = app.get("/api/ia").acting_as(&planeacion).await;
+    estado.assert_ok();
+    assert_eq!(
+        estado.json(),
+        json!({ "disponible": false, "encendida": false, "modelo": null, "origen": "Servidor del reto" })
+    );
+    let encender = app.post("/api/ia").acting_as(&planeacion).json(json!({ "encendida": true })).await;
+    encender.assert_status(422);
+    assert_eq!(
+        encender.json()["errors"]["encendida"][0],
+        "La IA no está disponible: falta configurar QVAC_URL y QVAC_API_KEY en el servidor."
+    );
+    let response = pedir(&app, &planeacion).await;
+    response.assert_status(422);
+    assert!(response.json()["errors"]["ia"][0].as_str().unwrap().contains("no está disponible"));
+
+    http.assert_nothing_sent();
+    app.assert_database_count("segundas_opiniones", 0).await;
+    app.assert_database_count("ia_interruptor", 0).await;
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn campo_publico_y_sin_sesion_reciben_403_en_las_tres_rutas(app: Application) -> laravel::Result<()> {
+    let campo = usuario(Rol::Campo).await?;
+    let publico = usuario(Rol::Publico).await?;
+    let http = client::fake().prevent_stray_requests();
+
+    for user in [Some(&campo), Some(&publico), None] {
+        let como = |r: TestRequest| match user {
+            Some(u) => r.acting_as(u),
+            None => r,
+        };
+        como(app.get("/api/ia")).await.assert_forbidden();
+        como(app.post("/api/ia").json(json!({ "encendida": true }))).await.assert_forbidden();
+        como(app.post("/api/segunda-opinion").json(json!({ "monto": MONTO, "criterio": "criticos" })))
+            .await
+            .assert_forbidden();
+    }
+    http.assert_nothing_sent();
+    app.assert_database_count("ia_interruptor", 0).await;
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn monto_o_criterio_invalidos_dan_422_como_en_estrategias(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = client::fake().prevent_stray_requests();
+    encender(&app, &planeacion).await;
+
+    for (cuerpo, campo, mensaje) in [
+        (json!({ "monto": 0, "criterio": "criticos" }), "monto", "Escribe un monto entre 1 y 2.000.000.000 miles de pesos."),
+        (json!({ "criterio": "criticos" }), "monto", "Escribe un monto entre 1 y 2.000.000.000 miles de pesos."),
+        (json!({ "monto": MONTO, "criterio": "barato" }), "criterio", "Elige una estrategia: criticos, vulnerables o costo_beneficio."),
+    ] {
+        let response = app.post("/api/segunda-opinion").acting_as(&planeacion).json(cuerpo.clone()).await;
+        response.assert_status(422);
+        assert_eq!(response.json()["errors"][campo][0], mensaje, "{cuerpo}");
+    }
+    http.assert_nothing_sent();
+    Ok(())
+}
+
+// ------------------------------------------------------------------ verificación por código (S9)
+
+#[laravel::test(app = con_ia)]
+async fn una_objecion_que_cita_un_hecho_inexistente_se_descarta_y_se_cuenta(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let final_ = opinion(
+        json!([
+            { "titulo": "Inventada", "gravedad": "alta", "texto": "Faltan {H99} viviendas.", "hechos": ["H99"] },
+            { "titulo": "Con cifra suelta", "gravedad": "media", "texto": "Hay 14 críticos en {H1}.", "hechos": ["H1"] },
+            { "titulo": "Válida", "gravedad": "baja", "texto": "La estrategia financia {H1}.", "hechos": ["H1"] },
+        ]),
+        Value::Null,
+    );
+    let _http = client::fake()
+        .with(URL_CHAT, client::sequence().push(dos_herramientas()).push(final_con(&final_)))
+        .prevent_stray_requests();
+    encender(&app, &planeacion).await;
+
+    let response = pedir(&app, &planeacion).await;
+    response.assert_ok();
+    let cuerpo: Value = response.json();
+    assert_eq!(cuerpo["descartadas"], 2);
+    assert_eq!(cuerpo["objeciones"].as_array().unwrap().len(), 1);
+    assert_eq!(cuerpo["objeciones"][0]["titulo"], "Válida");
+    assert_eq!(cuerpo["mejora"], Value::Null);
+    assert_eq!(cuerpo["hechos"].as_array().unwrap().len(), 1);
+    assert_eq!(cuerpo["hechos"][0]["id"], "H1");
+    Ok(())
+}
+
+fn hecho(id: &str, valor: &str) -> Hecho {
+    Hecho {
+        id: id.to_owned(),
+        texto: format!("Hecho {id}"),
+        valor: valor.to_owned(),
+        unidad: "inmuebles".to_owned(),
+        herramienta: "robustez_de_zonas".to_owned(),
+    }
+}
+
+fn objecion(texto: &str) -> Value {
+    json!({ "veredicto": "revisar", "objeciones": [{ "titulo": "T", "gravedad": "alta", "texto": texto, "hechos": [] }], "mejora": null })
+}
+
+#[test]
+fn la_verificacion_resiste_entradas_adversariales() {
+    let hechos = vec![hecho("H1", "14"), hecho("H2", "5"), hecho("H3", "39.299.500")];
+    let caso = |texto: &str| verificar(&objecion(texto), &hechos).unwrap();
+
+    let ok = caso("De los {H1} críticos de ZD-01, {H2} no son firmes.");
+    assert_eq!(ok.descartadas, 0);
+    assert_eq!(ok.objeciones[0].texto, "De los 14 críticos de ZD-01, 5 no son firmes.");
+    assert_eq!(ok.objeciones[0].hechos, vec!["H1", "H2"]);
+
+    // Hecho desconocido.
+    assert_eq!(caso("Faltan {H9} viviendas.").descartadas, 1);
+    // Número suelto.
+    assert_eq!(caso("Quedan 3 zonas y {H1} críticos.").descartadas, 1);
+    // Número pegado a una palabra.
+    assert_eq!(caso("La zona ZD01 tiene {H1} críticos.").descartadas, 1);
+    assert_eq!(caso("Unos {H1}x2 críticos.").descartadas, 1);
+    assert_eq!(caso("Unos 2x{H1} críticos.").descartadas, 1);
+    // Dígitos que no son ASCII y cifras en el título.
+    assert_eq!(caso("Unos ٣ críticos y {H1}.").descartadas, 1);
+    let titulo = json!({ "veredicto": "revisar", "objeciones": [{ "titulo": "5 zonas", "gravedad": "alta", "texto": "{H1}", "hechos": [] }], "mejora": null });
+    assert_eq!(verificar(&titulo, &hechos).unwrap().descartadas, 1);
+    // Códigos de zona permitidos.
+    let zonas = caso("ZD-01 y ZI-05 suman {H1} críticos.");
+    assert_eq!(zonas.descartadas, 0);
+    assert_eq!(zonas.objeciones[0].texto, "ZD-01 y ZI-05 suman 14 críticos.");
+    // Una marca dos veces: dos reemplazos, un solo hecho.
+    let doble = caso("{H1} aquí y {H1} allá.");
+    assert_eq!(doble.objeciones[0].texto, "14 aquí y 14 allá.");
+    assert_eq!(doble.hechos.len(), 1);
+    // Una marca mal escrita deja sus dígitos fuera de una marca.
+    assert_eq!(caso("Son {H1 } críticos.").descartadas, 1);
+    // Un hecho declarado que no existe, aunque el texto no lo marque.
+    let declarado = json!({ "veredicto": "revisar", "objeciones": [{ "titulo": "T", "gravedad": "alta", "texto": "Revisar {H1}.", "hechos": ["H7"] }], "mejora": null });
+    assert_eq!(verificar(&declarado, &hechos).unwrap().descartadas, 1);
+    // Sin hechos citados no hay objeción que sostener.
+    assert_eq!(caso("Esto no me convence.").descartadas, 1);
+    // Sin hechos en la consulta, toda marca es desconocida.
+    let vacia = verificar(&objecion("Son {H1}."), &[]).unwrap();
+    assert_eq!((vacia.descartadas, vacia.objeciones.len(), vacia.hechos.len()), (1, 0, 0));
+    // Solo los citados vuelven.
+    assert_eq!(caso("Son {H3}.").hechos.iter().map(|h| h.id.as_str()).collect::<Vec<_>>(), vec!["H3"]);
+}
+
+#[test]
+fn la_verificacion_ordena_limita_y_rechaza_respuestas_sin_forma() {
+    let hechos = vec![hecho("H1", "14")];
+    let cuatro = json!({
+        "veredicto": "revisar",
+        "objeciones": [
+            { "titulo": "a", "gravedad": "baja", "texto": "{H1}", "hechos": ["H1"] },
+            { "titulo": "b", "gravedad": "alta", "texto": "{H1}", "hechos": ["H1"] },
+            { "titulo": "c", "gravedad": "media", "texto": "{H1}", "hechos": ["H1"] },
+            { "titulo": "d", "gravedad": "alta", "texto": "{H1}", "hechos": ["H1"] },
+        ],
+        "mejora": { "titulo": "m", "texto": "Financiar {H1}.", "hechos": ["H1"] },
+    });
+    let v = verificar(&cuatro, &hechos).unwrap();
+    let titulos: Vec<&str> = v.objeciones.iter().map(|o| o.titulo.as_str()).collect();
+    assert_eq!(titulos, vec!["b", "d", "c"]);
+    assert_eq!(v.descartadas, 0, "las válidas de más se recortan sin contarse");
+    assert_eq!(v.mejora.as_ref().unwrap().texto, "Financiar 14.");
+
+    assert!(verificar(&json!({ "veredicto": "quizas", "objeciones": [] }), &hechos).is_none());
+    assert!(verificar(&json!("texto"), &hechos).is_none());
+    let sin_objeciones = verificar(&json!({ "veredicto": "aprobar", "objeciones": [], "mejora": null }), &hechos).unwrap();
+    assert!(sin_objeciones.objeciones.is_empty() && sin_objeciones.mejora.is_none());
+
+    assert_eq!(leer_json("```json\n{\"a\": 1}\n```"), Some(json!({ "a": 1 })));
+    assert_eq!(leer_json("Aquí va: {\"a\": 1} listo"), Some(json!({ "a": 1 })));
+    assert_eq!(leer_json("no es json"), None);
+}
+
+// ------------------------------------------------------------------ reintentos y límites (S12)
+
+#[laravel::test(app = con_ia)]
+async fn cinco_503_dan_503_en_espanol_y_no_guardan_opinion(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = client::fake()
+        .with(URL_CHAT, client::response().status(503).body("The server is busy, try again later"))
+        .prevent_stray_requests();
+    encender(&app, &planeacion).await;
+
+    let response = pedir(&app, &planeacion).await;
+    response.assert_status(503);
+    assert_eq!(
+        response.json()["message"],
+        "El servidor de IA está ocupado o no responde. Intenta de nuevo en unos minutos; puedes aprobar sin la segunda opinión."
+    );
+    assert_eq!(chats(&http).len(), 5);
+    app.assert_database_count("segundas_opiniones", 0).await;
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn un_503_y_luego_respuesta_da_la_opinion(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = client::fake()
+        .with(
+            URL_CHAT,
+            client::sequence()
+                .push(client::response().status(503).body("The server is busy, try again later"))
+                .push(dos_herramientas())
+                .push(final_con(&opinion(json!([]), Value::Null))),
+        )
+        .prevent_stray_requests();
+    encender(&app, &planeacion).await;
+
+    pedir(&app, &planeacion).await.assert_ok();
+    assert_eq!(chats(&http).len(), 3);
+    app.assert_database_count("segundas_opiniones", 1).await;
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn json_final_malformado_dos_veces_da_503(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = client::fake()
+        .with(
+            URL_CHAT,
+            client::sequence()
+                .push(dos_herramientas())
+                .push(final_con("Creo que la estrategia está bien."))
+                .push(final_con("{\"veredicto\": \"aprobar\", \"objeciones\": [")),
+        )
+        .prevent_stray_requests();
+    encender(&app, &planeacion).await;
+
+    let response = pedir(&app, &planeacion).await;
+    response.assert_status(503);
+    assert_eq!(
+        response.json()["message"],
+        "El servidor de IA respondió algo que no se pudo leer. Intenta de nuevo; puedes aprobar sin la segunda opinión."
+    );
+    assert_eq!(chats(&http).len(), 3, "un solo reintento del JSON final");
+    app.assert_database_count("segundas_opiniones", 0).await;
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn un_json_malformado_y_luego_valido_da_la_opinion(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let _http = client::fake()
+        .with(
+            URL_CHAT,
+            client::sequence()
+                .push(final_con("Sin JSON."))
+                .push(final_con(&format!("```json\n{}\n```", opinion(json!([]), Value::Null)))),
+        )
+        .prevent_stray_requests();
+    encender(&app, &planeacion).await;
+
+    let response = pedir(&app, &planeacion).await;
+    response.assert_ok();
+    assert_eq!(response.json()["consultas"], json!([]));
+    Ok(())
+}
+
+/// Un servidor que siempre pide `por_ronda` herramientas, salvo cuando la app ya no ofrece ninguna.
+fn insistente(por_ronda: usize) -> (client::HttpFake, Arc<AtomicU32>) {
+    let rondas = Arc::new(AtomicU32::new(0));
+    let cuenta = rondas.clone();
+    let http = client::fake()
+        .with(URL_CHAT, move |request: &client::Request| {
+            let cuerpo = request.data();
+            if cuerpo["tool_choice"] == "none" || cuerpo.get("tools").is_none() {
+                return final_con(&opinion(json!([]), Value::Null));
+            }
+            let n = cuenta.fetch_add(1, Ordering::Relaxed);
+            con_herramientas(
+                (0..por_ronda)
+                    .map(|k| llamada(&format!("r{n}-{k}"), "condicion_de_hoy", json!({})))
+                    .collect(),
+            )
+        })
+        .prevent_stray_requests();
+    (http, rondas)
+}
+
+#[laravel::test(app = con_ia)]
+async fn la_consulta_para_a_las_seis_rondas(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let (http, rondas) = insistente(1);
+    encender(&app, &planeacion).await;
+
+    let response = pedir(&app, &planeacion).await;
+    response.assert_ok();
+    assert_eq!(rondas.load(Ordering::Relaxed), 6);
+    assert_eq!(chats(&http).len(), 7, "seis rondas y una respuesta final sin herramientas");
+    assert_eq!(response.json()["consultas"].as_array().unwrap().len(), 6);
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn la_consulta_para_a_las_doce_llamadas(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let (http, _) = insistente(5);
+    encender(&app, &planeacion).await;
+
+    let response = pedir(&app, &planeacion).await;
+    response.assert_ok();
+    assert_eq!(response.json()["consultas"].as_array().unwrap().len(), 12);
+    let ultima = chats(&http).last().unwrap().data();
+    let mensajes = ultima["messages"].as_array().unwrap();
+    let respondidas = mensajes.iter().filter(|m| m["role"] == "tool").count();
+    assert_eq!(respondidas, 15, "toda llamada pedida recibe respuesta, aunque sea de límite");
+    let limite = mensajes
+        .iter()
+        .filter(|m| m["role"] == "tool" && m["content"].as_str().unwrap().contains("límite"))
+        .count();
+    assert_eq!(limite, 3);
+    assert_eq!(ultima["tool_choice"], "none");
+    Ok(())
+}
+
+// ------------------------------------------------------------------ nunca bloquea aprobar (S6)
+
+#[laravel::test(app = con_ia)]
+async fn aprobar_funciona_con_la_ia_encendida_y_caida(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let _http = client::fake().with(URL_CHAT, 503).prevent_stray_requests();
+    encender(&app, &planeacion).await;
+    pedir(&app, &planeacion).await.assert_status(503);
+
+    app.post("/api/decisiones")
+        .acting_as(&planeacion)
+        .json(json!({ "monto": MONTO, "criterio": "criticos" }))
+        .await
+        .assert_created();
+    app.assert_database_count("decisiones", 1).await;
+    Ok(())
+}
+
+// ------------------------------------------------------------------ herramientas (S10)
+
+#[laravel::test]
+async fn las_seis_herramientas_devuelven_hechos_por_zona(_app: Application) -> laravel::Result<()> {
+    let panel = laravel::resolve::<Panel>().await?;
+    let actual = panel.actual();
+    let motor = actual.motor().unwrap();
+    let ctx = Contexto::new(motor, actual.vista(Rol::Planeacion), Default::default(), MONTO, Criterio::Criticos);
+    let mut hechos = Hechos::default();
+    for (nombre, args) in [
+        ("comparar_estrategias", json!({ "monto": MONTO })),
+        ("robustez_de_zonas", json!({ "zonas": ["ZD-01"] })),
+        ("calidad_de_datos", json!({ "zonas": ["ZD-01"] })),
+        ("condicion_de_hoy", json!({})),
+        ("siguiente_zona", json!({ "monto": MONTO, "criterio": "criticos" })),
+        ("intervenciones_actuales", json!({})),
+    ] {
+        let antes = hechos.lista().len();
+        let salida = herramientas::ejecutar(&ctx, nombre, &args, &mut hechos);
+        assert!(hechos.lista().len() > antes, "{nombre} sin hechos");
+        for h in &salida["hechos"].as_array().unwrap()[..] {
+            for campo in ["id", "descripcion", "valor", "unidad"] {
+                assert!(h[campo].is_string(), "{nombre}: {h}");
+            }
+        }
+        if std::env::var("VER_HECHOS").is_ok() {
+            println!("{nombre}: {salida}");
+        }
+    }
+    let ids: Vec<&str> = hechos.lista().iter().map(|h| h.id.as_str()).collect();
+    assert_eq!(ids[0], "H1");
+    assert_eq!(ids.len(), ids.iter().collect::<std::collections::BTreeSet<_>>().len(), "ids únicos");
+
+    let desconocida = herramientas::ejecutar(&ctx, "borrar_todo", &json!({}), &mut hechos);
+    assert!(desconocida["error"].is_string());
+
+    // Robustez con el análisis del motor: los críticos de ZD-01 coinciden con el motor.
+    let criticos = hechos.lista().iter().find(|h| h.texto == "Críticos de ZD-01").unwrap();
+    assert_eq!(criticos.valor, criticos_del_motor("ZD-01").to_string());
+    Ok(())
+}
+
+// ------------------------------------------------------------------ hechos que se leen bien (S9, S10, Log L8)
+
+fn contexto_de(actual: &app::services::panel::Version) -> Contexto<'_> {
+    Contexto::new(actual.motor().unwrap(), actual.vista(Rol::Planeacion), Default::default(), MONTO, Criterio::Criticos)
+}
+
+#[laravel::test]
+async fn un_monto_enviado_por_el_modelo_no_cambia_nada(_app: Application) -> laravel::Result<()> {
+    let panel = laravel::resolve::<Panel>().await?;
+    let actual = panel.actual();
+    let ctx = contexto_de(&actual);
+    for nombre in ["comparar_estrategias", "siguiente_zona"] {
+        let mut sin = Hechos::default();
+        let mut con = Hechos::default();
+        herramientas::ejecutar(&ctx, nombre, &json!({}), &mut sin);
+        herramientas::ejecutar(&ctx, nombre, &json!({ "monto": 45_000 }), &mut con);
+        assert_eq!(sin.lista(), con.lista(), "{nombre}");
+    }
+    for d in herramientas::definiciones().as_array().unwrap() {
+        assert!(d["function"]["parameters"]["properties"].get("monto").is_none(), "{d}");
+    }
+    Ok(())
+}
+
+#[laravel::test]
+async fn los_hechos_dicen_sobrante_costo_y_debilidades_sin_anios(_app: Application) -> laravel::Result<()> {
+    let panel = laravel::resolve::<Panel>().await?;
+    let actual = panel.actual();
+    let ctx = contexto_de(&actual);
+    let mut hechos = Hechos::default();
+    for nombre in ["comparar_estrategias", "calidad_de_datos", "condicion_de_hoy", "siguiente_zona"] {
+        herramientas::ejecutar(&ctx, nombre, &json!({ "zonas": ["ZD-01"] }), &mut hechos);
+    }
+    let lista = hechos.lista();
+    let valor = |texto: &str| {
+        lista
+            .iter()
+            .find(|h| h.texto == texto)
+            .unwrap_or_else(|| panic!("no hay «{texto}»: {lista:?}"))
+            .valor
+            .clone()
+    };
+    let numero = |v: String| v.replace('.', "").parse::<i64>().unwrap();
+    let gasto = numero(valor("Gasto con «Más críticos primero»"));
+    assert_eq!(numero(valor("Lo que sobra del monto con «Más críticos primero»")), MONTO - gasto);
+    valor("Personas que salen del riesgo crítico con «Más críticos primero»");
+    valor("Viviendas con datos faltantes rellenados por estimación en ZD-01");
+    valor("Construcciones nuevas sin visita en ZD-01");
+    let zona = valor("Primera zona sin financiar con «Más críticos primero»");
+    let costo = numero(valor(&format!("Costo de {zona}")));
+    assert_eq!(numero(valor(&format!("Dinero adicional al monto para incluir {zona}"))), (costo - (MONTO - gasto)).max(0));
+    assert!(lista.iter().all(|h| !h.texto.contains("2026") && !h.texto.contains("Lo que falta")));
+
+    for h in lista.iter().filter(|h| h.herramienta == "condicion_de_hoy" && h.unidad == "nivel") {
+        assert!(["alerta", "atención"].contains(&h.valor.as_str()), "{h:?}");
+    }
+    let definiciones = herramientas::definiciones().to_string();
+    assert!(!definiciones.contains("2026"));
+    let calidad = herramientas::definiciones()
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|d| d["function"]["name"] == "calidad_de_datos")
+        .unwrap()["function"]["description"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(calidad.contains("debilidad"), "{calidad}");
+    Ok(())
+}
