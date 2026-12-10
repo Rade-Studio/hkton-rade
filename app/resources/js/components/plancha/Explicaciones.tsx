@@ -14,6 +14,7 @@ import {
     generarExplicaciones,
     listaParaAprobar,
     listarExplicaciones,
+    pasoAprobacion,
     progresoGeneracion,
     type ResultadoClave,
     resumenAprobacion,
@@ -48,6 +49,8 @@ export function BibliotecaExplicaciones() {
     const [resumen, setResumen] = useState<string | null>(null);
     const ctl = useRef<AbortController | null>(null);
     const envios = useRef<number[]>([]);
+    const ctlAprobar = useRef<AbortController | null>(null);
+    const [pausa, setPausa] = useState<{ hechas: number; total: number; s: number } | null>(null);
 
     const cargar = () => {
         setLista(undefined);
@@ -56,7 +59,10 @@ export function BibliotecaExplicaciones() {
     useEffect(() => {
         void leerIa().then(setIa);
         cargar();
-        return () => ctl.current?.abort();
+        return () => {
+            ctl.current?.abort();
+            ctlAprobar.current?.abort();
+        };
     }, []);
 
     const generar = async () => {
@@ -100,17 +106,44 @@ export function BibliotecaExplicaciones() {
 
     const aprobar = async (ids: number[]) => {
         if (!Array.isArray(lista)) return;
+        const c = new AbortController();
+        ctlAprobar.current = c;
         setAprobando(true);
         setResumen(null);
         const ok: string[] = [];
         const fallas: { clave: string; motivo: string }[] = [];
-        for (const id of ids) {
+        // Una sola: reintenta una vez tras un 429. Varias: espera cuantas veces haga falta.
+        const reintentos = ids.length === 1 ? 1 : Infinity;
+        fuera: for (const id of ids) {
             const clave = lista.find((e) => e.id === id)?.clave ?? String(id);
-            const r = await aprobarExplicacion(id);
-            if (typeof r === 'string') fallas.push({ clave, motivo: r });
-            else ok.push(clave);
+            for (let intento = 0; ; intento++) {
+                const r = await aprobarExplicacion(id);
+                const p = pasoAprobacion(r, c.signal.aborted, Date.now());
+                if (p.paso === 'parar') break fuera;
+                if (p.paso === 'falla') fallas.push({ clave, motivo: p.motivo });
+                if (p.paso === 'siguiente') ok.push(clave);
+                if (p.paso !== 'esperar') break;
+                if (intento >= reintentos) {
+                    fallas.push({ clave, motivo: 'El servidor sigue ocupado.' });
+                    break;
+                }
+                setPausa({ hechas: ok.length + fallas.length, total: ids.length, s: Math.ceil(p.ms / 1000) });
+                const fin = Date.now() + p.ms;
+                while (Date.now() < fin && !c.signal.aborted) {
+                    setPausa((x) => x && { ...x, s: Math.ceil((fin - Date.now()) / 1000) });
+                    await dormir(Math.min(1000, fin - Date.now()), c.signal);
+                }
+                setPausa(null);
+                if (c.signal.aborted) break fuera;
+            }
         }
-        setResumen(resumenAprobacion(ok, fallas));
+        setPausa(null);
+        setResumen(
+            resumenAprobacion(ok, fallas) +
+                (c.signal.aborted
+                    ? ` Cancelaste: quedaron ${ids.length - ok.length - fallas.length} sin aprobar.`
+                    : ''),
+        );
         setLeidas(new Set());
         setAprobando(false);
         cargar();
@@ -201,6 +234,22 @@ export function BibliotecaExplicaciones() {
                         >
                             {aprobando ? 'Aprobando…' : `Aprobar las revisadas (${revisadas.length})`}
                         </button>
+                        {aprobando && (
+                            <span className="pl-nota exp-espera" role="status" aria-live="polite">
+                                {pausa
+                                    ? pausa.total === 1
+                                        ? `Espera un momento… (${pausa.s} s)`
+                                        : `Esperando el límite del servidor: ${pausa.s} s. Van ${pausa.hechas} de ${pausa.total}.`
+                                    : 'Aprobando…'}{' '}
+                                <button
+                                    type="button"
+                                    className="sec exp-cancelar-aprobar"
+                                    onClick={() => ctlAprobar.current?.abort()}
+                                >
+                                    Cancelar
+                                </button>
+                            </span>
+                        )}
                         {resumen && (
                             <span className="pl-nota exp-resumen" role="status">
                                 {resumen}

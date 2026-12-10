@@ -162,12 +162,34 @@ export async function generarExplicaciones(signal?: AbortSignal): Promise<Tanda 
         : 'La respuesta llegó incompleta.';
 }
 
+/** Respuesta 429 de aprobar: segundos de `Retry-After`, o `null` si no vino. */
+export type Esperar = { esperar: number | null };
+
 /** POST /api/explicaciones/{id}/aprobar. Funciona con la IA apagada. */
-export async function aprobarExplicacion(id: number): Promise<Explicacion | string> {
+export async function aprobarExplicacion(id: number): Promise<Explicacion | Esperar | string> {
     const r = await fetch(`/api/explicaciones/${id}/aprobar`, { method: 'POST', headers: ESCRIBIR() }).catch(
         () => null,
     );
     if (!r) return SIN_CONEXION;
+    if (r.status === 429) {
+        const s = Number(r.headers.get('Retry-After'));
+        return { esperar: r.headers.get('Retry-After') !== null && Number.isFinite(s) && s >= 0 ? s : null };
+    }
     if (!r.ok) return mensaje(r, 'No se pudo aprobar.');
     return ((await r.json().catch(() => null)) as Explicacion | null) ?? 'La respuesta llegó incompleta.';
+}
+
+export type Paso =
+    | { paso: 'siguiente' }
+    | { paso: 'esperar'; ms: number }
+    | { paso: 'falla'; motivo: string }
+    | { paso: 'parar' };
+
+/** Qué hacer tras aprobar una: seguir, esperar el límite y reintentar la misma, anotar la falla o parar. */
+export function pasoAprobacion(r: Explicacion | Esperar | string, cancelado: boolean, ahora: number): Paso {
+    if (cancelado) return { paso: 'parar' };
+    if (typeof r === 'string') return { paso: 'falla', motivo: r };
+    if ('esperar' in r)
+        return { paso: 'esperar', ms: r.esperar !== null ? r.esperar * 1000 : 60_000 - (ahora % 60_000) };
+    return { paso: 'siguiente' };
 }

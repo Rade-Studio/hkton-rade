@@ -8,6 +8,7 @@ import {
     explicacionVivienda,
     generarExplicaciones,
     listaParaAprobar,
+    pasoAprobacion,
     progresoGeneracion,
     resumenAprobacion,
     textoDe,
@@ -145,5 +146,44 @@ describe('llamadas', () => {
         expect(f.mock.calls[0][0]).toBe('/api/explicaciones/4/aprobar');
         vi.stubGlobal('fetch', resp(403, {}));
         expect(await aprobarExplicacion(4)).toBe('Solo Planeación puede trabajar con explicaciones.');
+    });
+});
+
+describe('ritmo de la aprobación', () => {
+    const E = { id: 1, estado: 'aprobada' } as never;
+    test('tras un 200 sigue con la próxima', () => {
+        expect(pasoAprobacion(E, false, 0)).toEqual({ paso: 'siguiente' });
+    });
+    test('un 429 con Retry-After espera esos segundos y reintenta la misma', () => {
+        expect(pasoAprobacion({ esperar: 7 }, false, 0)).toEqual({ paso: 'esperar', ms: 7000 });
+    });
+    test('un 429 sin Retry-After espera a la próxima ventana de un minuto', () => {
+        expect(pasoAprobacion({ esperar: null }, false, 125_000)).toEqual({ paso: 'esperar', ms: 55_000 });
+        expect(pasoAprobacion({ esperar: null }, false, 120_000)).toEqual({ paso: 'esperar', ms: 60_000 });
+    });
+    test('otro error va al resumen y sigue', () => {
+        expect(pasoAprobacion('No se pudo aprobar.', false, 0)).toEqual({
+            paso: 'falla',
+            motivo: 'No se pudo aprobar.',
+        });
+    });
+    test('cancelar para siempre', () => {
+        expect(pasoAprobacion({ esperar: 7 }, true, 0)).toEqual({ paso: 'parar' });
+        expect(pasoAprobacion(E, true, 0)).toEqual({ paso: 'parar' });
+    });
+    test('la llamada distingue el 429 y lee Retry-After', async () => {
+        vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=abc' });
+        vi.stubGlobal(
+            'fetch',
+            vi
+                .fn()
+                .mockImplementation(async () => new Response('{}', { status: 429, headers: { 'Retry-After': '12' } })),
+        );
+        expect(await aprobarExplicacion(4)).toEqual({ esperar: 12 });
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockImplementation(async () => new Response('{}', { status: 429 })),
+        );
+        expect(await aprobarExplicacion(4)).toEqual({ esperar: null });
     });
 });
