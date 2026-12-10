@@ -20,11 +20,21 @@ pub const AVISO: &str = "Las cifras de riesgo de esta acta son esperadas. Se con
 pub const TOTAL: Duration = Duration::from_secs(120);
 const PARRAFO: usize = 900;
 
-/// Expresiones que afirman un resultado ya logrado (S6): un párrafo que las use se descarta.
-const LOGROS: [&str; 16] = [
+/// Expresiones que afirman un resultado ya logrado (S6): un párrafo que las use se descarta. Se
+/// comparan sin tildes ni mayúsculas, como palabras enteras; las que terminan en «protegid» valen
+/// para cualquier terminación.
+const LOGROS: [&str; 23] = [
     "se logró", "se lograron", "logramos", "se redujo", "se redujeron", "redujimos", "se eliminó", "se eliminaron",
     "quedó protegid", "quedaron protegid", "se protegió", "se protegieron", "ya bajó", "ya bajaron", "se evitó", "ya no hay riesgo",
+    "redujo", "redujeron", "bajaron", "disminuyó", "disminuyeron", "ya está protegid", "ya están protegid",
 ];
+
+/// «bajó» se compara con su tilde: sin ella es «bajo» («riesgo bajo», «bajo la estrategia»), que no afirma nada.
+const BAJO_CON_TILDE: &str = "bajó";
+
+/// Motivos fijos por los que un párrafo no pasa.
+pub const MARKDOWN: &str = "formato Markdown";
+pub const LOGRADO: &str = "resultado logrado";
 
 /// Motivos fijos de la plantilla: nunca el texto del modelo.
 pub const APAGADA: &str = "La IA está apagada.";
@@ -36,7 +46,7 @@ const CORREGIR: &str = "Tu respuesta no pasó la verificación. Responde de nuev
 pub const SISTEMA: &str = r#"Redactas tres párrafos del acta interna de una decisión de prevención del riesgo, en español claro de Colombia. Recibes en JSON la estrategia, las zonas con su medida y estado, los hechos numerados y las objeciones de una segunda opinión, si las hay.
 
 Reglas:
-- No escribas cifras. Para una cifra escribe la marca del hecho, por ejemplo {H1}; la app pone el número.
+- No escribas cifras. Para una cifra escribe la marca del hecho, por ejemplo {H1}; la app pone el número. Tampoco escribas cantidades con palabras (dos, tres, veinte, cien…): si no hay un hecho para esa cantidad, dilo sin número («varias», «las zonas financiadas»).
 - Solo puedes nombrar los códigos de zona recibidos.
 - Todo resultado es esperado: habla de lo que se espera si el plan se ejecuta. Nunca digas que el riesgo ya bajó, que se logró o que ya se protegió a alguien.
 - "contexto": qué se decidió, con el monto, el gasto y los críticos antes y después esperados.
@@ -216,18 +226,35 @@ fn leer_prosa(v: &Value) -> Option<Prosa> {
     Some(Prosa { contexto: campo("contexto")?, estrategia: campo("estrategia")?, verificacion: campo("verificacion")? })
 }
 
-/// S6 sobre cada párrafo: la verificación común de marcas (solo hechos numéricos, sin cifras
-/// sueltas, códigos de zona de la decisión), no vacío, longitud y sin resultados ya logrados.
+/// Un solo párrafo de texto llano (S5): sin saltos de línea, sin `#`, `<`, `>`, `[`, `]`, `|` ni
+/// acento grave, y sin empezar como un bloque de Markdown (lista, cita, regla o título).
+fn texto_llano(parrafo: &str) -> bool {
+    let especial = |c: char| matches!(c, '\n' | '\r' | '#' | '<' | '>' | '[' | ']' | '|' | '`');
+    !parrafo.contains(especial) && !parrafo.trim_start().starts_with(['-', '*', '+', '=', '_', '~'])
+}
+
+/// S6 sobre cada párrafo: texto llano, la verificación común de marcas (solo hechos numéricos, sin cifras
+/// sueltas, códigos de zona de la decisión), no vacío, longitud, sin cifras en palabras y sin
+/// resultados ya logrados.
 pub fn verificar(prosa: &Prosa, datos: &Datos) -> Result<(), &'static str> {
     let (hechos, zonas) = (datos.hechos(), datos.zonas());
     for parrafo in [&prosa.contexto, &prosa.estrategia, &prosa.verificacion] {
+        if !texto_llano(parrafo) {
+            return Err(MARKDOWN);
+        }
         let (puesto, _) = marcas::sustituir(parrafo, &hechos, &zonas, &mut Vec::new())?;
         if puesto.trim().is_empty() || puesto.chars().count() > PARRAFO {
             return Err("párrafo vacío o largo");
         }
-        let minusculas = puesto.to_lowercase();
-        if LOGROS.iter().any(|l| minusculas.contains(l)) {
-            return Err("resultado logrado");
+        marcas::sin_cifras_en_palabras(&puesto)?;
+        let frase = format!(" {} ", marcas::palabras(&puesto).join(" "));
+        let logrado = LOGROS.iter().any(|l| {
+            let l = marcas::palabras(l).join(" ");
+            if l.ends_with("protegid") { frase.contains(&format!(" {l}")) } else { frase.contains(&format!(" {l} ")) }
+        });
+        let logrado = logrado || puesto.to_lowercase().split(|c: char| !c.is_alphanumeric()).any(|p| p == BAJO_CON_TILDE);
+        if logrado {
+            return Err(LOGRADO);
         }
     }
     Ok(())
@@ -321,21 +348,37 @@ pub fn markdown(titulo: &str, secciones: &[Value]) -> String {
     for s in secciones {
         md.push_str(&format!("\n## {}\n\n", s["titulo"].as_str().unwrap_or_default()));
         if s["tipo"] == "tabla" {
-            let celdas = |v: &Value| v.as_array().into_iter().flatten().map(|c| celda(c.as_str().unwrap_or_default())).collect::<Vec<_>>();
+            let celdas = |v: &Value| v.as_array().into_iter().flatten().map(|c| escapar(c.as_str().unwrap_or_default())).collect::<Vec<_>>();
             let columnas = celdas(&s["columnas"]);
             md.push_str(&format!("| {} |\n|{}\n", columnas.join(" | "), " --- |".repeat(columnas.len())));
             for f in s["filas"].as_array().into_iter().flatten() {
                 md.push_str(&format!("| {} |\n", celdas(f).join(" | ")));
             }
         } else {
-            md.push_str(&format!("{}\n", s["texto"].as_str().unwrap_or_default()));
+            md.push_str(&format!("{}\n", escapar(s["texto"].as_str().unwrap_or_default())));
         }
     }
     md
 }
 
-fn celda(texto: &str) -> String {
-    texto.replace('|', "\\|").replace(['\n', '\r'], " ")
+/// Todo texto que va al Markdown (S2): nombres, zonas, medidas, objeciones, celdas y prosa. Los
+/// saltos de línea quedan en un espacio, `<` y `>` como entidades y los signos de Markdown escapados:
+/// nada arma secciones, enlaces, tablas ni HTML. El JSON de la pantalla queda en texto llano.
+fn escapar(texto: &str) -> String {
+    let mut salida = String::with_capacity(texto.len());
+    for c in texto.chars() {
+        match c {
+            '\n' | '\r' => salida.push(' '),
+            '<' => salida.push_str("&lt;"),
+            '>' => salida.push_str("&gt;"),
+            '\\' | '`' | '*' | '_' | '[' | ']' | '#' | '|' | '~' | '!' => {
+                salida.push('\\');
+                salida.push(c);
+            }
+            c => salida.push(c),
+        }
+    }
+    salida
 }
 
 fn fila(concepto: &str, valor: i64) -> Vec<String> {

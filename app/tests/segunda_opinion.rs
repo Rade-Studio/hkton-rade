@@ -1541,3 +1541,38 @@ async fn la_respuesta_no_trae_la_clave_ni_la_url(app: Application) -> laravel::R
     }
     Ok(())
 }
+
+fn srv_vacio() -> Application {
+    servidor("https://vacio.prueba/v1")
+}
+
+fn srv_orden() -> Application {
+    servidor("https://orden.prueba/v1")
+}
+
+#[laravel::test(app = srv_vacio)]
+async fn una_lista_de_modelos_vacia_no_se_guarda(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = client::fake().with("vacio.prueba/v1/models", json!({ "data": [] })).prevent_stray_requests();
+
+    for _ in 0..2 {
+        let estado = app.get("/api/ia").acting_as(&planeacion).await;
+        estado.assert_ok();
+        assert_eq!(capacidades_de(&estado.json()), json!({ "texto": false, "embeddings": false, "voz": false }));
+    }
+    assert_eq!(http.sent().len(), 2, "la lista vacía cuenta como consulta fallida: se vuelve a consultar");
+    Ok(())
+}
+
+#[laravel::test(app = srv_orden)]
+async fn sin_modelo_fijado_el_de_texto_es_el_primero_que_no_es_de_embeddings_ni_de_voz(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let _http = client::fake()
+        .with("orden.prueba/v1/models", json!({ "data": [{ "id": "gte-large-fp16" }, { "id": "tts-es" }, { "id": "qwen4-mtp" }] }))
+        .prevent_stray_requests();
+
+    let estado = app.get("/api/ia").acting_as(&planeacion).await;
+    estado.assert_ok();
+    assert_eq!(estado.json()["modelo"], "qwen4-mtp");
+    Ok(())
+}

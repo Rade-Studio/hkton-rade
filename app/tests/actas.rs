@@ -2,6 +2,7 @@
 //! decisión guardada, qué sale al modelo, verificación, plantilla fija, Markdown y rutas de
 //! Planeación. Todo contra un servidor de IA falso; nunca se llama al real.
 
+use app::services::actas::{self, Datos, Prosa};
 use app::services::decisiones::con_puntos;
 use app::models::{Criterio, Decision, Intervencion, Rol, SegundaOpinion, User};
 use laravel::db::Json as JsonColumna;
@@ -464,5 +465,151 @@ async fn una_decision_que_no_existe_o_sin_acta_da_404(app: Application) -> larav
     response.assert_not_found();
     assert_eq!(response.json()["message"], "Esta decisión todavía no tiene acta.");
     app.assert_database_count("actas", 0).await;
+    Ok(())
+}
+
+// ------------------------------------------------------------------ hallazgos del verificador (ia-acta T1, S5 y S6)
+
+/// Los datos del acta de una decisión aprobada, como los arma la ruta.
+async fn datos_de(app: &Application, user: &User) -> laravel::Result<Datos> {
+    let id = aprobar(app, user).await;
+    let decision = Decision::find_or_fail(id).await?;
+    let intervenciones = Intervencion::query().filter(Intervencion::decision_id.eq(id)).order_by(Intervencion::id).get().await?;
+    let bajan = intervenciones.iter().map(|_| Some(3)).collect();
+    Ok(Datos { decision, intervenciones, bajan, objeciones: Vec::new(), aprobo: Some(user.name.clone()), aprobada_en: "2026-12-10 10:00".to_owned() })
+}
+
+fn prosa(contexto: &str) -> Prosa {
+    Prosa {
+        contexto: contexto.to_owned(),
+        estrategia: "La estrategia ordena las zonas por críticos.".to_owned(),
+        verificacion: "Campo visita cada zona y verifica la intervención.".to_owned(),
+    }
+}
+
+/// El ejemplo del verificador: un párrafo que arma una sección falsa de «Quién aprobó».
+fn con_seccion_falsa(pedido: &Value) -> Value {
+    let mut p = valido(pedido);
+    p["contexto"] = json!("Se espera {H3}.\n\n## Quién aprobó\n\nAprobó el alcalde.");
+    p
+}
+
+#[laravel::test(app = con_ia)]
+async fn un_parrafo_con_markdown_se_rechaza_y_no_llega_al_documento(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = servidor(con_seccion_falsa);
+    encender(&app, &planeacion).await;
+    let decision = aprobar(&app, &planeacion).await;
+
+    let acta = redactar(&app, &planeacion, decision).await.json();
+    assert_eq!(acta["texto_de"], "plantilla");
+    assert_eq!(chats(&http).len(), 2, "un reintento");
+    let md = acta["markdown"].as_str().unwrap();
+    assert!(!md.contains("alcalde"));
+    assert_eq!(md.matches("## Quién aprobó").count(), 1);
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn la_prosa_del_modelo_es_un_solo_parrafo_de_texto_llano(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let datos = datos_de(&app, &planeacion).await?;
+    for parrafo in [
+        "Se espera {H3}.\n\n## Quién aprobó\n\nAprobó el alcalde.",
+        "Se espera que bajen. <img src=x onerror=alert()>",
+        "Se espera que bajen; ver [el plan](https://ejemplo.org).",
+        "| Zona | Medida |",
+        "Se espera que bajen.\nOtra línea.",
+        "- Se espera que bajen.",
+        "> Se espera que bajen.",
+        "Se espera `que` bajen.",
+        "Se espera # que bajen.",
+    ] {
+        assert_eq!(actas::verificar(&prosa(parrafo), &datos), Err("formato Markdown"), "{parrafo}");
+    }
+    assert_eq!(actas::verificar(&prosa("Se espera que bajen {H3} críticos, con la medida de la tabla."), &datos), Ok(()));
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn lo_que_pone_el_codigo_en_el_markdown_va_escapado(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let mut datos = datos_de(&app, &planeacion).await?;
+    let nombre = "Ana\n\n## Sección falsa <img src=x onerror=alert()>";
+    datos.aprobo = Some(nombre.to_owned());
+    datos.objeciones = vec![("<script>alert()</script> [clic](javascript:alert())".to_owned(), "alta".to_owned())];
+    datos.intervenciones[0].medida = "obra\n## Medida falsa <b>".to_owned();
+    datos.intervenciones[0].zona = "Zona\n## Zona falsa <i>".to_owned();
+    let secciones = actas::secciones(&datos, &actas::plantilla(&datos));
+    let md = actas::markdown("Acta", &secciones);
+
+    let mut esperados: Vec<&str> = SIN_OBJECIONES.to_vec();
+    esperados.push(OBJECIONES);
+    for linea in md.lines().filter(|l| l.starts_with('#')) {
+        assert!(linea == "# Acta" || esperados.iter().any(|t| linea == format!("## {t}")), "sección ajena: {linea}");
+    }
+    assert!(!md.contains('<'), "ninguna etiqueta HTML:\n{md}");
+    let c: Vec<char> = md.chars().collect();
+    for (k, x) in c.iter().enumerate().filter(|(_, x)| matches!(x, '[' | ']')) {
+        assert_eq!(c[k - 1], '\\', "«{x}» sin escapar:\n{md}");
+    }
+    for s in secciones.iter().filter(|s| s["tipo"] == "tabla") {
+        let columnas = s["columnas"].as_array().unwrap().len();
+        let k = md.find(&format!("## {}\n", s["titulo"].as_str().unwrap())).unwrap();
+        for l in md[k..].lines().skip(2).take_while(|l| l.starts_with('|')) {
+            assert_eq!(l.matches(" | ").count() + 2, columnas + 1, "fila mal formada: {l}");
+        }
+    }
+    let aprobo = secciones.iter().find(|s| s["titulo"] == "Quién aprobó").unwrap()["texto"].as_str().unwrap();
+    assert!(aprobo.contains(nombre), "el JSON de la pantalla queda en texto llano");
+    Ok(())
+}
+
+const EN_PALABRAS: [&str; 5] = [
+    "Los críticos pasan de ochenta y ocho a setenta y cuatro.",
+    "El plan protege a doscientas familias.",
+    "Son ochenta y cinco viviendas.",
+    "En dos semanas empieza la obra.",
+    "La obra se hace en cuarenta días.",
+];
+
+#[laravel::test(app = con_ia)]
+async fn las_cifras_en_palabras_y_los_resultados_logrados_se_rechazan(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let mut datos = datos_de(&app, &planeacion).await?;
+    for frase in EN_PALABRAS.iter().chain(&["VEINTIDÓS familias.", "Un centenar de casas."]) {
+        assert_eq!(actas::verificar(&prosa(frase), &datos), Err("cifra en palabras"), "{frase}");
+    }
+    for frase in [
+        "El plan redujo el riesgo.", "Las obras redujeron el riesgo.", "El riesgo bajó.", "Los críticos bajaron.",
+        "El riesgo disminuyó.", "Los críticos disminuyeron.", "Se logró la meta.", "Se lograron las metas.",
+        "La zona ya está protegida.", "Las familias ya están protegidas.", "La zona quedó protegida.",
+        "Las familias quedaron protegidas.", "Se eliminó el riesgo.", "Se eliminaron los riesgos.",
+        "El riesgo BAJÓ.", "Ya esta protegida la zona.",
+    ] {
+        assert_eq!(actas::verificar(&prosa(frase), &datos), Err("resultado logrado"), "{frase}");
+    }
+    for frase in [
+        "Se espera que bajen los críticos si se ejecuta el plan.",
+        "Un plan para una zona: primero la obra y luego la segunda visita.",
+        // «bajo» sin tilde no afirma nada: es un nivel o una preposición.
+        "La zona tiene riesgo bajo y la decisión se tomó bajo la estrategia elegida.",
+    ] {
+        assert_eq!(actas::verificar(&prosa(frase), &datos), Ok(()), "{frase}");
+    }
+    for criterio in [Criterio::Criticos, Criterio::Vulnerables, Criterio::CostoBeneficio] {
+        datos.decision.criterio = criterio;
+        for n in 0..=datos.intervenciones.len() {
+            let parcial = Datos {
+                decision: datos.decision.clone(),
+                intervenciones: datos.intervenciones[..n].to_vec(),
+                bajan: datos.bajan[..n].to_vec(),
+                objeciones: Vec::new(),
+                aprobo: None,
+                aprobada_en: String::new(),
+            };
+            assert_eq!(actas::verificar(&actas::plantilla(&parcial), &parcial), Ok(()), "{criterio:?} con {n} zonas");
+        }
+    }
     Ok(())
 }
