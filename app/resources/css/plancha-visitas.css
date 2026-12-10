@@ -188,3 +188,31 @@
     margin-top: 4px !important;
     white-space: pre-wrap;
 }
+
+/* Campo (T9): selector de zona y búsqueda en Visitas; «Realizar visita» en Zona e Inmueble. */
+.plv-busca {
+    display: grid;
+    gap: 4px;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--tinta);
+}
+.plancha .plv-busca .sel-in {
+    margin-bottom: 6px;
+}
+.plancha .plv-ancho {
+    display: block;
+    width: 100%;
+    min-height: 40px;
+    margin-top: 12px;
+}
+.plv-zona {
+    margin-top: 16px;
+    padding-top: 4px;
+    border-top: 1px solid var(--tinta);
+}
+.plv-zona > .et {
+    margin-top: 14px;
+}
+.plv-zona .plv-fila {
+    padding: 0;
+}

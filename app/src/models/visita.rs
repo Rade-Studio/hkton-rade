@@ -10,6 +10,7 @@ pub struct Visita {
     pub version: i64,
     pub id_inmueble: String,
     pub hay_personas: bool,
+    pub personas: Option<i64>,
     pub material: String,
     pub estado: String,
     pub senales: Json<Vec<String>>,

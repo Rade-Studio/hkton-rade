@@ -6,29 +6,27 @@ import { leerReportes, TIPOS_REPORTE, type ReporteRecibido } from '../../lib/ciu
 import { mismoBarrio } from '../../lib/direccion';
 import { fmt, NOM, pasa } from '../../lib/panel';
 import {
+    coincide,
     esHoy,
     ESTADOS,
     guardarVisita,
     MATERIALES,
     type NuevaVisita,
+    revisarVisita,
     SENALES,
     unirVisitas,
     visitados,
 } from '../../lib/visitas';
 import { useEstado } from '../panel/estado';
+import type { Pedida } from './Hojas';
 
 const NIV: Record<string, string> = { critico: '#a61b1b', alto: '#dd5a12', medio: '#e3a008', bajo: '#2a8c80' };
 const TINTA: Record<string, string> = { critico: '#fff', alto: '#fff', medio: '#2b1d00', bajo: '#fff' };
 
-/** Hoja Visitas de Campo (vis de Main.dc.html): pendientes, hechas hoy y la lista; «Marcar hecha» abre el formulario. */
-export default function VisitasHoja({ elegirInm }: { elegirInm: (k: number) => void }) {
-    const { d, f, zona } = useEstado();
-    const pend = useMemo(() => d.op.filter((k) => d.inm[k].v && pasa(f, d.inm[k])), [d, f]);
+/** Inmuebles con visita guardada (del servidor) → fecha de la última; `marcar` suma uno ya guardado. */
+export function useHechas() {
     const [hechas, setHechas] = useState<Map<string, Date>>(new Map());
     const [sinCargar, setSinCargar] = useState(false);
-    const [form, setForm] = useState<number | null>(null);
-    const raiz = useRef<HTMLDivElement>(null);
-
     const vigente = useRef(true);
     const cargar = useCallback(() => {
         setSinCargar(false);
@@ -45,12 +43,51 @@ export default function VisitasHoja({ elegirInm }: { elegirInm: (k: number) => v
             vigente.current = false;
         };
     }, [cargar]);
+    const marcar = useCallback((id: string) => setHechas((prev) => unirVisitas(prev, new Map([[id, new Date()]]))), []);
+    return { hechas, sinCargar, cargar, marcar };
+}
+
+/**
+ * Hoja Visitas de Campo (vis de Main.dc.html): pendientes, hechas hoy y la lista, con selector de zona y búsqueda;
+ * «Realizar visita» abre el formulario. `pedida` llega de las hojas Zona e Inmueble.
+ */
+export default function VisitasHoja({
+    elegirInm,
+    verZona,
+    pedida,
+    atender,
+}: {
+    elegirInm: (k: number) => void;
+    verZona: (z: string) => void;
+    pedida: Pedida | null;
+    atender: () => void;
+}) {
+    const { d, f, zona } = useEstado();
+    const pend = useMemo(() => d.op.filter((k) => d.inm[k].v && pasa(f, d.inm[k])), [d, f]);
+    const { hechas, sinCargar, cargar, marcar } = useHechas();
+    const [form, setForm] = useState<number | null>(null);
+    const [zf, setZf] = useState(f.z);
+    const [q, setQ] = useState('');
+    const raiz = useRef<HTMLDivElement>(null);
 
     const ir = (k: number | null, foco: string) => {
         setForm(k);
         raiz.current?.closest('.pl-card')?.scrollTo({ top: 0 });
         requestAnimationFrame(() => raiz.current?.querySelector<HTMLElement>(foco)?.focus());
     };
+    useEffect(() => {
+        if (!pedida) return;
+        // la fila del inmueble queda a la vista al volver del formulario
+        const z = pedida.k != null ? d.inm[pedida.k]?.z : pedida.z;
+        if (z !== undefined) {
+            setZf(z);
+            setQ('');
+        }
+        if (pedida.k != null) ir(pedida.k, '#plv-tit');
+        else setForm(null);
+        atender();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pedida, atender]);
 
     if (form != null) {
         const volver = () => ir(null, `[data-k="${form}"]`);
@@ -61,8 +98,7 @@ export default function VisitasHoja({ elegirInm }: { elegirInm: (k: number) => v
                     k={form}
                     volver={volver}
                     guardar={() => {
-                        const id = d.inm[form].id;
-                        setHechas((prev) => unirVisitas(prev, new Map([[id, new Date()]])));
+                        marcar(d.inm[form].id);
                         volver();
                     }}
                 />
@@ -70,7 +106,8 @@ export default function VisitasHoja({ elegirInm }: { elegirInm: (k: number) => v
         );
     }
 
-    const faltan = pend.filter((k) => !hechas.has(d.inm[k].id)).length;
+    const visibles = pend.filter((k) => (!zf || d.inm[k].z === zf) && coincide(d.inm[k], q));
+    const faltan = visibles.filter((k) => !hechas.has(d.inm[k].id)).length;
     const hoy = [...hechas.values()].filter((x) => esHoy(x)).length;
     return (
         <div className="plv" ref={raiz}>
@@ -86,6 +123,40 @@ export default function VisitasHoja({ elegirInm }: { elegirInm: (k: number) => v
                     </p>
                 </div>
             </div>
+            <div className="plv-busca">
+                <label className="et" htmlFor="plv-zona">
+                    Zona
+                </label>
+                <select
+                    id="plv-zona"
+                    className="sel-in"
+                    value={zf}
+                    onChange={(e) => {
+                        setZf(e.target.value);
+                        if (e.target.value) verZona(e.target.value);
+                    }}
+                >
+                    <option value="">Todas</option>
+                    {Object.keys(d.zonas)
+                        .sort()
+                        .map((z) => (
+                            <option key={z} value={z}>
+                                {z} · {d.zonas[z].nom}
+                            </option>
+                        ))}
+                </select>
+                <label className="et" htmlFor="plv-q">
+                    Buscar inmueble
+                </label>
+                <input
+                    id="plv-q"
+                    className="sel-in"
+                    type="search"
+                    placeholder="Código INM, dirección o barrio"
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                />
+            </div>
             {sinCargar && (
                 <p className="plv-aviso" role="alert">
                     No se pudieron cargar las visitas guardadas.{' '}
@@ -94,8 +165,9 @@ export default function VisitasHoja({ elegirInm }: { elegirInm: (k: number) => v
                     </button>
                 </p>
             )}
-            {pend.length ? (
-                pend.slice(0, 60).map((k) => {
+            {/* Decisiones: componente de la otra sesión */}
+            {visibles.length ? (
+                visibles.slice(0, 60).map((k) => {
                     const i = d.inm[k];
                     const hecha = hechas.has(i.id);
                     return (
@@ -118,10 +190,10 @@ export default function VisitasHoja({ elegirInm }: { elegirInm: (k: number) => v
                                 type="button"
                                 className={'plv-acc-fila ' + (hecha ? 'seg' : 'prim')}
                                 data-k={k}
-                                aria-label={(hecha ? 'Otra visita a ' : 'Marcar hecha ') + i.id}
+                                aria-label={(hecha ? 'Otra visita a ' : 'Realizar visita ') + i.id}
                                 onClick={() => ir(k, '#plv-tit')}
                             >
-                                {hecha ? 'Otra visita' : 'Marcar hecha'}
+                                {hecha ? 'Otra visita' : 'Realizar visita'}
                             </button>
                         </div>
                     );
@@ -129,7 +201,7 @@ export default function VisitasHoja({ elegirInm }: { elegirInm: (k: number) => v
             ) : (
                 <p className="pl-nota">No hay visitas pendientes con estos filtros.</p>
             )}
-            <ReportesLista zona={f.z || zona || null} compacta />
+            <ReportesLista zona={zf || f.z || zona || null} compacta />
         </div>
     );
 }
@@ -201,6 +273,7 @@ function Formulario({ k, volver, guardar }: { k: number; volver: () => void; gua
     const i = d.inm[k];
     const [v, setV] = useState<Omit<NuevaVisita, 'id_inmueble'>>({
         hay_personas: true,
+        personas: null,
         material: MATERIALES[0],
         estado: 'Regular',
         senales: [],
@@ -214,8 +287,9 @@ function Formulario({ k, volver, guardar }: { k: number; volver: () => void; gua
     }, [guardando, volver]);
 
     const enviar = async () => {
-        if (!Number.isInteger(v.hogares)) {
-            setError('Escribe el número de hogares, de 0 en adelante.');
+        const falta = revisarVisita(v);
+        if (falta) {
+            setError(falta);
             return;
         }
         setGuardando(true);
@@ -288,9 +362,31 @@ function Formulario({ k, volver, guardar }: { k: number; volver: () => void; gua
                         [false, 'No'],
                     ],
                     v.hay_personas,
-                    (x) => setV({ ...v, hay_personas: x }),
+                    (x) => setV({ ...v, hay_personas: x, personas: x ? v.personas : null }),
                 )}
             </fieldset>
+            {v.hay_personas && (
+                <div className="plv-sec">
+                    <label className="et" htmlFor="plv-per">
+                        ¿Cuántas personas?
+                    </label>
+                    <input
+                        id="plv-per"
+                        className="sel-in"
+                        type="number"
+                        min="1"
+                        max="30"
+                        required
+                        aria-required="true"
+                        inputMode="numeric"
+                        placeholder="De 1 a 30"
+                        value={v.personas == null || Number.isNaN(v.personas) ? '' : v.personas}
+                        onChange={(e) =>
+                            setV({ ...v, personas: e.target.value === '' ? null : e.target.valueAsNumber })
+                        }
+                    />
+                </div>
+            )}
             <div className="plv-sec">
                 <label className="et" htmlFor="plv-mat">
                     Material observado

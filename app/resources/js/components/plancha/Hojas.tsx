@@ -13,17 +13,28 @@ import { CargarHoja } from '../panel/secciones/Cargar';
 import { useZonas } from '../panel/secciones/Condicion';
 import { FuentesHoja } from '../panel/secciones/Fuentes';
 import { PlanExtras } from '../panel/secciones/Plan';
-import Visitas, { ReportesLista } from './VisitasHoja';
+import Visitas, { ReportesLista, useHechas } from './VisitasHoja';
 import { ClimaEsc, ClimaHoy, ClimaSep } from './Clima';
 
 export type Pest = 'resumen' | 'filtros' | 'prioridad' | 'plan' | 'clima' | 'datos' | 'visitas' | 'zona' | 'inmueble';
 export type VistaClima = 'hoy' | 'sep' | 'esc';
 export type VistaDatos = 'cal' | 'fue' | 'car' | 'rep';
 
+/** Lo que Campo pide abrir en la hoja Visitas: el formulario de un inmueble (`k`) o la lista de una zona (`z`). */
+export interface Pedida {
+    k?: number;
+    z?: string;
+}
+
 export interface PropsHoja {
     rol: Exclude<Rol, 'publico'>;
     elegirZona: (z: string) => void;
     elegirInm: (k: number) => void;
+    /** encuadra la zona en el mapa sin cambiar de hoja */
+    verZona: (z: string) => void;
+    visitar: (p: Pedida) => void;
+    pedida: Pedida | null;
+    atender: () => void;
     vc: VistaClima;
     setVc: (v: VistaClima) => void;
     vd: VistaDatos;
@@ -353,7 +364,7 @@ function Datos({ vd, setVd, elegirInm }: PropsHoja) {
     );
 }
 
-function Zona({ rol }: PropsHoja) {
+function Zona({ rol, visitar }: PropsHoja) {
     const clave = useClave();
     const { d, zona } = useEstado();
     const hoy = useZonas().find((x) => x.id_zona === zona);
@@ -438,11 +449,66 @@ function Zona({ rol }: PropsHoja) {
                     )}
                 </div>
             </div>
+            {rol === 'campo' && <PendientesZona zona={zona} visitar={visitar} />}
         </>
     );
 }
 
-function Inmueble({ rol }: PropsHoja) {
+/** Campo: las primeras pendientes de la zona por prioridad, cada una con «Realizar visita». */
+function PendientesZona({ zona, visitar }: { zona: string; visitar: PropsHoja['visitar'] }) {
+    const { d } = useEstado();
+    const { hechas, sinCargar, cargar } = useHechas();
+    const pend = d.op.filter((k) => d.inm[k].v && d.inm[k].z === zona && !hechas.has(d.inm[k].id));
+    return (
+        <section className="plv-zona" aria-labelledby="plv-zona-t">
+            <button type="button" className="prim plv-ancho" onClick={() => visitar({ z: zona })}>
+                Ver visitas de esta zona
+            </button>
+            <p className="et" id="plv-zona-t">
+                Pendientes de visita{sinCargar ? '' : ` · ${fmt(pend.length)}`}
+            </p>
+            {sinCargar && (
+                <p className="plv-aviso" role="alert">
+                    No se pudieron cargar las visitas guardadas.{' '}
+                    <button type="button" className="seg" onClick={cargar}>
+                        Reintentar
+                    </button>
+                </p>
+            )}
+            {pend.length ? (
+                pend.slice(0, 8).map((k) => {
+                    const i = d.inm[k];
+                    return (
+                        <div key={k} className="plv-fila">
+                            <span className="punto" style={{ background: NIV[i.n] }} title={NOM[i.n]} />
+                            <span className="plv-nom">
+                                <span>
+                                    <b>{i.id}</b>
+                                    <span className="plv-sub">
+                                        <span>{i.dir}</span>
+                                        <span> · prioridad {i.pr}</span>
+                                    </span>
+                                </span>
+                            </span>
+                            <button
+                                type="button"
+                                className="plv-acc-fila prim"
+                                aria-label={'Realizar visita ' + i.id}
+                                onClick={() => visitar({ k })}
+                            >
+                                Realizar visita
+                            </button>
+                        </div>
+                    );
+                })
+            ) : (
+                <p className="pl-nota">No hay visitas pendientes en esta zona.</p>
+            )}
+        </section>
+    );
+}
+
+function Inmueble({ rol, visitar }: PropsHoja) {
     const { d, sel, abrirFicha } = useEstado();
     const i = sel != null ? d.inm[sel] : undefined;
     if (!i || sel == null) return <p className="pl-nota">Elige un inmueble en el mapa o en la lista.</p>;
@@ -469,6 +535,7 @@ function Inmueble({ rol }: PropsHoja) {
                 <p className="pl-sub">
                     {i.pe} personas · {i.m5} menores de 5 · {i.ma} mayores · {i.di} con discapacidad
                 </p>
+                {rol === 'campo' && <BotonVisita k={sel} id={i.id} visitar={visitar} />}
             </div>
             <div className="pl-inm-aportes">
                 <p className="et" style={{ marginTop: 16 }}>
@@ -530,8 +597,18 @@ function Inmueble({ rol }: PropsHoja) {
     );
 }
 
-function VisitasHoja({ elegirInm }: PropsHoja) {
-    return <Visitas elegirInm={elegirInm} />;
+/** Campo: «Realizar visita» (u «Otra visita» si ya tiene una guardada) abre el formulario en la hoja Visitas. */
+function BotonVisita({ k, id, visitar }: { k: number; id: string; visitar: PropsHoja['visitar'] }) {
+    const { hechas } = useHechas();
+    return (
+        <button type="button" className="prim plv-ancho" onClick={() => visitar({ k })}>
+            {hechas.has(id) ? 'Otra visita' : 'Realizar visita'}
+        </button>
+    );
+}
+
+function VisitasHoja({ elegirInm, verZona, pedida, atender }: PropsHoja) {
+    return <Visitas elegirInm={elegirInm} verZona={verZona} pedida={pedida} atender={atender} />;
 }
 
 export const HOJAS: Record<Pest, ComponentType<PropsHoja>> = {
