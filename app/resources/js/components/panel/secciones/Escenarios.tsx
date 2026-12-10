@@ -29,7 +29,7 @@ type Reproducible = Exclude<Entrada, 'manual'>;
  * Pestaña Escenarios (layout `escenarios` de L01): entrada, resumen, mapa y tabla.
  * La regla la aplica el servidor (`clima::escenario::simular`); aquí solo se elige la hora y se muestra.
  */
-export default function Escenarios() {
+export default function Escenarios({ hoja = false }: { hoja?: boolean }) {
     const { d, fon } = useEstado();
     const S = d.cond.serie;
     const [elegida, setEnt] = useState<Entrada>('est');
@@ -59,7 +59,7 @@ export default function Escenarios() {
     const r = (filas ?? []).slice().sort((a, b) => RANK[b.nivel] - RANK[a.nivel] || b.personas - a.personas);
 
     return (
-        <div className="a-esc">
+        <div className={hoja ? 'a-esc hoja-esc' : 'a-esc'}>
             <aside className="card scroll">
                 <EntradaEsc ent={ent} elegir={elegir} man={man} setMan={setMan}>
                     {t && ent !== 'manual' && (
@@ -90,9 +90,11 @@ export default function Escenarios() {
                         <Resumen ent={ent} k={ent === 'manual' ? 0 : pos[ent]} r={r} serie={serie.s} />
                     )}
                 </section>
-                <section className="card mapa">
-                    <MapaEsc ent={ent} r={r} />
-                </section>
+                {!hoja && (
+                    <section className="card mapa">
+                        <MapaEsc ent={ent} r={r} />
+                    </section>
+                )}
             </div>
             <section className="card scroll">{filas && <Tabla r={r} />}</section>
         </div>

@@ -65,6 +65,8 @@ export interface ZonaGeo {
 }
 
 export interface Zona {
+    /** puntaje medio de las viviendas de la zona (nulo en la vista pública si son pocas) */
+    mp?: number | null;
     nom: string;
     tipo: TipoAmenaza;
     loc: string;

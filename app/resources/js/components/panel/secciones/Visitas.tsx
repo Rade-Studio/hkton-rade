@@ -22,7 +22,7 @@ const sinTilde = (t: string) =>
         .toLowerCase();
 
 /** Pestaña Visitas de campo (fVis, fVisFilas, fVisSel, fVisForm y fVisMapa del lienzo). */
-export default function Visitas() {
+export default function Visitas({ hoja = false }: { hoja?: boolean }) {
     const { d, setSel, setZona } = useEstado();
     const pend = useMemo(() => d.op.filter((k) => d.inm[k].v), [d]);
     const [vz, setVz] = useState('');
@@ -127,7 +127,9 @@ export default function Visitas() {
                         </div>
                         <div>
                             <p className="et">Hechas hoy</p>
-                            <p className="g num">{sinCargar ? '—' : [...hechas.values()].filter((f) => esHoy(f)).length}</p>
+                            <p className="g num">
+                                {sinCargar ? '—' : [...hechas.values()].filter((f) => esHoy(f)).length}
+                            </p>
                         </div>
                     </div>
                     <label className="vis-z et">
@@ -189,17 +191,19 @@ export default function Visitas() {
                 </section>
                 <Resumen k={vsel} hecha={vsel != null && hechas.has(d.inm[vsel].id)} visitar={() => ir('form')} />
             </div>
-            <section className="card mapa">
-                <MapaBase
-                    puntos
-                    r={5}
-                    solo={solo}
-                    label="Inmuebles pendientes de visita"
-                    onPunto={elegir}
-                    onZona={setZona}
-                />
-                <ZoomCtl />
-            </section>
+            {!hoja && (
+                <section className="card mapa">
+                    <MapaBase
+                        puntos
+                        r={5}
+                        solo={solo}
+                        label="Inmuebles pendientes de visita"
+                        onPunto={elegir}
+                        onZona={setZona}
+                    />
+                    <ZoomCtl />
+                </section>
+            )}
         </div>
     );
 }
@@ -400,7 +404,9 @@ function Formulario({ k, volver, guardar }: { k: number; volver: () => void; gua
                                 Material observado
                                 <select
                                     value={v.material}
-                                    onChange={(e) => setV({ ...v, material: e.target.value as NuevaVisita['material'] })}
+                                    onChange={(e) =>
+                                        setV({ ...v, material: e.target.value as NuevaVisita['material'] })
+                                    }
                                 >
                                     {MATERIALES.map((m) => (
                                         <option key={m}>{m}</option>
@@ -423,9 +429,7 @@ function Formulario({ k, volver, guardar }: { k: number; volver: () => void; gua
                     <section className="card vp-sec">
                         <h2 id="vp-h-sen">Señales observadas</h2>
                         <fieldset aria-labelledby="vp-h-sen">
-                            <div className="vp-2">
-                                {SENALES.map(ch)}
-                            </div>
+                            <div className="vp-2">{SENALES.map(ch)}</div>
                         </fieldset>
                     </section>
                     <section className="card vp-sec">

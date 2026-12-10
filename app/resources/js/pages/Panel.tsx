@@ -6,8 +6,9 @@ import Escenarios from '../components/panel/secciones/Escenarios';
 import Mapa from '../components/panel/secciones/Mapa';
 import Pendiente from '../components/panel/secciones/Pendiente';
 import Plan from '../components/panel/secciones/Plan';
+import Plancha from '../components/plancha/Plancha';
 import PanelLayout from '../layouts/PanelLayout';
-import { tituloDe, type Seccion } from '../lib/panel';
+import { rolDe, tituloDe, type Seccion } from '../lib/panel';
 
 export interface Usuario {
     nombre: string;
@@ -22,6 +23,15 @@ interface Props {
 
 export default function Panel({ seccion }: Props) {
     const Datos = SECCIONES_DATOS[seccion];
+    const rol = rolDe(seccion);
+    // Planeación y Campo usan la plancha; la vista ciudadana sigue igual (S4).
+    if (rol !== 'publico')
+        return (
+            <>
+                <Head title={`${rol === 'campo' ? 'Campo' : 'Planeación'} — Territorio Previene`} />
+                <Plancha seccion={seccion} rol={rol} />
+            </>
+        );
     return (
         <>
             <Head title={`${tituloDe(seccion)} — Territorio Previene`} />
