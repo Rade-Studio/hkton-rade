@@ -425,6 +425,10 @@ pub fn valido(zona: &Zona, redaccion: &Redaccion) -> Result<(), Rechazo> {
 pub async fn guardar(decision: &Decision, redactadas: Vec<(Zona, Redaccion)>, user_id: Option<u64>) -> laravel::Result<(Vec<Boletin>, Vec<Value>)> {
     let origen = laravel::config().section::<Ia>().origen.clone();
     db::transaction(async |_| {
+        // La redacción tarda: si la decisión se borró entretanto (reinicio de la demo), no queda nada que guardar.
+        if Decision::find(decision.id).await?.is_none() {
+            return Err(laravel::abort(404));
+        }
         let (mut guardados, mut sin_boletin) = (Vec::new(), Vec::new());
         for (zona, redaccion) in &redactadas {
             let activa = Intervencion::query()

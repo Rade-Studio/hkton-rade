@@ -633,3 +633,19 @@ async fn cada_plan_tiene_su_acta(app: Application) -> laravel::Result<()> {
     app.assert_database_count("actas", 2).await;
     Ok(())
 }
+
+/// Si la decisión se borró mientras se redactaba (reinicio de la demo), guardar responde 404 y no deja acta huérfana.
+#[laravel::test]
+async fn guardar_el_acta_de_una_decision_borrada_es_404_sin_fila(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let datos = datos_de(&app, &planeacion).await?;
+    let id = datos.decision.id;
+    let redaccion = actas::con_plantilla(&datos, actas::SIN_CONFIGURAR, std::time::Instant::now());
+    for tabla in ["intervencion_eventos", "intervenciones", "decisiones"] {
+        laravel::db::table(tabla).delete().await?;
+    }
+    let error = actas::guardar(id, &datos, &redaccion, None, None, Some(planeacion.id)).await.unwrap_err();
+    assert_eq!(error.status().as_u16(), 404);
+    assert_eq!(laravel::db::table("actas").count().await?, 0);
+    Ok(())
+}
