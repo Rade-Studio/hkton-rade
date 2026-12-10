@@ -19,7 +19,7 @@ La consulta pública gana la capa «Riesgo / Clima de hoy» y un mapa de calor p
 
 | ID | Specs | Ruta | Commit |
 |---|---|---|---|
-| T1 | S2, S3 | Servidor: coordenadas reales en /api/panel. `lon`/`lat` por vivienda (planeación y campo), `geo` por zona (GeoJSON de amenaza alta, media y cauce), `lon`/`lat` por barrio publicado (centroide) y `clima` por zona para público (nivel, razón y hora por variante de fuentes). Pruebas de privacidad. | pendiente |
+| T1 | S2, S3 | Servidor: coordenadas reales en /api/panel. `lon`/`lat` por vivienda (planeación y campo), `geo` por zona (GeoJSON de amenaza alta, media y cauce), `lon`/`lat` por barrio publicado (centroide) y `clima` por zona para público (nivel, razón y hora por variante de fuentes). Pruebas de privacidad. | feat/mapa-datos |
 | T2 | S2, S3 | Frontend: componente de mapa MapLibre que reemplaza a MapaSvg en todas las secciones (Mapa con puntos y calor, Plan con cortina, Condición de hoy, Escenarios, Público con capas Riesgo / Clima de hoy / Calor por barrio, Visitas y ubicador). Selección, zoom y leyendas como hoy. | pendiente |
 | T3 | S2 | Lienzo de gentle-design alineado con el nuevo mapa | pendiente |
 
@@ -29,3 +29,4 @@ La consulta pública gana la capa «Riesgo / Clima de hoy» y un mapa de calor p
   - 753 de las 763 viviendas con amenaza alta o media caen en el polígono correcto de su zona. Las 10 restantes son las 7 inconsistencias que detecta la limpieza y las 3 con lat/lon invertidas.
   - Las 152 de amenaza baja quedan fuera de los polígonos, como corresponde.
   - Cada cauce corre por su corredor de amenaza alta.
+- **L2** T1 verificado: 10 pruebas de privacidad y 3 de panel. Revisiones nativas (ítem 2) aprobadas: review-5b7f4a271164b99a y review-1eb13549cc86f620. Endurecido: geo solo con polígonos y cauces, y centroide de barrio con 3 decimales (~100 m). Pendiente no bloqueante: `motivo` del clima público copia el resumen tal cual (hoy no trae conteos).
