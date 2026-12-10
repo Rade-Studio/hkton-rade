@@ -12,7 +12,7 @@ const sinTilde = (t: string) =>
         .toLowerCase();
 
 /** Pestaña Visitas de campo (fVis, fVisFilas, fVisSel, fVisForm y fVisMapa del lienzo). */
-export default function Visitas() {
+export default function Visitas({ hoja = false }: { hoja?: boolean }) {
     const { d, setSel, setZona } = useEstado();
     const pend = useMemo(() => d.op.filter((k) => d.inm[k].v), [d]);
     const [vz, setVz] = useState('');
@@ -150,17 +150,19 @@ export default function Visitas() {
                 </section>
                 <Resumen k={vsel} hecha={vsel != null && hechas.has(vsel)} visitar={() => ir('form')} />
             </div>
-            <section className="card mapa">
-                <MapaBase
-                    puntos
-                    r={5}
-                    solo={solo}
-                    label="Inmuebles pendientes de visita"
-                    onPunto={elegir}
-                    onZona={setZona}
-                />
-                <ZoomCtl />
-            </section>
+            {!hoja && (
+                <section className="card mapa">
+                    <MapaBase
+                        puntos
+                        r={5}
+                        solo={solo}
+                        label="Inmuebles pendientes de visita"
+                        onPunto={elegir}
+                        onZona={setZona}
+                    />
+                    <ZoomCtl />
+                </section>
+            )}
         </div>
     );
 }

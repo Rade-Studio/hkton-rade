@@ -1,0 +1,436 @@
+import { Link } from '@inertiajs/react';
+import type { ComponentType } from 'react';
+
+import { MARCA, MED, NIVELES, NOM, TIPO, fmt, pasa, SIN_FILTROS, type Filtros as F, type Rol } from '../../lib/panel';
+import type { Medida } from '../../types/panel';
+import { useEstado } from '../panel/estado';
+import Calidad from '../panel/secciones/Calidad';
+import Cargar from '../panel/secciones/Cargar';
+import { CondicionHoja } from '../panel/secciones/Condicion';
+import Escenarios from '../panel/secciones/Escenarios';
+import Fuentes from '../panel/secciones/Fuentes';
+import { PlanHoja } from '../panel/secciones/Plan';
+import Visitas from '../panel/secciones/Visitas';
+
+export type Pest = 'resumen' | 'filtros' | 'prioridad' | 'plan' | 'clima' | 'datos' | 'visitas' | 'zona' | 'inmueble';
+export type VistaClima = 'hoy' | 'esc';
+export type VistaDatos = 'cal' | 'fue' | 'car';
+
+export interface PropsHoja {
+    rol: Exclude<Rol, 'publico'>;
+    elegirZona: (z: string) => void;
+    elegirInm: (k: number) => void;
+    vc: VistaClima;
+    setVc: (v: VistaClima) => void;
+    vd: VistaDatos;
+    setVd: (v: VistaDatos) => void;
+}
+
+const NIV: Record<string, string> = { critico: '#a61b1b', alto: '#dd5a12', medio: '#e3a008', bajo: '#2a8c80' };
+const TINTA: Record<string, string> = { critico: '#fff', alto: '#fff', medio: '#2b1d00', bajo: '#fff' };
+const MEDC: Record<Medida, string> = {
+    reubicar: '#6b3fa0',
+    obra: '#1f5fbf',
+    mejoramiento: '#1f5fbf',
+    vigilar: '#59616c',
+    comunicar: '#2f7d4a',
+};
+const COMP = ['Amenaza', 'V. física', 'V. social', 'Exposición'];
+const dec = (n: number, k: number) => n.toLocaleString('es-CO', { minimumFractionDigits: k, maximumFractionDigits: k });
+
+function useFiltrados() {
+    const { d, f } = useEstado();
+    return d.inm.filter((i) => pasa(f, i));
+}
+
+function Segs<T extends string>({ ops, v, set }: { ops: [T, string][]; v: T; set: (v: T) => void }) {
+    return (
+        <div className="segs" style={{ marginBottom: 12 }}>
+            {ops.map(([k, t]) => (
+                <button
+                    key={k}
+                    type="button"
+                    className={'seg' + (v === k ? ' on' : '')}
+                    aria-pressed={v === k}
+                    onClick={() => set(k)}
+                >
+                    {t}
+                </button>
+            ))}
+        </div>
+    );
+}
+
+function Resumen({ rol }: PropsHoja) {
+    const xs = useFiltrados();
+    const crit = xs.filter((i) => i.n === 'critico');
+    const suma = (k: 'pe' | 'm5' | 'ma' | 'di') => fmt(crit.reduce((a, i) => a + i[k], 0));
+    return (
+        <>
+            <p className="et">Inmuebles en riesgo crítico</p>
+            <div className="pl-cifra-fila">
+                <p className="cifra" style={{ color: '#a61b1b' }}>
+                    {fmt(crit.length)}
+                </p>
+                <p>{suma('pe')} personas</p>
+            </div>
+            <div className="pl-tres">
+                <div>
+                    <p>{suma('m5')}</p>menores de 5
+                </div>
+                <div>
+                    <p>{suma('ma')}</p>adultos mayores
+                </div>
+                <div>
+                    <p>{suma('di')}</p>discapacidad
+                </div>
+            </div>
+            <p className="et" style={{ marginTop: 18 }}>
+                Inmuebles por nivel
+            </p>
+            <div className="pl-barras">
+                {NIVELES.map((n) => {
+                    const c = xs.filter((i) => i.n === n).length;
+                    return (
+                        <div key={n}>
+                            <span>{NOM[n]}</span>
+                            <span className="pl-pista">
+                                <span
+                                    style={{ width: `${xs.length ? (c / xs.length) * 100 : 0}%`, background: NIV[n] }}
+                                />
+                            </span>
+                            <b>{fmt(c)}</b>
+                        </div>
+                    );
+                })}
+            </div>
+            <p className="pl-nota">{fmt(xs.length)} inmuebles en el filtro</p>
+            {rol === 'planeacion' && (
+                <p className="pl-nota">
+                    <Link href="/publico">Ver la consulta pública →</Link>
+                </p>
+            )}
+        </>
+    );
+}
+
+function Filtros() {
+    const { d, f, setF } = useEstado();
+    const n = useFiltrados().length;
+    const sel = (k: keyof F, id: string, etq: string, todos: string, ops: [string, string][]) => (
+        <>
+            <label className="et" htmlFor={id}>
+                {etq}
+            </label>
+            <select id={id} className="sel-in" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })}>
+                <option value="">{todos}</option>
+                {ops.map(([v, t]) => (
+                    <option key={v} value={v}>
+                        {t}
+                    </option>
+                ))}
+            </select>
+        </>
+    );
+    return (
+        <>
+            {sel(
+                'l',
+                'f-loc',
+                'Localidad',
+                'Todas',
+                d.fil.l.map((x) => [x, x]),
+            )}
+            {sel(
+                'b',
+                'f-bar',
+                'Barrio',
+                'Todos',
+                d.fil.b.map((x) => [x, x]),
+            )}
+            {sel(
+                'z',
+                'f-zona',
+                'Zona',
+                'Todas',
+                d.fil.z.map((x) => [x, x]),
+            )}
+            {sel('t', 'f-tipo', 'Tipo de amenaza', 'Todas', Object.entries(TIPO))}
+            <div className="regla pl-filtros-pie">
+                <span>
+                    <b>{fmt(n)}</b> de {fmt(d.inm.length)} inmuebles
+                </span>
+                <button type="button" className="item pl-limpiar" onClick={() => setF(SIN_FILTROS)}>
+                    Limpiar
+                </button>
+            </div>
+        </>
+    );
+}
+
+function Prioridad({ elegirInm }: PropsHoja) {
+    const { d, f, sel } = useEstado();
+    const xs = d.op.filter((k) => pasa(f, d.inm[k]));
+    return (
+        <div className="pl-prio">
+            <div className="pl-prio-cab">
+                <span>#</span>
+                <span />
+                <span>Inmueble</span>
+                <span>Puntaje</span>
+            </div>
+            {xs.length ? (
+                xs.slice(0, 100).map((k) => {
+                    const i = d.inm[k];
+                    return (
+                        <button
+                            key={k}
+                            type="button"
+                            className={'item' + (sel === k ? ' sel' : '')}
+                            onClick={() => elegirInm(k)}
+                        >
+                            <span className="pl-pr">{i.pr}</span>
+                            <span className="punto" style={{ background: NIV[i.n] }} title={NOM[i.n]} />
+                            <span className="pl-prio-nom">
+                                <b>{i.id}</b>
+                                <span>{i.b}</span>
+                            </span>
+                            <b>{dec(i.p, 1)}</b>
+                        </button>
+                    );
+                })
+            ) : (
+                <p className="pl-nota">Ningún inmueble cumple los filtros.</p>
+            )}
+            {xs.length > 100 && <p className="pl-nota">Se muestran los 100 primeros de {fmt(xs.length)}.</p>}
+        </div>
+    );
+}
+
+function Plan() {
+    const { d, cort, setCort } = useEstado();
+    const m = d.meta;
+    return (
+        <>
+            <p className="et">Críticos con el plan completo</p>
+            <p className="pl-plan-cifra">
+                {m.antes.crit} <span className="flecha">→</span>{' '}
+                <span style={{ color: '#2f7d4a' }}>{m.despues.crit}</span>
+            </p>
+            <p className="pl-sub">{fmt(m.costo)} M en total</p>
+            <div className="pl-medidas">
+                {(Object.entries(m.medidas) as [Medida, number][]).map(([k, n]) => (
+                    <span key={k} style={{ borderColor: MEDC[k], color: MEDC[k] }}>
+                        {MED[k]} <b>{n}</b>
+                    </span>
+                ))}
+            </div>
+            <Segs
+                ops={[
+                    ['hoy', 'Mapa de hoy'],
+                    ['plan', 'Con el plan'],
+                ]}
+                v={cort < 50 ? 'plan' : 'hoy'}
+                set={(v) => setCort(v === 'plan' ? 0 : 100)}
+            />
+            <PlanHoja />
+        </>
+    );
+}
+
+function Clima({ vc, setVc }: PropsHoja) {
+    return (
+        <>
+            <Segs
+                ops={[
+                    ['hoy', 'Hoy'],
+                    ['esc', 'Escenarios'],
+                ]}
+                v={vc}
+                set={setVc}
+            />
+            {vc === 'hoy' ? <CondicionHoja /> : <Escenarios hoja />}
+        </>
+    );
+}
+
+function Datos({ vd, setVd }: PropsHoja) {
+    return (
+        <>
+            <Segs
+                ops={[
+                    ['cal', 'Calidad'],
+                    ['fue', 'Fuentes'],
+                    ['car', 'Cargar'],
+                ]}
+                v={vd}
+                set={setVd}
+            />
+            {vd === 'cal' ? <Calidad /> : vd === 'fue' ? <Fuentes /> : <Cargar />}
+        </>
+    );
+}
+
+function Zona({ rol }: PropsHoja) {
+    const { d, zona } = useEstado();
+    const z = d.zonas[zona];
+    if (!z) return <p className="pl-nota">Elige una zona en el mapa.</p>;
+    const p = d.plan?.find((x) => x.z === zona);
+    const xs = d.inm.filter((i) => i.z === zona);
+    // TODO(T3): usar el puntaje medio `mp` que mandará el servidor.
+    const mp = xs.length ? xs.reduce((a, i) => a + i.p, 0) / xs.length : 0;
+    return (
+        <>
+            <div className="pl-zona-cab">
+                <p className="pl-tit">{zona}</p>
+                {p && (
+                    <span className="pl-sub">
+                        orden {p.orden} de {d.plan.length}
+                    </span>
+                )}
+            </div>
+            <p className="pl-zona-nom">{z.nom}</p>
+            <p className="pl-zona-loc">
+                {z.loc} · {z.bar}
+            </p>
+            <div className="pl-cuatro">
+                <div>
+                    <p style={{ color: '#a61b1b' }}>{z.crit}</p>críticos
+                </div>
+                <div>
+                    <p>{z.inm}</p>inmuebles
+                </div>
+                <div>
+                    <p>{fmt(z.per)}</p>personas
+                </div>
+                <div>
+                    <p>{dec(mp, 1)}</p>puntaje
+                </div>
+            </div>
+            {p && (
+                <>
+                    <p className="et" style={{ marginTop: 16 }}>
+                        Medida del plan
+                    </p>
+                    <p style={{ margin: '2px 0 0', fontWeight: 600 }}>{MED[p.med]}</p>
+                    {p.obra && (
+                        <p className="pl-sub">
+                            {p.obra.nombre} · {fmt(p.obra.cant)} {p.obra.unidad}
+                        </p>
+                    )}
+                    {rol === 'planeacion' && (
+                        <div className="pl-dos">
+                            <div>
+                                <p>{fmt(p.costo)} M</p>con el plan
+                            </div>
+                            <div>
+                                <p>{fmt(p.creub)} M</p>si se reubica a todos
+                            </div>
+                        </div>
+                    )}
+                </>
+            )}
+            <p style={{ margin: '12px 0 0', fontSize: 13 }}>
+                <b>{z.acep}</b> de {z.hog} hogares aceptan avisos
+            </p>
+        </>
+    );
+}
+
+function Inmueble({ rol }: PropsHoja) {
+    const { d, sel, abrirFicha } = useEstado();
+    const i = sel != null ? d.inm[sel] : undefined;
+    if (!i || sel == null) return <p className="pl-nota">Elige un inmueble en el mapa o en la lista.</p>;
+    const mx = Math.max(...i.ap.map((a) => a[1]), 1);
+    return (
+        <>
+            <div className="pl-zona-cab">
+                <p className="pl-tit">{i.id}</p>
+                <span className="pastilla" style={{ background: NIV[i.n], color: TINTA[i.n] }}>
+                    {NOM[i.n]}
+                </span>
+                <span className="pl-sub" style={{ marginLeft: 'auto' }}>
+                    prioridad {i.pr}
+                </span>
+            </div>
+            <p className="pl-sub">
+                {i.dir} · {i.b} · {i.z}
+            </p>
+            <div className="pl-cifra-fila" style={{ marginTop: 10 }}>
+                <p className="cifra">{dec(i.p, 2)}</p>
+                <span className="pl-sub">de 100</span>
+            </div>
+            <p className="pl-sub">
+                {i.pe} personas · {i.m5} menores de 5 · {i.ma} mayores · {i.di} con discapacidad
+            </p>
+            <p className="et" style={{ marginTop: 16 }}>
+                Qué subió su puntaje
+            </p>
+            {i.ap.map(([t, pts]) => (
+                <div key={t} className="pl-aporte">
+                    <div>
+                        <span>{t}</span>
+                        <b>+{dec(pts, 1)}</b>
+                    </div>
+                    <div className="pl-pista">
+                        <span style={{ width: `${(pts / mx) * 100}%`, background: '#15191e' }} />
+                    </div>
+                </div>
+            ))}
+            <div className="pl-cuatro" style={{ marginTop: 16 }}>
+                {i.c.map((v, k) => (
+                    <div key={COMP[k]}>
+                        <p style={{ fontSize: 16 }}>{dec(v, 2)}</p>
+                        {COMP[k]}
+                    </div>
+                ))}
+            </div>
+            <p className="et" style={{ marginTop: 16 }}>
+                Medida
+            </p>
+            <p style={{ margin: '2px 0 0' }}>
+                <b>{MED[i.me]}</b> → queda en {NOM[i.np].toLowerCase()} ({dec(i.pp, 2)})
+            </p>
+            {i.q.length > 0 && (
+                <div className="pl-marcas">
+                    {i.q.map((q) => (
+                        <span key={q} className="marca">
+                            {MARCA[q] ?? q}
+                        </span>
+                    ))}
+                </div>
+            )}
+            {rol === 'campo' && i.cl && (
+                <p className="regla pl-clave">
+                    Clave de la visita <b>{i.cl}</b>
+                </p>
+            )}
+            {rol === 'planeacion' && (
+                <button
+                    type="button"
+                    className="prim"
+                    style={{ width: '100%', marginTop: 16 }}
+                    onClick={() => abrirFicha(sel)}
+                >
+                    Ficha para la familia
+                </button>
+            )}
+        </>
+    );
+}
+
+function VisitasHoja() {
+    return <Visitas hoja />;
+}
+
+export const HOJAS: Record<Pest, ComponentType<PropsHoja>> = {
+    resumen: Resumen,
+    filtros: Filtros,
+    prioridad: Prioridad,
+    plan: Plan,
+    clima: Clima,
+    datos: Datos,
+    visitas: VisitasHoja,
+    zona: Zona,
+    inmueble: Inmueble,
+};

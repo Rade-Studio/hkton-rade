@@ -8,6 +8,23 @@ import { useEstado } from '../estado';
 import { MapaBase, ZoomCtl } from '../MapaBase';
 import { Origen, PM } from '../Pastillas';
 
+/** Hoja «Plan» de la plancha: el plan sin la cortina (el mapa de la plancha muestra hoy o con el plan). */
+export function PlanHoja() {
+    return (
+        <div className="hoja-plan">
+            <Presupuesto />
+            <div className="metas">
+                <Metas />
+            </div>
+            <ZonaDet />
+            <Calendario />
+            <h2 className="h">Orden de intervención</h2>
+            <p className="et">Primero las zonas con más inmuebles críticos; en empate, más personas vulnerables.</p>
+            <TablaPlan />
+        </div>
+    );
+}
+
 /** Pestaña Plan por zona (layout `plan` de L01). */
 export default function Plan() {
     return (

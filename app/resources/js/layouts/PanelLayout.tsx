@@ -38,7 +38,7 @@ async function cargarDatos(rol: Rol): Promise<PanelDatos> {
     }
 }
 
-/** Cascarón del lienzo 01 «Mapa al centro»: barra superior, menú en grupos, sub-pestañas y «Ver como». */
+/** Cascarón: la plancha para Planeación y Campo; para Ciudadanía, la barra superior, el menú y «Ver como» del lienzo 01. */
 export default function PanelLayout({ children }: { children: ReactNode }) {
     const { seccion, auth } = usePage<{ seccion: Seccion; auth: { usuario: Usuario | null } }>().props;
     const rol = rolDe(seccion);
@@ -60,6 +60,18 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
         };
     }, [rol, version]);
 
+    const contenido =
+        datos?.rol === rol ? (
+            <Proveedor key={`${datos.rol}-${version}`} d={datos.d}>
+                {children}
+            </Proveedor>
+        ) : error ? (
+            <p className="vacio pag">No se pudieron cargar los datos del panel.</p>
+        ) : null;
+
+    // Planeación y Campo: la plancha ocupa toda la pantalla, sin barra superior ni «Ver como».
+    if (rol !== 'publico') return <div className="plancha-raiz">{contenido}</div>;
+
     return (
         <>
             <header className="top">
@@ -78,13 +90,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
             <SubNav seccion={seccion} />
             <main id="vista" data-tab={seccion}>
                 {/* al cambiar de rol (Ver como, Salir) la pestaña nueva espera sus datos: los del rol anterior tienen otra forma */}
-                {datos?.rol === rol ? (
-                    <Proveedor key={`${datos.rol}-${version}`} d={datos.d}>
-                        {children}
-                    </Proveedor>
-                ) : error ? (
-                    <p className="vacio pag">No se pudieron cargar los datos del panel.</p>
-                ) : null}
+                {contenido}
             </main>
         </>
     );
