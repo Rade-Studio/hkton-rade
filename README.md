@@ -14,7 +14,7 @@ Día 1. Repositorio inicial: datos, decisiones y reparto del equipo. El código 
 hkton-rade/
 ├─ crates/riesgo/      Motor de riesgo (Rust puro, sin framework)
 │   ├─ src/lib.rs        limpieza · puntaje + explicación · plan + meta
-│   └─ src/main.rs       CLI: genera salidas/ (resultados.csv, plan.csv, plan.json)
+│   └─ src/main.rs       CLI: genera salidas/ (resultados_riesgo.csv, plan.json, ...)
 ├─ app/                Aplicación Laravel Rust (Inertia + React + MapLibre GL)
 │                        depende de crates/riesgo por ruta: un solo binario
 ├─ salidas/            Entregables generados por el motor (versionados)
@@ -31,7 +31,7 @@ hkton-rade/
 | # | Entregable | Dónde |
 |---|---|---|
 | 1 | Prototipo funcional (URL pública) | `app/`, desplegado en Coolify |
-| 2 | Modelo de clasificación + `resultados.csv` | `crates/riesgo/`, `salidas/` |
+| 2 | Modelo de clasificación + `resultados_riesgo.csv` | `crates/riesgo/`, `salidas/` |
 | 3 | Plan de prevención por zona + meta de reducción | `salidas/plan.*` y vista Plan |
 | 4 | Documento de integración | `docs/integracion.md` |
 | 5 | Pitch de 5 minutos | demo en vivo |

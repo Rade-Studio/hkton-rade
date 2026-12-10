@@ -33,7 +33,7 @@ def leer_csv(nombre):
 inmuebles = json.loads((SALIDAS / "inmuebles.json").read_text(encoding="utf-8"))
 indicadores = json.loads((SALIDAS / "indicadores.json").read_text(encoding="utf-8"))
 zonas_geo = json.loads((SALIDAS / "zonas.geojson").read_text(encoding="utf-8"))
-calidad = json.loads((SALIDAS / "calidad.json").read_text(encoding="utf-8"))
+calidad = json.loads((SALIDAS / "reporte_calidad.json").read_text(encoding="utf-8"))
 P = json.loads((SALIDAS / "pesos.json").read_text(encoding="utf-8"))
 hogares, estaciones, lluvia, eventos, costos_csv = (
     leer_csv("hogares.csv"), leer_csv("estaciones_lluvia.csv"), leer_csv("lluvia_horaria_sep2026.csv"),

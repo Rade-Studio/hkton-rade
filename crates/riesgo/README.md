@@ -11,12 +11,17 @@ cargo test --manifest-path crates/riesgo/Cargo.toml
 
 | Archivo | Uso | Público |
 |---|---|---|
-| `resultados.csv` | Entregable 2: `id_inmueble, puntaje, nivel, prioridad` (+ zona, tipo, personas) | No |
-| `inmuebles.json` | `/api/inmuebles`: puntaje, nivel, componentes, `aportes` (explicación), marcas de calidad | No (funcionario) |
-| `calidad.json` | Pantalla de calidad de datos: cada regla, conteo, ids y acción | Sí |
-| `indicadores.json` | Conteos por nivel y por zona; población vulnerable en crítico | Sí (agregado) |
-| `zonas.geojson` | Capa pública: polígonos y cauces con agregados por zona | Sí |
+| `resultados_riesgo.csv` | Entregable 2: `id_inmueble,puntaje,nivel,posicion` (puntaje a 2 decimales, en orden de prioridad) | No |
+| `explicabilidad_inmuebles.json` | Por inmueble: componentes, los 4 factores que más suben el puntaje y banderas (imputado, empate, 2026 sin visita, amenaza inconsistente, multiamenaza) | No (funcionario) |
+| `reporte_calidad.json` | Cada regla de limpieza: conteo, ids y acción | Sí |
+| `resumen_publico_zonas.json` | Inmuebles por zona y nivel; personas, menores, mayores y discapacidad con supresión «<5» primaria y complementaria | Sí |
+| `inmuebles.json` | `/api/inmuebles`: puntaje, nivel, componentes, `aportes`, marcas de calidad, medida | No (funcionario) |
+| `indicadores.json` | Conteos por nivel y por zona; población vulnerable en crítico | No (sin supresión) |
+| `plan.json` | Entregable 3: plan por zona y meta (con banda de sensibilidad) | Sí (agregado) |
+| `zonas.geojson` | Capa pública: polígonos y cauces con agregados por zona (personas suprimidas) | Sí |
 | `pesos.json` | Pesos y umbrales usados | Sí |
+
+`tests/salidas.rs` verifica las columnas, la supresión y que dos ejecuciones den archivos idénticos byte a byte.
 
 ## Limpieza
 
