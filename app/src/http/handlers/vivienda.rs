@@ -72,7 +72,7 @@ pub async fn store(consulta: ValidRequest<Consulta>) -> laravel::Result<Response
         }
         if consulta.clave.is_none() && zonas_barrio.is_some() {
             respuesta["message"] = json!(BARRIO_EN_VARIAS_ZONAS);
-        } else if consulta.clave.is_none() && consulta.direccion.is_none() {
+        } else if consulta.clave.is_none() && consulta.barrio.is_some() {
             respuesta["message"] = json!(ELIGE_TU_ZONA);
         }
     }

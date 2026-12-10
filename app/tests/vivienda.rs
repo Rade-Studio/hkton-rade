@@ -170,7 +170,7 @@ async fn sin_clave_la_respuesta_no_revela_si_la_direccion_esta_en_el_registro(ap
     assert_eq!(r["estado"], "elige_zona");
     assert_eq!(
         r["message"],
-        "No pudimos ubicar tu dirección sin la clave. Elige tu zona."
+        "Para ver tu zona, elige tu barrio o tu zona abajo. Para ver tu casa, usa la clave de la visita."
     );
     let publicas = app.get("/api/panel").await.json()["zonas"].as_object().unwrap().len();
     assert_eq!(r["zonas"].as_array().unwrap().len(), publicas);
@@ -185,7 +185,10 @@ async fn sin_clave_la_respuesta_no_revela_si_la_direccion_esta_en_el_registro(ap
     );
     let e: Value = serde_json::from_str(&errada).unwrap();
     assert_eq!(e["estado"], "elige_zona");
-    assert_eq!(e["message"], "La clave no coincide. Elige tu zona.");
+    assert_eq!(
+        e["message"],
+        "La clave no coincide con esa dirección. Revisa la clave o elige tu zona."
+    );
 
     Ok(())
 }
@@ -451,7 +454,10 @@ async fn sin_barrio_ni_direccion_se_ofrecen_todas_las_zonas(app: Application) {
     let publicas = app.get("/api/panel").await.json()["zonas"].as_object().unwrap().len();
 
     assert_eq!(r["estado"], "elige_zona");
-    assert_eq!(r["message"], "Elige la zona donde está tu vivienda.");
+    assert_eq!(
+        r["message"],
+        "Para ver tu zona, elige tu barrio o tu zona abajo. Para ver tu casa, usa la clave de la visita."
+    );
     assert_eq!(r["zonas"].as_array().unwrap().len(), publicas);
 }
 

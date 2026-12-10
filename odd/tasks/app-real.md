@@ -37,6 +37,14 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
   - En su lugar: constructor de dirección colombiana (tipo de vía + número # número - número, acepta abreviaturas) y autocompletado del barrio (dato público). El barrio lleva a su zona. La lista de zonas pasa a tarjetas agrupadas por amenaza.
 - **S10** Comentario del líder sobre el formulario de visita (2026-12-09): «este diseño no es viable, ni si quier responsive en computador, en computador cuando le den realizar visita, sea un modal o una pagina completa profesional». Decisión técnica: página completa, porque el formulario es largo y un modal tendría scroll interno.
   - Decisión del líder: «Mostrar los conteos a Campo». El rol Campo recibe `pe`, `m5`, `ma` y `di`: solo conteos, nunca nombres ni teléfonos.
+- **S11** El líder (2026-12-10), con captura de Mi vivienda con dirección y sin barrio ni clave: «me dice que necesita ambos, clave y direccion».
+  - Explicación: sin clave, la dirección no puede mostrar la casa ni su zona (S3).
+  - Decisión del líder: «Sí, ajusta textos y botón»:
+    - el barrio va primero y destacado;
+    - el botón dice «Ver mi zona» sin clave y «Ver mi vivienda» con clave;
+    - la dirección se activa al escribir la clave;
+    - el mensaje dice «Para ver tu zona elige tu barrio; para ver tu casa usa la clave de la visita».
+  - Lienzo y app quedan iguales.
 
 ## Tasks
 
@@ -56,6 +64,7 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
 | T12 | S8 | Al cerrar sesión no queda la pantalla en blanco: se ve Ciudadanía | pendiente |
 | T13 | S9, S3, S5 | Mi vivienda: constructor de dirección, autocompletado de barrio que lleva a la zona, tarjetas de zonas por amenaza; dirección + clave sigue mostrando la casa. Lienzo y app iguales | pendiente |
 | T14 | S10, S8 | «Realizar visita» abre una página completa profesional: encabezado con volver, ficha de la vivienda fija a la izquierda, formulario en tarjetas por sección a la derecha, barra de acciones fija; en celular una columna. Lienzo y app iguales | pendiente |
+| T15 | S11, S9, S3 | Mi vivienda más clara: barrio primero, botón según haya clave, dirección habilitada con la clave, mensajes que guían; lienzo y app | pendiente |
 
 ## Log
 
@@ -87,3 +96,5 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
 - **L12** El líder pide un Mi vivienda más claro (S9). Se abre T13, que respeta S3: no se autocompleta la dirección; el autocompletado es del barrio.
 - **L13** El formulario de visita en escritorio se veía como una columna de celular (S10). Se abre T14: página completa.
 - **L14** T14 verificado: página completa de visita a 97–99 % del lienzo en 1440, 1920 y 390 px, sin desborde y sin errores. Campo recibe los conteos de personas (prueba de privacidad actualizada: RED «falta pe» → GREEN). Arreglo del cascarón: `.subnav[hidden]` dejaba 44 px de más en los roles con una sola sección.
+- **L15** El líder no entendía por qué la dirección sola no basta (S11). Se abre T15: textos, orden y botón; el cliente ya no envía la dirección sin clave y el servidor elige el mensaje según haya barrio. La regla de privacidad no cambia.
+- **L16** T15 verificado: 31 pruebas de vivienda y 28 del cliente; lienzo y app iguales en los 4 estados. Revisión nativa (ítem 2): aprobada, lineage review-f5412481ff0bf77e. Al borrar la clave se muestra un solo aviso. Flake conocido: «SQLite database is locked … refreshed_database» al arrancar pruebas en paralelo; la prueba pasa al repetirla.
