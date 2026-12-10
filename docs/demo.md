@@ -21,7 +21,7 @@ Todo lo que construimos responde una de esas dos preguntas, o ayuda a responderl
 **Dónde se juntan:** en **Escenarios** («¿qué pasaría si?»). Es una sola regla de alerta, y el clima de entrada se elige:
 
 - **Estaciones propias:** la lluvia de los pluviómetros que la entidad sube en «Cargar datos» (las 4 estaciones de septiembre 2026 son el primer juego), hora a hora con ▶ y deslizador;
-- **Historial guardado:** lo que la app ya consultó a Open-Meteo y guardó (los últimos 30 días, hora a hora), para repetir lo que pasó;
+- **Historial guardado:** lo que se consultó a Open-Meteo y quedó guardado (los últimos 30 días, hora a hora), para repetir lo que pasó;
 - **Pronóstico 72 h:** el pronóstico de Open-Meteo de las próximas 72 horas, hora a hora: en cada hora se ve qué zonas pasarían a Atención o Alerta y cuándo (se desactiva si Open-Meteo está apagada; NASA POWER aporta el mes seco);
 - **Lo escribo yo:** un escenario escrito a mano, por ejemplo «60 mm en 24 h en ZD-01».
 
@@ -36,41 +36,46 @@ APIs DE CLIMA ─▶ 5 Condición de hoy ─▶ 6 Escenarios ─▶ 7 Avisos (co
  (cada hora)      (ladera, incendio)    (¿y si llueve?)   solo hogares que aceptaron
 ```
 
-## 4. Qué existe hoy y qué falta (honesto)
+## 4. Qué existe hoy y qué falta
 
-| Pieza | Estado |
-|---|---|
-| Motor de riesgo (`crates/riesgo`): limpieza, puntaje, explicación | **Hecho y probado** |
-| Motor de clima (`crates/clima`): condición de hoy, escenarios, fuentes | **Hecho y probado** (PR #4, con revisión nativa aprobada) |
-| Reglas del plan y presupuesto | Simuladas en el diseño; **faltan en el motor** |
-| Diseño de todas las pantallas (lienzo) | **Hecho**: es la maqueta navegable, no la app |
-| **App real** (Laravel Rust + React + MapLibre) | **Falta casi todo**: hoy solo arranca y responde `/up` |
-| Despliegue en Coolify | Imagen Docker probada; falta publicarla |
+Comprobado contra el código de este repositorio. Las pantallas se nombran por lo que hacen; su diseño está cambiando.
 
-**Prioridad para mañana:** primero lo obligatorio en la app real:
+**Funciona hoy**
 
-1. Mapa con puntos y explicación.
-2. Lista con filtros.
-3. Plan con meta.
-4. Indicadores.
-5. Dos roles.
-6. URL pública.
+- **Motor de riesgo** (`crates/riesgo`): limpieza del sample, puntaje 0–100 con nivel, explicación por variable, plan por zona con medida, orden, regla y costo, y meta de reducción. Genera `salidas/` y la app lo llama en memoria. Detalle en [crates/riesgo/README.md](../crates/riesgo/README.md).
+- **Motor de clima** (`crates/clima`): condición de hoy por zona y escenarios con la misma regla. Ver [integracion-clima.md](integracion-clima.md).
+- **Tres roles con sesión:** Planeación ve todo, Campo hace las visitas y el público solo ve agregados.
+- **Panel de Planeación:** mapa con viviendas por nivel y su explicación, plan por zona con presupuesto y meta, condición de hoy, escenarios (estaciones propias, historial guardado, pronóstico 72 h y escrito a mano), fuentes, calidad de datos y carga de datos.
+- **Carga de datos con versiones:** subir archivos, revisar la limpieza, publicar y volver a una versión anterior sin reiniciar. Ver [carga-de-datos.md](carga-de-datos.md).
+- **Avisos por SMS (Telnyx):** manuales desde condición de hoy o escenarios, y automáticos cada hora para las zonas en alerta. Se calculan para los hogares que aceptaron; el SMS real solo llega a los celulares de prueba del equipo. Ver [avisos-sms.md](avisos-sms.md).
+- **Visitas de campo:** el formulario se guarda en el servidor, con validación y límite de guardados. Las fotos no se guardan. Ver [visitas-de-campo.md](visitas-de-campo.md).
+- **Mi vivienda:** con su barrio, la familia ve el riesgo de su zona y qué hacer; con su dirección y la clave que le dejó la visita, ve el nivel y la medida de su casa, nunca datos de las personas. Incluye la ficha imprimible.
+- **Vista pública:** solo agregados por zona o barrio.
+- **Despliegue:** imagen Docker para Coolify. Ver [despliegue.md](despliegue.md).
 
-Después Condición de hoy y Escenarios. Si no alcanza, el lienzo sirve como respaldo visual en el pitch.
+**Falta o solo está previsto**
 
-## 5. Guion de la demo (5 minutos)
+- **Avisos por correo (Resend):** no hay código; solo existe el SMS.
+- **Consulta del clima en vivo desde la app:** la condición de hoy sale de los archivos que genera el CLI de clima; mientras no se regeneren, no cambia.
+- **Fotos de la visita:** el formulario no las guarda.
+- **Integración real con catastro, SISBÉN o POT:** fuera del alcance del reto; se describe cómo se haría.
 
-| Minuto | Pantalla | Qué se hace | Qué se dice |
-|---|---|---|---|
-| 0:00 | Calidad de datos | Mostrar las tarjetas | «Corregimos los 5 errores anunciados y encontramos 7 viviendas cuya amenaza no coincide con su polígono, que nadie había anunciado» |
-| 0:40 | Mapa | Clic en la vivienda #1 | «83,7 puntos, crítico. Cada número se explica: 8 personas, amenaza alta, a 61 m del cauce, mal estado estructural» |
-| 1:30 | Plan por zona | Arrastrar la cortina | «Hoy hay 88 viviendas críticas y 711 personas. Con el plan quedan 2. Primero las zonas con más críticos: ZI-05 y ZI-01» |
-| 2:10 | Plan por zona | Mover el presupuesto | «Con lo que la alcaldía tenga, esto es lo que se logra: cuántos críticos y cuántos niños salen de riesgo» |
-| 2:50 | Escenarios, entrada Estaciones propias | Ir al 20 de septiembre, 13:00 | «Con la lluvia de nuestras estaciones, ZI-06 y ZI-07 pasan su umbral: alerta y mensaje a 118 hogares que aceptaron recibirlo» |
-| 3:10 | Escenarios, entrada Pronóstico 72 h | Pulsar ▶ | «Y esto es lo que viene: hora a hora, qué zonas pasarían a Atención o Alerta en los próximos 3 días» |
-| 3:30 | Escenarios, entrada Lo escribo yo | «60 mm en ZD-01» | «¿Y si mañana caen 60 mm en Alto Bonito? Alerta: 70 viviendas y 360 personas» |
-| 4:00 | Condición de hoy y Fuentes | Apagar Open-Meteo | «Esto es el clima real de hoy (Open-Meteo y NASA). Cada dato dice de dónde sale, y si una fuente falla, la app sigue y lo avisa» |
-| 4:30 | Ciudadanía · Mi vivienda | Ficha de la familia | «La familia ve su riesgo y qué hacer. Lo público nunca muestra hogares» |
+## 5. Guion de la demo (5 minutos): la familia de la vivienda INM-00291
+
+Seguimos a una sola familia de principio a fin. Los datos son sintéticos; no se dan nombres ni datos del jefe de hogar.
+
+| Minuto | Qué se muestra | Qué se dice |
+|---|---|---|
+| 0:00 | Mapa de riesgo, vivienda INM-00291 | «Esta es la vivienda INM-00291, en Villa Paraíso, zona de inundación ZI-05. Viven 3 hogares: 8 personas, 3 de ellas menores de 5 años y un adulto mayor.» |
+| 0:30 | Explicación del puntaje | «Tiene 83,7 puntos: crítica y primera de la lista. Cada número se explica: las 8 personas suman 36,6 puntos, la amenaza alta 30,4, estar a 61 m del cauce 21,1 y el mal estado de la casa 16,7.» |
+| 1:10 | Calidad de datos, zona ZI-05 | «Su ficha llegó limpia, pero su zona no: 8 viviendas caen también en el polígono de otra amenaza y 3 se construyeron en 2026. La limpieza no las borra, las marca para revisar.» |
+| 1:40 | Plan por zona y presupuesto | «ZI-05 es la primera zona del plan. La regla: canalizar 2.132 m de cauce y reubicar 6 viviendas críticas en sitio no mitigable, entre ellas esta. Cuesta unos 39.300 millones de pesos.» |
+| 2:20 | Escenarios, entrada Estaciones propias, 12 de septiembre de 2026, 13:00 | «El 12 de septiembre la estación de su sector midió 31,9 mm en una hora. El umbral de ZI-05 es 20 mm: la zona pasa a Alerta.» |
+| 2:50 | Enviar aviso desde la fila de ZI-05 | «El aviso llegaría a 101 de los 125 hogares de la zona, los que aceptaron recibirlo; dos de los tres hogares de esta casa están entre ellos. En la demo, el SMS real solo llega a los celulares de prueba del equipo.» |
+| 3:20 | Visitas de campo, guardar la visita de INM-00291 | «Después del aviso, Campo visita la casa y guarda lo que encontró. Queda registrado quién la hizo y cuándo, y la familia recibe una clave.» |
+| 3:50 | Mi vivienda y ficha imprimible | «Con su dirección y esa clave, la familia ve su nivel y la medida, reubicar, sin datos de las personas. Y puede imprimir su ficha con qué hacer.» |
+| 4:15 | Vista pública | «Quien no tiene clave ve solo agregados: las 85 viviendas de ZI-05 y qué parte está en riesgo alto o crítico, con qué hacer. Nunca un hogar.» |
+| 4:35 | Plan, meta de reducción | «Si el plan se ejecuta, esta casa pasa de 83,7 a bajo, y ZI-05 queda sin viviendas críticas. En todo el territorio, las críticas bajan de 88 a 2. Así respondemos: qué zona primero, con qué medida y por qué, y cuántos críticos bajan.» |
 
 ## 6. Qué nos hace distintos
 
@@ -80,7 +85,7 @@ Después Condición de hoy y Escenarios. Si no alcanza, el lienzo sirve como res
 | **Umbral calculado con los datos del propio reto:** la alerta de ladera empieza en 45 mm porque es la menor lluvia con la que hubo un deslizamiento registrado | El modelo se justifica con evidencia, no con un número inventado (calidad técnica, 25 %) |
 | **Simulador «¿qué pasaría si?»** con la misma regla para estaciones propias, historial guardado, pronóstico de 72 h o escenario a mano | Pasa de mostrar datos a ayudar a decidir. Sirve para simulacros |
 | **Explicación por vivienda:** cuántos puntos aporta cada variable | Explicabilidad, que el reto exige |
-| **7 errores no anunciados** detectados por geometría | Calidad de datos más allá de lo pedido |
+| **26 viviendas con errores no anunciados** detectados por geometría: 7 con una amenaza distinta de la de su polígono y 19 dentro del polígono de otra amenaza | Calidad de datos más allá de lo pedido |
 | **Presupuesto → meta:** «con X pesos, Y críticos y Z niños salen de riesgo» | Responde la segunda pregunta del reto en lenguaje de alcalde |
 | **Tres usuarios:** planeación, funcionario de campo (visita desde el celular) y familia (ficha) | El reto los nombra a los tres; la mayoría hará solo el primero |
 | **Laravel Rust** (salió el 1 de diciembre de 2026): un solo archivo ejecutable con el motor adentro | Tecnología nueva, que el reto valora, y operación barata con un equipo pequeño |
@@ -115,3 +120,11 @@ Detalle y fuentes en [investigacion-contexto.md](investigacion-contexto.md).
 - **«¿Y si se cae la API?»** La app sigue con la otra fuente o con los archivos, y dice qué no pudo calcular.
 - **«¿Cuánto cuesta operarlo?»** Un servidor pequeño. Las APIs son gratuitas para uso no comercial, y Open-Meteo se puede instalar en el servidor propio.
 - **«¿Privacidad?»** La vista pública solo muestra agregados por zona o barrio. Los mensajes van solo a hogares que aceptaron, y los teléfonos nunca salen del servidor.
+- **«¿El modelo coincide con las emergencias pasadas?»** No lo presentamos como validación. Es un hallazgo: detectamos zonas donde el historial contradice el mapa de amenaza y recomendamos revisarlas. Comparamos, por zona, la amenaza sin el historial con el daño registrado por inmueble (viviendas afectadas más tres veces las destruidas). En las 14 zonas la correlación es −0,52 (−0,48 sin el evento EVT-0133); en inundación es −0,46 y en deslizamiento +0,27. Las dos zonas de incendio tienen la amenaza calculada más baja y el daño por inmueble más alto. Con tan pocas zonas ninguna cifra prueba una relación, y el historial pesa 0,15 de la amenaza.
+
+  | Zona | Amenaza sin historial | Daño por inmueble |
+  |---|---|---|
+  | ZF-02 | 0,59 | 2,8 (2,3 sin EVT-0133) |
+  | ZF-01 | 0,67 | 2,4 |
+  | ZI-06 | 0,79 | 2,1 |
+  | ZI-03 | 0,80 | 0,5 |
