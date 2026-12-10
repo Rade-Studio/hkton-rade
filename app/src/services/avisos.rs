@@ -213,6 +213,9 @@ async fn avisar_si_toca(panel: &Panel, id: &str) -> laravel::Result<bool> {
             .collect();
         destinos.retain(|d| !recibidos.contains(&enmascarar(d)));
         if destinos.is_empty() {
+            tracing::warn!(
+                "Aviso automático de la zona {id} sin reintento: solo quedan celulares inciertos (Telnyx pudo haberlo aceptado)."
+            );
             return Ok(false);
         }
     }
@@ -229,11 +232,12 @@ async fn avisar_si_toca(panel: &Panel, id: &str) -> laravel::Result<bool> {
     Ok(true)
 }
 
-/// Sin respuesta de Telnyx (timeout, conexión caída o respuesta ilegible) no se sabe si lo aceptó.
+/// Un timeout o un 2xx ilegible pudo dejar el SMS aceptado; un fallo al conectar (DNS, TLS,
+/// conexión rechazada) no salió del servidor y se reintenta...
 fn sin_respuesta(error: &laravel::Error) -> bool {
     error
         .downcast_ref::<client::Error>()
-        .is_some_and(|e| matches!(e, client::Error::Connection(_) | client::Error::Decode(_)))
+        .is_some_and(|e| e.is_timeout() || matches!(e, client::Error::Decode(_)))
 }
 
 /// Texto corto (≤ 160, GSM-7) con zona, nivel y qué hacer. Sin datos personales.
