@@ -17,7 +17,7 @@ Pruebas: `cargo test` y `cargo clippy --all-targets` en `app/`, y `npm run types
 
 | ID | Specs | Ruta | Commit |
 |---|---|---|---|
-| T1 | S2–S7 | Migración y modelo de visitas, rutas para guardar y listar con control por rol, `Visitas.tsx` conectado, pruebas y documentación | pendiente |
+| T1 | S2–S7 | Migración y modelo de visitas, rutas para guardar y listar con control por rol, `Visitas.tsx` conectado, pruebas y documentación | fa9f110 y 3b52ddd |
 
 Risk: item 2 (ruta nueva de escritura con control por rol y datos de visitas a hogares).
 
@@ -33,3 +33,6 @@ Risk: item 2 (ruta nueva de escritura con control por rol y datos de visitas a h
 - **L8** «Hechas hoy»: `GET /api/visitas` agrega `ultimas` (código → `created_at` de la última visita, RFC 3339 UTC) y conserva `version` e `inmuebles`. La pantalla marca como visitados todos los de `ultimas` y el contador cuenta solo los de hoy en la hora local del navegador; al guardar, el inmueble entra con la hora actual.
 - **L9** Revisión: tres pruebas nuevas del servidor (envío por defecto con `senales: []` y `observaciones: null`, `hogares` 0 y 500, tope de 1000 caracteres multibyte) pasaron a la primera; `max_length` cuenta caracteres, no bytes. Sin cambios en el servidor.
 - **L10** Pantalla: `hechas` se actualiza con `setHechas(prev => …)` y lo que llega del GET se une al estado (`unirVisitas`, gana la fecha más reciente). Mientras se guarda, «Volver a visitas», «Cancelar» y Escape no hacen nada (`salir`). `visitados()` devuelve `null` si no se pudo leer (red, 403, 5xx o cuerpo mal formado); la lista muestra «No se pudieron cargar las visitas guardadas.» con `role="alert"` y «Reintentar», y los contadores muestran «—» en vez de 0. Sin CSS nuevo (`vacio`, `btn`). Sin prueba automática: el proyecto no tiene runner de frontend.
+- **L11** (2026-12-10) Revisión nativa del primer commit (riesgo alto por el ítem 2, lentes de riesgo y confiabilidad): aprobada, con siete observaciones no bloqueantes. L9 y L10 atienden R3-001, R3-002, R3-003, R3-006 y parte de R3-005. Quedan sin atender R3-004 (no hay cómo correr pruebas de frontend) y R3-007 (consulta agrupada).
+- **L12** (2026-12-10) Verificación independiente sobre `3b52ddd`, con la rama encima de `main` (`96c16b3`, que ya trae #44, #45 y #46): S2 a S7 cumplen; las dos rutas revisan el rol en el servidor; «ver como» no escala permisos; `version`, `user_id` y las fechas las pone el servidor; ningún dato de una visita llega a `/api/panel`, a la vista pública ni a Mi vivienda. `cargo test` con 4 hilos: 110 de 110; `clippy` sin advertencias; `types:check` sin errores. Hallazgos no bloqueantes: `POST /api/visitas` no tiene límite de frecuencia como avisos; las señales repetidas pasan la validación; faltan pruebas de la pantalla (S3 y S7), de que `/api/panel` no cambia (S5) y de un usuario público con cuerpo inválido (S4).
+- **L13** Tamaño: dos commits, unas 700 líneas con pruebas y documentación. Va en un solo PR porque la tabla, las rutas y la pantalla tienen que entrar juntas para que el guardado funcione.
