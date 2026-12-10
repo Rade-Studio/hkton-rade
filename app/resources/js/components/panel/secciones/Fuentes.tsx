@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { SIAPAGAS, fecha, txtEstado } from '../../../lib/datos';
 import type { Fuente } from '../../../types/panel';
 import { useEstado } from '../estado';
@@ -72,5 +74,56 @@ export function DlFuente({ x }: { x: Fuente }) {
             <dt>Cómo citarla</dt>
             <dd className="et">{x.cita}</dd>
         </dl>
+    );
+}
+
+/** Hoja Fuentes de la plancha: nombre, qué aporta y licencia; el interruptor y la ficha completa al tocarla (S3). */
+export function FuentesHoja() {
+    const { d, fon, setFon } = useEstado();
+    const [abierta, setAbierta] = useState<string | null>(null);
+    return (
+        <>
+            {d.cond.fuentes.map((x) => {
+                const on = x.id === 'sample' || fon[x.id];
+                const ab = abierta === x.id;
+                return (
+                    <div key={x.id} className={'regla pl-fuente' + (on ? '' : ' apagada')}>
+                        <div className="pl-fuente-cab">
+                            <button
+                                type="button"
+                                className="pl-fuente-nom"
+                                aria-expanded={ab}
+                                onClick={() => setAbierta(ab ? null : x.id)}
+                            >
+                                {x.nombre}
+                            </button>
+                            {x.se_puede_apagar && x.id !== 'sample' && (
+                                <button
+                                    type="button"
+                                    className="pl-switch"
+                                    role="switch"
+                                    aria-checked={on}
+                                    aria-label={`Encender o apagar ${x.nombre}`}
+                                    onClick={() => setFon({ ...fon, [x.id]: !on })}
+                                >
+                                    <span />
+                                </button>
+                            )}
+                        </div>
+                        <p className="pl-fuente-ap">{x.aporta}</p>
+                        <p className="pl-fuente-lic">{x.licencia}</p>
+                        {ab && (
+                            <div className="pl-cal-det">
+                                <p className="pl-suave">
+                                    {txtEstado(on ? x.estado : 'apagada')}
+                                    {x.ultima_consulta && on ? ' · consultada ' + fecha(x.ultima_consulta) : ''}
+                                </p>
+                                <DlFuente x={x} />
+                            </div>
+                        )}
+                    </div>
+                );
+            })}
+        </>
     );
 }

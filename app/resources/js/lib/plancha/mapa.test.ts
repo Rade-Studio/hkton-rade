@@ -1,6 +1,17 @@
 import { describe, expect, test } from 'vite-plus/test';
 
-import { ajusteBase, calorColor, casco, curva, escala, metrosPorPx, ZOOM_BOTON, ZOOM_PASOS, zoomDePaso } from './mapa';
+import {
+    ajusteBase,
+    calorColor,
+    casco,
+    curva,
+    escala,
+    horaCorta,
+    metrosPorPx,
+    ZOOM_BOTON,
+    ZOOM_PASOS,
+    zoomDePaso,
+} from './mapa';
 
 describe('calorColor', () => {
     test('recorre la rampa de 48 a 63 y se satura fuera de ella', () => {
@@ -71,5 +82,15 @@ describe('casco y base', () => {
         expect(ajusteBase('highway_major_inner')).toMatchObject({ 'line-color': '#97978f' });
         expect(ajusteBase('water_name_point_label')).toMatchObject({ 'text-color': '#4a7387' });
         expect(ajusteBase('railway')).toBeUndefined();
+    });
+});
+
+describe('horaCorta', () => {
+    test('da «día mes · hora» como la maqueta', () => {
+        expect(horaCorta('2026-09-20 13:00')).toBe('20 sep · 13:00');
+        expect(horaCorta('2026-12-09T07:00:00')).toBe('9 dic · 07:00');
+    });
+    test('deja igual un texto que no es fecha', () => {
+        expect(horaCorta('')).toBe('');
     });
 });

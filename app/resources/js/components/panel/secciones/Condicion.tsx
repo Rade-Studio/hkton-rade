@@ -29,17 +29,6 @@ export default function Condicion() {
     );
 }
 
-/** Hoja «Hoy» de la plancha: la cabecera y la lista, sin mapa propio (el mapa es el de la plancha). */
-export function CondicionHoja() {
-    const zonas = useZonas();
-    return (
-        <div className="hoja-cond">
-            <Cabecera />
-            <Lista zonas={zonas} />
-        </div>
-    );
-}
-
 /** Condición por zona con las fuentes encendidas, primero las de mayor nivel (condZonas del lienzo). */
 export function useZonas(): CondicionZona[] {
     const { d } = useEstado();

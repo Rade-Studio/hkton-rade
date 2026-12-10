@@ -108,7 +108,7 @@ async function mensaje(r: Response): Promise<string> {
 }
 
 /** Serie de la entrada: el resultado, o si se está pidiendo o falló (nunca se muestra como «0 zonas»). */
-interface EstadoSerie {
+export interface EstadoSerie {
     s: SerieEscenario | null;
     error: string | null;
     reintentar: () => void;
@@ -116,7 +116,7 @@ interface EstadoSerie {
 
 /** Resultados de cada hora de la entrada, pedidos una vez por entrada y fuentes encendidas. Los fallos no se guardan. */
 const CACHE: Record<string, SerieEscenario> = {};
-function useSerie(ent: Entrada, fon: Record<'open_meteo' | 'nasa_power', boolean>): EstadoSerie {
+export function useSerie(ent: Entrada, fon: Record<'open_meteo' | 'nasa_power', boolean>): EstadoSerie {
     const url =
         ent === 'manual'
             ? null
@@ -176,7 +176,7 @@ function CargaSerie({ estado }: { estado: EstadoSerie }) {
  * «Lo escribo yo»: el servidor corre la regla con lo escrito. Si rechaza lo escrito (422) o falla,
  * se conserva el último resultado válido y `error` dice que ya no corresponde a lo escrito.
  */
-function useManual(man: Manual | null): { r: FilaEscenario[] | null; error: string | null } {
+export function useManual(man: Manual | null): { r: FilaEscenario[] | null; error: string | null } {
     const [r, setR] = useState<FilaEscenario[] | null>(null);
     const [error, setError] = useState<string | null>(null);
     const cuerpo = man ? JSON.stringify(cuerpoManual(man)) : null;
