@@ -1,0 +1,234 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Una corrida nueva de la misma rama (o del mismo PR) cancela la anterior.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # Misma versión que el Dockerfile (rust:1.99-bookworm) y misma versión mayor de Node (24).
+  RUST_VERSION: '1.99'
+  NODE_VERSION: '24'
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # motor: pruebas y clippy de crates/riesgo y crates/clima (no hay workspace en
+  # la raíz: cada crate tiene su propio Cargo.toml y Cargo.lock). Regenerar
+  # salidas/ con el CLI no debe cambiar ningún archivo versionado.
+  # ---------------------------------------------------------------------------
+  motor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            crates/riesgo
+            crates/clima
+      - name: Pruebas de crates/riesgo
+        run: cargo test --manifest-path crates/riesgo/Cargo.toml
+      - name: Clippy de crates/riesgo
+        run: cargo clippy --all-targets --manifest-path crates/riesgo/Cargo.toml -- -D warnings
+      - name: Pruebas de crates/clima
+        run: cargo test --manifest-path crates/clima/Cargo.toml
+      - name: Clippy de crates/clima
+        run: cargo clippy --all-targets --manifest-path crates/clima/Cargo.toml -- -D warnings
+      - name: Regenerar salidas/
+        run: cargo run --release --manifest-path crates/riesgo/Cargo.toml -- --datos docs/sample_datos_reto_prevencion --salida salidas
+      # Textos iguales y números iguales salvo el último decimal: las funciones
+      # matemáticas del sistema no dan el mismo resultado en todos los procesadores.
+      - name: salidas/ al día
+        run: python3 scripts/ci/salidas_al_dia.py salidas
+
+  # ---------------------------------------------------------------------------
+  # app: pruebas y clippy de la app Laravel Rust con SQLite. Un solo hilo de
+  # pruebas: con varios falla a veces al arrancar («the SQLite database is locked»).
+  # ---------------------------------------------------------------------------
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DB_CONNECTION: sqlite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app
+      - name: Pruebas
+        working-directory: app
+        run: cargo test -- --test-threads=1
+      - name: Clippy
+        working-directory: app
+        run: cargo clippy --all-targets -- -D warnings
+
+  # ---------------------------------------------------------------------------
+  # web: frontend (React + TypeScript) en app/.
+  # ---------------------------------------------------------------------------
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm run types:check
+      - name: npm test
+        run: npm test
+        env:
+          # laravel-vite-plugin se niega a arrancar si detecta un CI; aquí solo corren pruebas.
+          LARAVEL_BYPASS_ENV_CHECK: '1'
+
+  # ---------------------------------------------------------------------------
+  # deploy: despliega en Coolify lo que llegó a main, nunca lo propuesto. Solo en
+  # push a main del repositorio original (no en PR ni en forks) y solo si pasaron
+  # motor, app y web en el mismo commit.
+  #
+  # Secretos del entorno `production` de GitHub (solo main puede desplegar en él):
+  # COOLIFY_URL, COOLIFY_TOKEN y COOLIFY_APP_UUID_PRODUCTION. El token necesita
+  # poder desplegar y leer el estado del despliegue.
+  #
+  # La declaración `environment:` es la que registra el despliegue en GitHub con
+  # la URL pública; no se crean despliegues por la API.
+  # ---------------------------------------------------------------------------
+  deploy:
+    name: Despliegue
+    needs: [motor, app, web]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Rade-Studio/hkton-rade'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    environment:
+      name: production
+      url: https://previene.radestudio.org
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Si el push solo tocó documentación no se despliega. Si la lista de
+      # archivos cambiados no se puede calcular (primer push, push forzado,
+      # commit anterior desconocido), se despliega.
+      - name: ¿Solo documentación?
+        id: cambios
+        env:
+          ANTES: ${{ github.event.before }}
+          FORZADO: ${{ github.event.forced }}
+        run: |
+          set -euo pipefail
+          desplegar=true
+          if [ "$FORZADO" != "true" ] \
+             && [ -n "$ANTES" ] && [ "$ANTES" != "0000000000000000000000000000000000000000" ] \
+             && archivos=$(git diff --name-only "$ANTES" "$GITHUB_SHA" 2>/dev/null) \
+             && [ -n "$archivos" ]; then
+            codigo=$(grep -Ev '^(docs/|odd/|design/)|\.md$' <<<"$archivos" || true)
+            if [ -z "$codigo" ]; then
+              desplegar=false
+            fi
+          fi
+          if [ "$desplegar" = "true" ]; then
+            echo "Hay cambios que no son solo documentación (o no se pudieron calcular): se despliega."
+          else
+            echo "El push solo tocó documentación: no se despliega."
+          fi
+          echo "desplegar=$desplegar" >> "$GITHUB_OUTPUT"
+
+      - name: Desplegar en Coolify y esperar el resultado
+        if: steps.cambios.outputs.desplegar == 'true'
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_APP_UUID_PRODUCTION: ${{ secrets.COOLIFY_APP_UUID_PRODUCTION }}
+        run: |
+          set -euo pipefail
+          for nombre in COOLIFY_URL COOLIFY_TOKEN COOLIFY_APP_UUID_PRODUCTION; do
+            if [ -z "${!nombre}" ]; then
+              echo "::error::Falta el secreto $nombre en el entorno production."
+              exit 1
+            fi
+          done
+          base="${COOLIFY_URL%/}"
+
+          # El token se pasa por un descriptor de archivo (printf es interno de
+          # bash): no aparece en la línea de comandos ni en el registro.
+          api() {
+            curl -sS --fail-with-body --max-time 30 \
+              -H @<(printf 'Authorization: Bearer %s\n' "$COOLIFY_TOKEN") \
+              -H 'Accept: application/json' "$@"
+          }
+
+          # Nunca se reintenta: un POST repetido encola un segundo despliegue.
+          if ! respuesta=$(api -X POST "$base/api/v1/deploy?uuid=$COOLIFY_APP_UUID_PRODUCTION&force=false"); then
+            echo "::error::Coolify rechazó la solicitud de despliegue: $respuesta"
+            exit 1
+          fi
+          despliegue=$(jq -r '.deployments[0].deployment_uuid // empty' <<<"$respuesta" || true)
+          if [ -z "$despliegue" ]; then
+            echo "::error::Coolify no encoló ningún despliegue: $respuesta"
+            exit 1
+          fi
+          echo "Desplegando $GITHUB_SHA (despliegue de Coolify $despliegue)."
+
+          # Tope de 25 minutos: 150 consultas cada 10 segundos.
+          estado=desconocido
+          for _ in $(seq 1 150); do
+            # Las lecturas se pueden reintentar; un error pasajero espera a la siguiente consulta.
+            estado=$(api --retry 3 --retry-all-errors "$base/api/v1/deployments/$despliegue" | jq -r '.status // "desconocido"' || echo desconocido)
+            case "$estado" in
+              finished)
+                echo "Coolify terminó el despliegue."
+                exit 0 ;;
+              failed|cancelled*)
+                echo "::error::El despliegue $despliegue de Coolify terminó como '$estado'. Sigue en línea la versión anterior."
+                exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::El despliegue $despliegue de Coolify no terminó en 25 minutos (último estado: $estado)."
+          exit 1
+
+      - name: Comprobar https://previene.radestudio.org/up
+        if: steps.cambios.outputs.desplegar == 'true'
+        run: |
+          set -euo pipefail
+          # Hasta 2 minutos: el contenedor nuevo puede tardar unos segundos en atender.
+          codigo=000
+          for _ in $(seq 1 12); do
+            codigo=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 https://previene.radestudio.org/up || true)
+            if [ "$codigo" = "200" ]; then
+              echo "La app responde 200 en /up."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::https://previene.radestudio.org/up no respondió 200 (último código: $codigo)."
+          exit 1
