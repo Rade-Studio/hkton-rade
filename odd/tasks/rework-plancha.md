@@ -90,3 +90,11 @@ Mapa a pantalla completa con hojas flotantes, pestañas verticales a la derecha,
     - paso 4 y ciudad: sin plan público, las zonas se ordenan por `pca`;
     - paso 5: sin inscripción a SMS en línea;
     - reporte: sin endpoint, «Enviar» deshabilitado con la Línea 123, y sin «Reporte listo».
+- **L11** T9 verificado en Chromium a 1440×900 y 390×844 como Campo, sin errores de consola:
+  - el buscador de zona filtra la lista y mueve el mapa;
+  - «Realizar visita» funciona desde Visitas, Zona e Inmueble;
+  - «¿Cuántas personas?» es obligatorio con Sí y queda vacío con No;
+  - Planeación no cambia.
+  - Revisión nativa (ítem 2) aprobada: review-984d1542318b7bf2.
+  - 58 pruebas de cliente y 12 de visitas pasan.
+
