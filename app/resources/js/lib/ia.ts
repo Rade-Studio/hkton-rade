@@ -102,7 +102,9 @@ const JSON_H = { Accept: 'application/json' };
 const ESCRIBIR = () => ({ ...JSON_H, 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf() });
 
 const esEstado = (c: unknown): c is EstadoIa =>
-    !!c && typeof c === 'object' && typeof (c as EstadoIa).disponible === 'boolean' &&
+    !!c &&
+    typeof c === 'object' &&
+    typeof (c as EstadoIa).disponible === 'boolean' &&
     typeof (c as EstadoIa).encendida === 'boolean';
 
 /** GET /api/ia; `null` si no se pudo leer. «No disponible» llega como `disponible: false`, no como `null`. */
@@ -138,7 +140,9 @@ export async function pedirSegundaOpinion(monto: number, criterio: Criterio): Pr
     if (!r) return 'No se pudo conectar con el servidor. Puedes aprobar sin la segunda opinión.';
     if (r.ok) {
         const c = (await r.json().catch(() => null)) as SegundaOpinion | null;
-        return c && Array.isArray(c.objeciones) && Array.isArray(c.hechos) ? c : 'La respuesta de la IA llegó incompleta.';
+        return c && Array.isArray(c.objeciones) && Array.isArray(c.hechos)
+            ? c
+            : 'La respuesta de la IA llegó incompleta.';
     }
     if (r.status === 503) {
         const c = (await r.json().catch(() => null)) as { message?: unknown } | null;

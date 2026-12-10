@@ -30,9 +30,9 @@ describe('rótulos', () => {
     });
 
     test('texto del interruptor con modelo y origen', () => {
-        expect(textoInterruptor({ disponible: true, encendida: false, modelo: 'qwen4-mtp', origen: 'Servidor del reto' })).toBe(
-            'Apagada · qwen4-mtp · Servidor del reto',
-        );
+        expect(
+            textoInterruptor({ disponible: true, encendida: false, modelo: 'qwen4-mtp', origen: 'Servidor del reto' }),
+        ).toBe('Apagada · qwen4-mtp · Servidor del reto');
         expect(textoInterruptor({ disponible: true, encendida: true, modelo: null, origen: 'Servidor del reto' })).toBe(
             'Encendida · Servidor del reto',
         );
@@ -52,7 +52,15 @@ describe('consultas y descartes', () => {
                 'robustez_de_zonas',
                 'otra_cosa',
             ]),
-        ).toEqual(['estrategias', 'robustez', 'calidad de datos', 'condición de hoy', 'zona siguiente', 'intervenciones', 'otra_cosa']);
+        ).toEqual([
+            'estrategias',
+            'robustez',
+            'calidad de datos',
+            'condición de hoy',
+            'zona siguiente',
+            'intervenciones',
+            'otra_cosa',
+        ]);
         expect(nombresConsultas([])).toEqual([]);
     });
 
@@ -95,14 +103,18 @@ describe('llamadas', () => {
         expect(await leerIa()).toBeNull();
         responder(200, { otra: 1 });
         expect(await leerIa()).toBeNull();
-        vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new Error('red'))));
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => Promise.reject(new Error('red'))),
+        );
         expect(await leerIa()).toBeNull();
     });
 
     test('el interruptor envía XSRF y devuelve el mensaje del 422', async () => {
         vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=abc' });
         const f = vi.fn(
-            async () => new Response(JSON.stringify({ errors: { encendida: ['La IA no está disponible.'] } }), { status: 422 }),
+            async () =>
+                new Response(JSON.stringify({ errors: { encendida: ['La IA no está disponible.'] } }), { status: 422 }),
         );
         vi.stubGlobal('fetch', f);
         expect(await cambiarIa(true)).toBe('La IA no está disponible.');
@@ -114,12 +126,16 @@ describe('llamadas', () => {
 
     test('un 503 muestra el message del servidor y, sin él, IA_OCUPADA', async () => {
         vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=abc' });
-        const ilegible = 'El servidor de IA respondió algo que no se pudo leer. Intenta de nuevo; puedes aprobar sin la segunda opinión.';
+        const ilegible =
+            'El servidor de IA respondió algo que no se pudo leer. Intenta de nuevo; puedes aprobar sin la segunda opinión.';
         responder(503, { message: ilegible });
         expect(await pedirSegundaOpinion(45000000, 'criticos')).toBe(ilegible);
         responder(503, {});
         expect(await pedirSegundaOpinion(45000000, 'criticos')).toBe(IA_OCUPADA);
-        vi.stubGlobal('fetch', vi.fn(async () => new Response('The server is busy', { status: 503 })));
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => new Response('The server is busy', { status: 503 })),
+        );
         expect(await pedirSegundaOpinion(45000000, 'criticos')).toBe(IA_OCUPADA);
     });
 
