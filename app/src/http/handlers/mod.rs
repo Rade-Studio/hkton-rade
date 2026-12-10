@@ -13,6 +13,7 @@ pub mod estrategias;
 pub mod explicacion_aprobaciones;
 pub mod explicacion_generaciones;
 pub mod explicaciones;
+pub mod favicon;
 pub mod ia;
 pub mod inscripcion_bajas;
 pub mod inscripciones;
