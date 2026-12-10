@@ -49,8 +49,8 @@ export const columnasPlan = (vw: number, amplio: boolean): 1 | 2 => (amplio && v
 /** Acordeón de «Planes aprobados» (S3 de odd/tasks/biblioteca-acordeon.md): abierto por defecto el más nuevo. */
 export const abiertosIniciales = (ids: number[]): Set<number> => new Set(ids.length ? [Math.max(...ids)] : []);
 
-/** Al aprobar un plan, ese se abre y los demás quedan como estaban. */
-export const abiertosAlAprobar = (abiertos: Set<number>, id: number): Set<number> => new Set([...abiertos, id]);
+/** Al aprobar un plan queda abierto solo ese; los anteriores se cierran para no alargar la lista. */
+export const abiertosAlAprobar = (_abiertos: Set<number>, id: number): Set<number> => new Set([id]);
 
 /** Abre o cierra un plan, sin tocar el conjunto recibido. */
 export function alternarPlan(abiertos: Set<number>, id: number): Set<number> {

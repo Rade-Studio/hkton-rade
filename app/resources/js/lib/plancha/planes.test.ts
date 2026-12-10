@@ -79,8 +79,9 @@ describe('acordeón de planes aprobados (S3)', () => {
         expect([...abiertosIniciales([4])]).toEqual([4]);
         expect(abiertosIniciales([]).size).toBe(0);
     });
-    test('al aprobar uno nuevo, se abre sin cerrar los demás', () => {
-        expect([...abiertosAlAprobar(new Set([2]), 9)].sort((x, y) => x - y)).toEqual([2, 9]);
+    test('al aprobar uno nuevo, queda abierto solo ese', () => {
+        // Al aprobar, queda abierto solo el plan nuevo: los anteriores se cierran para no alargar la lista.
+        expect([...abiertosAlAprobar(new Set([2]), 9)]).toEqual([9]);
     });
     test('alternar abre y cierra sin tocar el conjunto recibido', () => {
         const a = new Set([1]);
