@@ -292,13 +292,18 @@ fn geo_zona(geojson: &Value, id: &str) -> Value {
         .into_iter()
         .flatten()
         .filter(|f| f["properties"]["id_zona"].as_str() == Some(id))
-        .map(|f| {
+        // Solo polígonos de amenaza y líneas de cauce: cualquier otro elemento no se publica.
+        .filter_map(|f| {
             let p = &f["properties"];
-            let propiedades = match p["elemento"].as_str() {
-                Some("zona") => json!({ "elemento": "zona", "nivel": p["nivel_amenaza"] }),
-                _ => json!({ "elemento": "cauce" }),
+            let tipo = f["geometry"]["type"].as_str();
+            let propiedades = match (p["elemento"].as_str(), tipo) {
+                (Some("zona"), Some("Polygon" | "MultiPolygon")) => {
+                    json!({ "elemento": "zona", "nivel": p["nivel_amenaza"] })
+                }
+                (Some("cauce"), Some("LineString" | "MultiLineString")) => json!({ "elemento": "cauce" }),
+                _ => return None,
             };
-            json!({ "type": "Feature", "properties": propiedades, "geometry": f["geometry"] })
+            Some(json!({ "type": "Feature", "properties": propiedades, "geometry": f["geometry"] }))
         })
         .collect();
 
@@ -422,7 +427,8 @@ fn barrios(resultados: &[Resultado]) -> Vec<Value> {
         .map(|nombre| {
             let (n, ca, zonas, lon, lat) = &acumulado[nombre];
             let pca = (*ca as f64 / *n as f64 * 100.0).round_ties_even() as i64;
-            let (lon, lat) = (redondear(lon / *n as f64, 6), redondear(lat / *n as f64, 6));
+            // Unos 100 m de precisión: basta para el calor por barrio y no señala una cuadra.
+            let (lon, lat) = (redondear(lon / *n as f64, 3), redondear(lat / *n as f64, 3));
             (
                 pca,
                 json!({ "b": nombre, "n": n, "pca": pca, "z": zonas, "loc": null, "lon": lon, "lat": lat }),
