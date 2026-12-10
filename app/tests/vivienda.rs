@@ -109,7 +109,7 @@ async fn con_la_clave_correcta_se_ve_la_vivienda(app: Application) -> laravel::R
 
     let response = app
         .post("/api/vivienda")
-        .json(json!({ "direccion": i["dir"], "clave": i["cl"].as_str().unwrap().to_lowercase() }))
+        .json(json!({ "acepta": true, "direccion": i["dir"], "clave": i["cl"].as_str().unwrap().to_lowercase() }))
         .await;
 
     response.assert_ok();
@@ -132,7 +132,7 @@ async fn con_la_clave_correcta_se_ve_la_vivienda(app: Application) -> laravel::R
 #[laravel::test]
 async fn la_direccion_es_obligatoria(app: Application) {
     app.post("/api/vivienda")
-        .json(json!({ "clave": "ABCDEFGH" }))
+        .json(json!({ "acepta": true, "clave": "ABCDEFGH" }))
         .await
         .assert_unprocessable();
 }
@@ -150,7 +150,8 @@ fn vecina(inm: &[Value], dir: &str) -> String {
     otra
 }
 
-async fn consultar(app: &Application, cuerpo: Value) -> String {
+async fn consultar(app: &Application, mut cuerpo: Value) -> String {
+    cuerpo["acepta"] = json!(true);
     let response = app.post("/api/vivienda").json(cuerpo).await;
     response.assert_ok();
     response.text()
@@ -255,7 +256,7 @@ async fn una_direccion_en_dos_zonas_con_la_clave_da_esa_vivienda(app: Applicatio
     for casa in [i, j] {
         let r = app
             .post("/api/vivienda")
-            .json(json!({ "direccion": casa["dir"], "clave": casa["cl"] }))
+            .json(json!({ "acepta": true, "direccion": casa["dir"], "clave": casa["cl"] }))
             .await
             .json();
         assert_eq!(r["estado"], "vivienda", "{r}");
@@ -269,7 +270,7 @@ async fn una_direccion_en_dos_zonas_con_la_clave_da_esa_vivienda(app: Applicatio
 async fn una_clave_larga_se_reporta_en_la_clave_y_no_en_la_direccion(app: Application) {
     let response = app
         .post("/api/vivienda")
-        .json(json!({ "direccion": "Calle 60 # 28-12", "clave": "A".repeat(21) }))
+        .json(json!({ "acepta": true, "direccion": "Calle 60 # 28-12", "clave": "A".repeat(21) }))
         .await;
 
     response.assert_unprocessable();
@@ -279,7 +280,10 @@ async fn una_clave_larga_se_reporta_en_la_clave_y_no_en_la_direccion(app: Applic
 
 #[laravel::test]
 async fn sin_direccion_se_pide_la_direccion(app: Application) {
-    let response = app.post("/api/vivienda").json(json!({ "clave": "ABCDEFGH" })).await;
+    let response = app
+        .post("/api/vivienda")
+        .json(json!({ "acepta": true, "clave": "ABCDEFGH" }))
+        .await;
 
     response.assert_invalid(&["direccion"]);
     assert_eq!(response.json()["message"], "Escribe la dirección de tu vivienda.");
@@ -428,12 +432,22 @@ async fn el_barrio_de_varias_zonas_ofrece_solo_esas_zonas(app: Application) {
 async fn un_barrio_que_no_esta_en_la_lista_publica_se_rechaza(app: Application) {
     let response = app
         .post("/api/vivienda")
-        .json(json!({ "barrio": "Barrio Inventado" }))
+        .json(json!({ "acepta": true, "barrio": "Barrio Inventado" }))
         .await;
 
     response.assert_unprocessable();
     response.assert_invalid(&["barrio"]);
     assert_eq!(response.json()["message"], "Elige tu barrio de la lista.");
+    app.assert_database_count("consentimientos", 0).await;
+}
+
+#[laravel::test]
+async fn una_clave_errada_no_anota_la_aceptacion(app: Application) {
+    app.post("/api/vivienda")
+        .json(json!({ "acepta": true, "direccion": "Calle 1 # 2-3", "clave": "ZZZZZZZZ" }))
+        .await
+        .assert_ok();
+    app.assert_database_count("consentimientos", 0).await;
 }
 
 // La pantalla manda null en los campos vacíos: solo barrio, sin dirección ni clave, debe mostrar la zona.
@@ -469,7 +483,7 @@ async fn con_clave(app: &Application, ip: [u8; 4], cliente: Option<&str>) -> u16
     let mut request = app
         .post("/api/vivienda")
         .with_ip(ip)
-        .json(json!({ "direccion": "Calle 60 # 28-12", "clave": ERRADA }));
+        .json(json!({ "acepta": true, "direccion": "Calle 60 # 28-12", "clave": ERRADA }));
     if let Some(cliente) = cliente {
         request = request.header("x-forwarded-for", cliente);
     }
@@ -485,7 +499,7 @@ async fn mas_de_5_claves_erradas_por_minuto_responden_429(app: Application) {
     let response = app
         .post("/api/vivienda")
         .with_ip([203, 0, 113, 9])
-        .json(json!({ "direccion": "Calle 60 # 28-12", "clave": ERRADA }))
+        .json(json!({ "acepta": true, "direccion": "Calle 60 # 28-12", "clave": ERRADA }))
         .await;
     response.assert_status(429);
     assert_eq!(
@@ -502,7 +516,7 @@ async fn las_consultas_sin_clave_no_gastan_los_intentos_de_clave(app: Applicatio
     for _ in 0..10 {
         app.post("/api/vivienda")
             .with_ip([203, 0, 113, 10])
-            .json(json!({ "direccion": "Calle 60 # 28-12" }))
+            .json(json!({ "acepta": true, "direccion": "Calle 60 # 28-12" }))
             .await
             .assert_ok();
     }
@@ -515,7 +529,7 @@ async fn mas_de_30_consultas_por_minuto_responden_429(app: Application) {
     let consulta = || {
         app.post("/api/vivienda")
             .with_ip([203, 0, 113, 11])
-            .json(json!({ "direccion": "Calle 60 # 28-12" }))
+            .json(json!({ "acepta": true, "direccion": "Calle 60 # 28-12" }))
     };
     // El límite devuelve un intento cada 2 s; la primera consulta carga el panel y puede tardar
     // más que eso, así que el reloj queda quieto para que las 31 caigan en el mismo minuto.
