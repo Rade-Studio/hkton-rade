@@ -1,0 +1,27 @@
+{
+  "title": "Ingreso — Territorio Previene",
+  "brief": "Mejorar el login con un diseño más estético y profesional. Mismos campos y comportamiento de app/resources/js/pages/Login.tsx (correo, contraseña, errores por campo, botón deshabilitado al enviar); roles Planeación y Campo ingresan, Ciudadanía consulta la vista pública sin ingresar. Incluye mostrar/ocultar contraseña, estados de error y de carga, y enlace a la consulta pública.",
+  "artboards": [
+    {
+      "file": "01-pantalla-dividida.html",
+      "title": "Pantalla dividida",
+      "tradeoff": "Explica el propósito con el esquema del mapa y deja el formulario limpio a la derecha; el panel visual ocupa media pantalla en escritorio y en el celular se reduce a una franja de 140–200 px sin el texto de valor",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-tarjeta-centrada.html",
+      "title": "Tarjeta centrada",
+      "tradeoff": "La más institucional y rápida de implementar (cerca de la tarjeta actual); comunica poco del producto: solo el patrón del río y el pie legal le dan identidad",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-portada-credibilidad.html",
+      "title": "Portada con credibilidad",
+      "tradeoff": "Mayor impacto y confianza (sellos legales, roles Planeación · Campo, acceso a ciudadanía arriba); más contenido que mantener, fondo oscuro distinto del panel claro y en el celular el formulario queda debajo del mensaje",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}
