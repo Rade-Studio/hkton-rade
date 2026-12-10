@@ -1,3 +1,4 @@
+pub mod actas;
 pub mod avisos;
 pub mod boletines;
 pub mod decisiones;

@@ -1,3 +1,4 @@
+mod acta;
 mod aviso;
 mod boletin;
 mod consentimiento;
@@ -9,6 +10,7 @@ mod user;
 mod version_datos;
 mod visita;
 
+pub use acta::Acta;
 pub use aviso::{Aviso, AvisoEnvio, EstadoAviso, EstadoEnvio, NivelAviso, OrigenAviso};
 pub use boletin::{Boletin, EstadoBoletin};
 pub use decision::{Criterio, Decision, EstadoIntervencion, Intervencion, IntervencionEvento};
