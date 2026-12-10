@@ -74,6 +74,11 @@ impl PanelPolicy {
     pub fn visitar(user: &User) -> bool {
         user.rol.hace_visitas()
     }
+
+    /// Ver los reportes de la ciudadanía: Planeación y Campo.
+    pub fn reportes(user: &User) -> bool {
+        user.rol.hace_visitas()
+    }
 }
 
 #[factory(User)]
