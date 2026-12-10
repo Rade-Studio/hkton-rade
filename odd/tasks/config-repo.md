@@ -31,6 +31,14 @@ Pruebas: las mismas órdenes que corre el CI, una vez en local; y la primera cor
 - **S6** Versiones. Etiquetas `vX.Y.Z` en la serie 0.1.x. `.github/workflows/release.yml`: al subir una etiqueta `v*.*.*` crea el release de GitHub con notas generadas. `CHANGELOG.md` en la raíz, en español, con el formato de Keep a Changelog: la versión 0.1.0 (2026-12-10) resume lo entregado, por áreas, a partir de los PR fusionados. La etiqueta `v0.1.0` la sube quien integra, después de fusionar.
 - **S7** Ficha del repositorio (lo hace quien integra, con `gh`): página `https://previene.radestudio.org` y temas `hackathon`, `rust`, `react`, `typescript`, `inertiajs`, `maplibre`, `postgresql`, `docker`, `coolify`, `qvac`, `gestion-del-riesgo`, `barranquilla`, `civic-tech`, `sms`.
 - **S8** Propiedades personalizadas. La organización no tenía ninguna; el líder eligió definir cuatro: `tipo` (producto, hackaton, libreria, plantilla, interno), `estado` (activo, mantenimiento, archivado), `stack` (varias: rust, react, typescript, laravel, python, dotnet, node) y `despliegue` (coolify, vercel, npm, ninguno). En este repositorio: `tipo=hackaton`, `estado=activo`, `stack=rust, react, typescript`, `despliegue=coolify`.
+- **S10** README profesional. Pedido del líder (2026-12-10): «el readme colocalo bonito, con los toppings, imagen profesional, etc. Un readme profesional».
+  - Cabecera centrada: banner propio (`docs/img/banner.svg`), una línea que diga qué es, y dos filas de insignias: estado (CI, última versión, licencia, demo en línea) y tecnologías (Rust, React, TypeScript, PostgreSQL, Docker, MapLibre, QVAC), todas con el mismo estilo.
+  - Banner: SVG sin fuentes externas, sin scripts y sin imágenes incrustadas; con el logo de la app (`app/resources/js/components/plancha/Logo.tsx`), el nombre y una línea, en los colores y el carácter de `design/plancha/DESIGN.md`. Lleva fondo propio, para que se vea igual en GitHub claro y oscuro.
+  - Capturas reales de la app, con los datos sintéticos del reto, en `docs/img/`: `planeacion-mapa.png`, `plan-estrategias.png`, `segunda-opinion.png`, `campo.png`, `ciudadania.png` y `ciudadania-celular.png`. Una grande tras la introducción y el resto en una galería con pie de foto. Las toma quien integra con un navegador sin cabeza; no se retocan.
+  - Diagrama de arquitectura en Mermaid, solo con piezas que existen en el repositorio: datos del reto, motor (`crates/riesgo`), clima (`crates/clima`, Open-Meteo y NASA POWER), app (Laravel Rust, Inertia, React), PostgreSQL, SMS por Telnyx, servidor de inferencia QVAC y los tres roles.
+  - Secciones nuevas y cortas: índice, qué resuelve y funciones por rol. Las cifras que se citen salen de `salidas/` o de la documentación del repositorio.
+  - Equipo: las tres personas de S2 con su foto de perfil de GitHub, en una tabla centrada.
+  - Conserva todo lo que el README ya dice y es cierto (entregables, reto 2, cómo ejecutar, roles, estructura, salidas, CI/CD, versiones, documentación, licencia). Cada afirmación debe poder comprobarse en el repositorio. Sin emoticonos. Texto alternativo en todas las imágenes.
 - **S9** Fuera de alcance: código de la app y del motor, protección de `main`, `CODEOWNERS`, accesos de personas. Ningún secreto en el repositorio.
 
 ## Tasks
@@ -41,6 +49,7 @@ Pruebas: las mismas órdenes que corre el CI, una vez en local; y la primera cor
 | T2 | S4, S5, S6 | `.github/workflows/ci.yml` y `release.yml` | e08a95a |
 | T3 | S5, S6, S7 | Secretos de Actions, ficha y temas, etiqueta `v0.1.0` y release | e08a95a |
 | T4 | S8 | Propiedades personalizadas | e08a95a |
+| T5 | S10 | README profesional: banner, insignias, capturas, diagrama y equipo con fotos | 87d2cec |
 
 ## Log
 
@@ -66,3 +75,8 @@ Pruebas: las mismas órdenes que corre el CI, una vez en local; y la primera cor
   - Las pruebas se exigen una vez, en el pull request: `motor`, `app` y `web` pasan a ser comprobaciones obligatorias para fusionar en `main`.
   - En `main` siguen corriendo en paralelo con el despliegue, sin frenarlo: avisan si algo se rompió y dejan la caché de compilación. Las cachés de un pull request no las puede leer `main`, y las de `main` sí las leen los pull requests; por eso las dos primeras corridas compilaron desde cero (10 minutos el trabajo `app`).
   - Si la construcción en Coolify falla, sigue en línea la versión anterior.
+- **L7** (2026-12-10) Decisiones de T5 que S10 no fija:
+  - Insignias: todas de shields.io con `style=flat-square`; las de tecnología en tinta `#15191e` con logo blanco, licencia en tinta y demo en rojo de amenaza `#a61b1b`. La de CI pasa de la insignia nativa de Actions a la de shields para tener el mismo estilo; sus enlaces (CI en `main` y último release) no cambian. La de la última versión muestra «no releases» hasta que exista el release `v0.1.0`.
+  - Banner (`docs/img/banner.svg`, 1280×320): fondo `plano` con una hoja blanca de filete de tinta de 1 px; a la izquierda el logo de `Logo.tsx` a 5x, el nombre, la línea «Planeación de la prevención del riesgo por zona» y un rótulo con las cuatro funciones; a la derecha un recorte de plano con agua, un cauce, una zona en trama alta (45°, paso 7) y otra en trama media (−45°, paso 9, borde punteado) con puntos de inmueble por nivel. Sin degradados, sin imágenes, sin scripts; Barlow con respaldo `Helvetica Neue`, `Arial`, `sans-serif`, con margen a la derecha del texto.
+  - Comprobación: banner abierto con Chromium (Playwright) solo y dentro de páginas blanca y `#0d1117`, a 1280 y 640 px, con la fuente de respaldo (DejaVu Sans): sin desbordes. README: no había conversor de Markdown instalado (ni `markdown` de Python, ni `pandoc`, ni `marked`); se renderizaron a mano los fragmentos HTML (cabecera, insignias, captura grande y galería). La tabla del equipo dentro de `<div align="center">` y el diagrama Mermaid no se pudieron renderizar en local. Todas las rutas relativas del README existen (`test -e`).
+  - Cifras del README: 910 inmuebles, 4.560 personas, 14 zonas y 88/245/311/266 por nivel de `salidas/indicadores.json`; 88 → 2 críticos y 711 → 19 personas en crítico del campo `meta` de `salidas/plan.json`.
