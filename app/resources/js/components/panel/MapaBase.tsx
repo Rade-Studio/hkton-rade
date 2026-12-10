@@ -28,6 +28,7 @@ import {
 } from '../../lib/mapa';
 import type { Inmueble, Nivel, NivelClima } from '../../types/panel';
 import {
+    ENCUADRE,
     capasPlancha,
     marcasEstaciones,
     pintarCalor,
@@ -159,7 +160,10 @@ export function MapaBase(o: Props) {
                     : sincro && vista.current
                       ? vista.current
                       : caja0
-                        ? { bounds: caja0, fitBoundsOptions: { padding: MARGEN } }
+                        ? {
+                              bounds: caja0,
+                              fitBoundsOptions: { padding: props.current.estilo === 'plancha' ? ENCUADRE : MARGEN },
+                          }
                         : { center: CENTRO, zoom: 11.5 }),
             });
         } catch (e) {
@@ -169,7 +173,13 @@ export function MapaBase(o: Props) {
         }
         m.touchZoomRotate.disableRotation();
         m.keyboard.disableRotation();
-        m.addControl(new AttributionControl({ customAttribution: ATRIBUCION }));
+        // En la plancha la barra ya dice «Base: OpenStreetMap»: el crédito completo queda plegado en la «i».
+        const pl0 = props.current.estilo === 'plancha';
+        m.addControl(new AttributionControl({ customAttribution: ATRIBUCION, compact: pl0 || undefined }));
+        if (pl0)
+            m.once('load', () =>
+                c.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'),
+            );
         m.getCanvas().setAttribute('aria-label', props.current.label);
         mapa.current = m;
 

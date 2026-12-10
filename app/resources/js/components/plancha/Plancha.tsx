@@ -4,7 +4,8 @@ import type { Map as Mapa } from 'maplibre-gl';
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 
 import { centro, limites } from '../../lib/mapa';
-import { acercar, escalaBarra, volarA, zoomAjuste } from '../../lib/plancha/capas';
+import { ENCUADRE, acercar, escalaBarra, volarA, zoomAjuste } from '../../lib/plancha/capas';
+import { horaCorta } from '../../lib/plancha/mapa';
 import { NIVELES, NOM, RN, ROLES, type Rol, type Seccion } from '../../lib/panel';
 import { nivelPlan } from '../../lib/presupuesto';
 import type { Usuario } from '../../pages/Panel';
@@ -12,6 +13,7 @@ import type { Inmueble, NivelClima } from '../../types/panel';
 import { useEstado } from '../panel/estado';
 import { MapaBase } from '../panel/MapaBase';
 import { useZonas } from '../panel/secciones/Condicion';
+import { useSerie } from '../panel/secciones/Escenarios';
 import { HOJAS, type Pest, type VistaClima, type VistaDatos } from './Hojas';
 import { Logo } from './Logo';
 
@@ -70,7 +72,7 @@ function useMedida() {
 /** Cascarón «Plancha del POT»: un mapa a pantalla completa con rótulo, convenciones, barra y hojas. */
 export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclude<Rol, 'publico'> }) {
     const e = useEstado();
-    const { d, mapas, setSel, setZona, financ, cort } = e;
+    const { d, mapas, setSel, setZona, financ, cort, setPres, fon } = e;
     const { auth } = usePage<{ auth: { usuario: Usuario | null } }>().props;
     const { alto, estrecho } = useMedida();
     const [abierta, setAbierta] = useState<Pest | null>(() =>
@@ -79,6 +81,9 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
     const [ultima, setUltima] = useState<Pest | null>(abierta);
     const [modo, setModo] = useState<'riesgo' | 'clima'>(DESDE[seccion] === 'clima' ? 'clima' : 'riesgo');
     const [vc, setVc] = useState<VistaClima>(seccion === 'escenarios' ? 'esc' : 'hoy');
+    // hora de la lluvia de septiembre (índice en d.ll.H), compartida por la hoja, el mapa y la barra
+    const [hora, setHora] = useState(d.h0);
+    const sep = useSerie(vc === 'sep' ? 'est' : 'manual', fon).s;
     const [vd, setVd] = useState<VistaDatos>(seccion === 'fuentes' ? 'fue' : seccion === 'cargar' ? 'car' : 'cal');
     const [zonaSel, setZonaSel] = useState(false);
     const [inmSel, setInmSel] = useState(false);
@@ -88,6 +93,8 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
     useEffect(() => setM(mapas.current.values().next().value ?? null), [mapas]);
     // La plancha abre sin inmueble elegido: la pestaña Inmueble aparece al elegir uno.
     useEffect(() => setSel(null), [setSel]);
+    // Presupuesto inicial del diseño: 5.000 M.
+    useEffect(() => setPres(Math.min(5000, d.meta.costo)), [setPres, d.meta.costo]);
 
     const abrir = (k: Pest | null) => {
         setAbierta(k);
@@ -129,25 +136,34 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
 
     const zonasClima = useZonas();
     const clave = zonasClima.map((z) => `${z.id_zona}:${z.nivel}`).join();
-    const niv = useMemo(() => {
+    const nivHoy = useMemo(() => {
         const n: Record<string, NivelClima> = {};
         zonasClima.forEach((z) => (n[z.id_zona] = z.nivel));
         return n;
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [clave]);
+    // En «Septiembre 2026» el nivel de cada zona es el que calcula el motor para esa hora.
+    const filasSep = vc === 'sep' ? sep?.por_hora[hora] : undefined;
+    const niv = useMemo(() => {
+        if (!filasSep) return nivHoy;
+        const n: Record<string, NivelClima> = {};
+        filasSep.forEach((x) => (n[x.id_zona] = x.nivel));
+        return n;
+    }, [filasSep, nivHoy]);
 
     const calorZonas = useMemo(() => {
         const c: Record<string, number> = {};
         for (const [id, z] of Object.entries(d.zonas)) if (typeof z.mp === 'number') c[id] = z.mp;
         return c;
     }, [d]);
-    // Lluvia de las últimas 24 h de cada estación propia, hasta la hora actual de la serie (h0).
+    // Lluvia de las últimas 24 h de cada estación propia, hasta la hora actual (h0) o la elegida en septiembre.
+    const hMm = vc === 'sep' ? hora : d.h0;
     const estacionesMm = useMemo(() => {
         const mm: Record<string, number> = {};
         for (const [id, serie] of Object.entries(d.ll?.S ?? {}))
-            mm[id] = serie.slice(Math.max(0, d.h0 - 23), d.h0 + 1).reduce((a, v) => a + v, 0);
+            mm[id] = Math.round(serie.slice(Math.max(0, hMm - 23), hMm + 1).reduce((a, v) => a + v, 0));
         return mm;
-    }, [d]);
+    }, [d, hMm]);
 
     const fin = financ.fin;
     const conPlan = abierta === 'plan' && cort < 50;
@@ -207,7 +223,15 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
             <BarraPlancha
                 m={m}
                 cod={clima ? 'C-01' : 'R-01'}
-                nom={clima ? (vc === 'hoy' ? 'Clima de hoy' : 'Escenarios de lluvia') : 'Riesgo por zona'}
+                nom={
+                    clima
+                        ? vc === 'hoy'
+                            ? 'Clima de hoy'
+                            : vc === 'sep'
+                              ? 'Lluvia ' + horaCorta(d.ll.H[hora] ?? '')
+                              : 'Escenarios de lluvia'
+                        : 'Riesgo por zona'
+                }
             />
 
             <div className="pl-pests" style={{ '--pest-h': `${hPest}px` } as CSSProperties}>
@@ -267,6 +291,8 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
                                             }}
                                             vd={vd}
                                             setVd={setVd}
+                                            hora={hora}
+                                            setHora={setHora}
                                         />
                                     )}
                                 </div>
@@ -474,7 +500,7 @@ function BarraPlancha({ m, cod, nom }: { m: Mapa | null; cod: string; nom: strin
                     aria-label="Ver toda la ciudad"
                     onClick={() => {
                         const b = limites(d);
-                        if (m && b) m.fitBounds(b, { padding: 28, animate: animate() });
+                        if (m && b) m.fitBounds(b, { padding: ENCUADRE, animate: animate() });
                     }}
                 >
                     <svg

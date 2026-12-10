@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { SIN_FILTROS, fmt } from '../../../lib/panel';
 import { useEstado } from '../estado';
@@ -78,5 +78,68 @@ export default function Calidad() {
                 </div>
             </div>
         </div>
+    );
+}
+
+/** Hoja Calidad de la plancha: filas leídas → limpias y cada regla con su conteo; al tocarla, su detalle (S3). */
+export function CalidadHoja({ elegirInm }: { elegirInm: (k: number) => void }) {
+    const { d } = useEstado();
+    const idx = useMemo(() => new Map(d.inm.map((i, k) => [i.id, k])), [d.inm]);
+    const [abierta, setAbierta] = useState<string | null>(null);
+    const c = d.cal;
+    return (
+        <>
+            <p className="pl-cal-tot">
+                <b>{fmt(c.leidas)}</b> filas leídas → <b>{fmt(c.tot.inmuebles)}</b> inmuebles limpios
+            </p>
+            {c.reglas.map((r) => {
+                const ab = abierta === r.regla;
+                return (
+                    <div key={r.regla} className="regla">
+                        <button
+                            type="button"
+                            className="pl-cal-fila"
+                            aria-expanded={ab}
+                            onClick={() => setAbierta(ab ? null : r.regla)}
+                        >
+                            <span>{r.titulo}</span>
+                            {r.nueva && <span className="marca">No anunciado</span>}
+                            <b>{r.conteo}</b>
+                        </button>
+                        {ab && (
+                            <div className="pl-cal-det">
+                                <p>{r.descripcion}</p>
+                                <p className="pl-suave">{r.accion}</p>
+                                {r.ids.length > 0 && (
+                                    <div className="pl-marcas">
+                                        {r.ids.slice(0, 12).map((id) => {
+                                            const k = idx.get(id);
+                                            return k != null ? (
+                                                <button
+                                                    key={id}
+                                                    type="button"
+                                                    className="pl-chip"
+                                                    title="Ver en el mapa"
+                                                    onClick={() => elegirInm(k)}
+                                                >
+                                                    {id}
+                                                </button>
+                                            ) : (
+                                                <span key={id} className="pl-chip">
+                                                    {id}
+                                                </span>
+                                            );
+                                        })}
+                                        {r.ids.length > 12 && (
+                                            <span className="pl-suave">y {r.ids.length - 12} más</span>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                );
+            })}
+        </>
     );
 }

@@ -8,20 +8,109 @@ import { useEstado } from '../estado';
 import { MapaBase, ZoomCtl } from '../MapaBase';
 import { Origen, PM } from '../Pastillas';
 
-/** Hoja «Plan» de la plancha: el plan sin la cortina (el mapa de la plancha muestra hoy o con el plan). */
-export function PlanHoja() {
+/**
+ * Lo que la hoja «Plan» de la plancha suma al diseño (S3): la cortina como un segmentado (el mapa de la
+ * plancha muestra hoy o con el plan) y el calendario de lluvias.
+ */
+export function PlanExtras() {
+    const { cort, setCort } = useEstado();
+    const plan = cort < 50;
     return (
-        <div className="hoja-plan">
-            <Presupuesto />
-            <div className="metas">
-                <Metas />
+        <div className="pl-extra">
+            <p className="et">Ver en el mapa</p>
+            <div className="segs" role="group" aria-label="Comparar hoy y con el plan">
+                <button
+                    type="button"
+                    className={'seg' + (plan ? '' : ' on')}
+                    aria-pressed={!plan}
+                    onClick={() => setCort(100)}
+                >
+                    Mapa de hoy
+                </button>
+                <button
+                    type="button"
+                    className={'seg' + (plan ? ' on' : '')}
+                    aria-pressed={plan}
+                    onClick={() => setCort(0)}
+                >
+                    Con el plan
+                </button>
             </div>
-            <ZonaDet />
-            <Calendario />
-            <h2 className="h">Orden de intervención</h2>
-            <p className="et">Primero las zonas con más inmuebles críticos; en empate, más personas vulnerables.</p>
-            <TablaPlan />
+            {plan && (
+                <p className="pl-nota">
+                    Los puntos muestran el nivel con el plan en las zonas que alcanza el presupuesto.
+                </p>
+            )}
+            <CalendarioHoja />
         </div>
+    );
+}
+
+/** Calendario de lluvias en la hoja: cuándo hacer las obras (NASA POWER). */
+function CalendarioHoja() {
+    const { d, fon } = useEstado();
+    if (!fon.nasa_power)
+        return (
+            <>
+                <p className="et" style={{ marginTop: 16 }}>
+                    Calendario de lluvias
+                </p>
+                <p className="pl-nota">No disponible: NASA POWER está apagada (Datos → Fuentes).</p>
+            </>
+        );
+    const T = d.cond.temp,
+        mx = Math.max(...T.map((m) => m.mm_dia)),
+        hoy = new Date(d.cond.gen).getMonth(),
+        pico = T.reduce((a, b) => (b.mm_dia > a.mm_dia ? b : a)),
+        v = ventana(T),
+        ini = T.find((m) => m.tipo === 'lluvias');
+    return (
+        <>
+            <p className="et" style={{ marginTop: 16 }}>
+                Calendario de lluvias · cuándo hacer las obras
+            </p>
+            <p style={{ marginTop: 4, fontSize: 13 }}>
+                Ventana para obras:{' '}
+                <b>
+                    {v[0]}–{v[v.length - 1]}
+                </b>{' '}
+                (temporada seca). Terminar antes de <b>{ini?.nombre}</b>. Mes más lluvioso: <b>{pico.nombre}</b> (
+                {pico.mm_dia.toLocaleString('es-CO')} mm por día).
+            </p>
+            <ol className="pl-meses">
+                {T.map((m, k) => (
+                    <li
+                        key={m.mes}
+                        title={`${m.nombre}: ${m.mm_dia} mm por día`}
+                        className={k === hoy ? 'hoy' : undefined}
+                    >
+                        <span
+                            style={{
+                                height: `${Math.max(2, (m.mm_dia / mx) * 44).toFixed(0)}px`,
+                                background: COLT[m.tipo],
+                            }}
+                        />
+                        <b>{m.nombre.slice(0, 3)}</b>
+                    </li>
+                ))}
+            </ol>
+            <p className="pl-ley-meses">
+                <span>
+                    <i style={{ background: COLT.seca }} />
+                    Seca
+                </span>
+                <span>
+                    <i style={{ background: COLT.transicion }} />
+                    Transición
+                </span>
+                <span>
+                    <i style={{ background: COLT.lluvias }} />
+                    Lluvias
+                </span>
+                <span>▲ mes actual</span>
+            </p>
+            <p className="pl-nota">Fuente: NASA POWER, lluvia normal de cada mes desde 1981.</p>
+        </>
     );
 }
 

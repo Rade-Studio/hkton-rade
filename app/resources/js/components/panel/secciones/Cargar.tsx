@@ -340,3 +340,174 @@ function Versiones({ c, setC }: { c: Carga; setC: (c: Carga) => void }) {
         </>
     );
 }
+
+/** Hoja Cargar de la plancha: subir → revisar → publicar y las versiones, con el estilo de la plancha (S3). */
+export function CargarHoja() {
+    const [c, setC] = useCarga();
+    const [encima, setEncima] = useState(false);
+    const subir = async (files: File[]) => setC(await leerArchivos(c, files));
+    const listos = ESPERADOS.filter((e) => e[2]).every((e) => c.arch[e[0]]?.ok);
+
+    if (c.paso === 2 && c.rev) {
+        const r = c.rev,
+            u = r.en_uso,
+            nueva = r.nueva;
+        const fila = (t: string, a: number | string, b: number | string) => (
+            <div className="regla pl-arch">
+                <span>{t}</span>
+                <span>
+                    {a} → <b>{b}</b>
+                </span>
+            </div>
+        );
+        return (
+            <>
+                <p className="et">Qué cambia frente a la versión en uso (v{u.v})</p>
+                {r.cal && (
+                    <p className="pl-cal-tot" style={{ marginTop: 6 }}>
+                        <b>{fmt(r.cal.leidas)}</b> filas leídas → <b>{fmt(r.cal.tot.inmuebles)}</b> inmuebles limpios
+                    </p>
+                )}
+                {fila('Inmuebles', u.viviendas, nueva?.viviendas ?? '—')}
+                {fila('Inmuebles críticos', u.criticas, nueva?.criticas ?? '—')}
+                {fila('Personas', fmt(u.personas), nueva ? fmt(nueva.personas) : '—')}
+                {fila('Zonas de amenaza', u.zonas, nueva?.zonas ?? '—')}
+                {r.errores.length ? (
+                    r.errores.map((e) => (
+                        <p key={e} className="pl-error">
+                            {e}
+                        </p>
+                    ))
+                ) : (
+                    <p className="pl-nota">Sin errores que impidan publicar.</p>
+                )}
+                <div className="pl-botones" style={{ marginTop: 12 }}>
+                    <button type="button" className="sec" onClick={() => setC({ ...c, paso: 1 })}>
+                        Volver
+                    </button>
+                    <button
+                        type="button"
+                        className="prim"
+                        disabled={r.errores.length > 0 || c.ocupado}
+                        onClick={() => correr(c, setC, publicarVersion)}
+                    >
+                        Publicar v{Math.max(0, ...c.vers.map((x) => x.v)) + 1}
+                    </button>
+                </div>
+                {c.error && <p className="pl-error">{c.error}</p>}
+            </>
+        );
+    }
+
+    return (
+        <>
+            {c.paso === 3 && (
+                <p className="pl-publicada" role="status">
+                    Versión {c.vers.find((x) => x.activa)?.v} publicada: el mapa, el plan y los indicadores ya la usan.
+                </p>
+            )}
+            <label
+                htmlFor="archivos"
+                className={'pl-drop' + (encima ? ' encima' : '')}
+                onDragOver={(e) => {
+                    e.preventDefault();
+                    setEncima(true);
+                }}
+                onDragLeave={() => setEncima(false)}
+                onDrop={(e) => {
+                    e.preventDefault();
+                    setEncima(false);
+                    subir([...e.dataTransfer.files]);
+                }}
+            >
+                <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M12 16V4" />
+                    <path d="M7 9l5-5 5 5" />
+                    <path d="M4 20h16" />
+                </svg>
+                <span style={{ fontWeight: 600 }}>Arrastra o elige archivos</span>
+                <input
+                    id="archivos"
+                    type="file"
+                    multiple
+                    accept=".csv,.geojson,.json"
+                    onChange={(e) => subir([...(e.target.files ?? [])])}
+                />
+            </label>
+            {ESPERADOS.map(([n, , o]) => {
+                const a = c.arch[n];
+                return (
+                    <div key={n} className="regla pl-arch">
+                        <span>{n}</span>
+                        <span className={a && !a.ok ? 'pl-error' : undefined}>
+                            {a
+                                ? a.ok
+                                    ? `Recibido · ${fmt(a.n ?? 0)}`
+                                    : 'No se pudo leer'
+                                : o
+                                  ? 'Obligatorio'
+                                  : 'Opcional'}
+                        </span>
+                    </div>
+                );
+            })}
+            <div className="pl-botones regla" style={{ paddingTop: 12 }}>
+                <button type="button" className="sec" onClick={() => setC(conSample(c))}>
+                    Probar con el reto
+                </button>
+                <button
+                    type="button"
+                    className="prim"
+                    disabled={!listos || c.ocupado}
+                    onClick={() => correr(c, setC, revisar)}
+                >
+                    Revisar
+                </button>
+            </div>
+            {!listos && <p className="pl-nota">Faltan archivos obligatorios.</p>}
+            {c.error && <p className="pl-error">{c.error}</p>}
+            {c.vers.length > 0 && (
+                <>
+                    <p className="et" style={{ marginTop: 16 }}>
+                        Versiones publicadas
+                    </p>
+                    {c.vers
+                        .slice()
+                        .reverse()
+                        .map((x) => (
+                            <div key={x.v} className="regla pl-version">
+                                <span>
+                                    <b>v{x.v}</b> · {fecha(x.fecha)}
+                                    <span className="pl-suave">
+                                        {x.nota} · {fmt(x.inm)} inmuebles · {fmt(x.crit)} críticos
+                                    </span>
+                                </span>
+                                {x.activa ? (
+                                    <span className="pl-en-uso">En uso</span>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        className="sec"
+                                        disabled={c.ocupado}
+                                        onClick={() => correr(c, setC, (k) => activarVersion(k, x.v))}
+                                    >
+                                        Volver a esta
+                                    </button>
+                                )}
+                            </div>
+                        ))}
+                </>
+            )}
+        </>
+    );
+}

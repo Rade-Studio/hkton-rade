@@ -1,19 +1,23 @@
 import { Link } from '@inertiajs/react';
 import type { ComponentType } from 'react';
 
-import { MARCA, MED, NIVELES, NOM, TIPO, fmt, pasa, SIN_FILTROS, type Filtros as F, type Rol } from '../../lib/panel';
+import { NIVC } from '../../lib/clima';
+import { MARCA, NIVELES, NOM, TIPO, fmt, pasa, SIN_FILTROS, type Filtros as F, type Rol } from '../../lib/panel';
+import { CLIMA_PL, calorColor } from '../../lib/plancha/mapa';
+import { metaPres } from '../../lib/presupuesto';
 import type { Medida } from '../../types/panel';
-import { useEstado } from '../panel/estado';
-import Calidad from '../panel/secciones/Calidad';
-import Cargar from '../panel/secciones/Cargar';
-import { CondicionHoja } from '../panel/secciones/Condicion';
-import Escenarios from '../panel/secciones/Escenarios';
-import Fuentes from '../panel/secciones/Fuentes';
-import { PlanHoja } from '../panel/secciones/Plan';
+import { EnviarAviso } from '../panel/avisos/EnviarAviso';
+import { useClave, useEstado } from '../panel/estado';
+import { CalidadHoja } from '../panel/secciones/Calidad';
+import { CargarHoja } from '../panel/secciones/Cargar';
+import { useZonas } from '../panel/secciones/Condicion';
+import { FuentesHoja } from '../panel/secciones/Fuentes';
+import { PlanExtras } from '../panel/secciones/Plan';
 import Visitas from '../panel/secciones/Visitas';
+import { ClimaEsc, ClimaHoy, ClimaSep } from './Clima';
 
 export type Pest = 'resumen' | 'filtros' | 'prioridad' | 'plan' | 'clima' | 'datos' | 'visitas' | 'zona' | 'inmueble';
-export type VistaClima = 'hoy' | 'esc';
+export type VistaClima = 'hoy' | 'sep' | 'esc';
 export type VistaDatos = 'cal' | 'fue' | 'car';
 
 export interface PropsHoja {
@@ -24,6 +28,9 @@ export interface PropsHoja {
     setVc: (v: VistaClima) => void;
     vd: VistaDatos;
     setVd: (v: VistaDatos) => void;
+    /** hora de la lluvia de septiembre (índice en d.ll.H) */
+    hora: number;
+    setHora: (h: number) => void;
 }
 
 const NIV: Record<string, string> = { critico: '#a61b1b', alto: '#dd5a12', medio: '#e3a008', bajo: '#2a8c80' };
@@ -35,6 +42,15 @@ const MEDC: Record<Medida, string> = {
     vigilar: '#59616c',
     comunicar: '#2f7d4a',
 };
+/** Nombres cortos de las medidas, como la maqueta (MED de Main.dc.html). */
+const MED: Record<Medida, string> = {
+    reubicar: 'Reubicar',
+    obra: 'Mitigar con obra',
+    mejoramiento: 'Mejoramiento',
+    vigilar: 'Vigilar ocupación',
+    comunicar: 'Comunicar',
+};
+const ORDEN_MED: Medida[] = ['reubicar', 'obra', 'mejoramiento', 'comunicar', 'vigilar'];
 const COMP = ['Amenaza', 'V. física', 'V. social', 'Exposición'];
 const dec = (n: number, k: number) => n.toLocaleString('es-CO', { minimumFractionDigits: k, maximumFractionDigits: k });
 
@@ -207,9 +223,11 @@ function Prioridad({ elegirInm }: PropsHoja) {
     );
 }
 
-function Plan() {
-    const { d, cort, setCort } = useEstado();
+function Plan({ elegirZona }: PropsHoja) {
+    const { d, pres, setPres, setCort, financ } = useEstado();
     const m = d.meta;
+    const fin = financ.fin;
+    const paso = 500;
     return (
         <>
             <p className="et">Críticos con el plan completo</p>
@@ -217,44 +235,91 @@ function Plan() {
                 {m.antes.crit} <span className="flecha">→</span>{' '}
                 <span style={{ color: '#2f7d4a' }}>{m.despues.crit}</span>
             </p>
-            <p className="pl-sub">{fmt(m.costo)} M en total</p>
+            <p className="pl-sub" style={{ marginTop: 4 }}>
+                {fmt(m.costo)} M en total
+            </p>
             <div className="pl-medidas">
-                {(Object.entries(m.medidas) as [Medida, number][]).map(([k, n]) => (
+                {ORDEN_MED.filter((k) => m.medidas[k]).map((k) => (
                     <span key={k} style={{ borderColor: MEDC[k], color: MEDC[k] }}>
-                        {MED[k]} <b>{n}</b>
+                        {MED[k]} <b>{fmt(m.medidas[k])}</b>
                     </span>
                 ))}
             </div>
-            <Segs
-                ops={[
-                    ['hoy', 'Mapa de hoy'],
-                    ['plan', 'Con el plan'],
-                ]}
-                v={cort < 50 ? 'plan' : 'hoy'}
-                set={(v) => setCort(v === 'plan' ? 0 : 100)}
-            />
-            <PlanHoja />
+            <div className="regla" style={{ paddingTop: 12 }}>
+                <label className="et" htmlFor="pres">
+                    Presupuesto disponible · {fmt(pres)} M
+                </label>
+                <input
+                    id="pres"
+                    type="range"
+                    className="pl-rango"
+                    min={0}
+                    max={Math.ceil(m.costo / paso) * paso}
+                    step={paso}
+                    value={pres}
+                    onChange={(e) => {
+                        setPres(Number(e.target.value));
+                        setCort(0);
+                    }}
+                    style={{ margin: '8px 0 4px' }}
+                />
+                <p style={{ marginBottom: 12, fontSize: 13 }}>
+                    Quedan <b style={{ color: '#a61b1b' }}>{fmt(metaPres(d.inm, fin).crit)}</b> críticos · alcanza para{' '}
+                    {fin.size} zonas
+                </p>
+            </div>
+            <div className="pl-plan-cab">
+                <span>#</span>
+                <span>Zona</span>
+                <span>Medida</span>
+                <span>Críticos</span>
+                <span style={{ textAlign: 'right' }}>M</span>
+            </div>
+            {d.plan.map((r) => (
+                <button
+                    key={r.z}
+                    type="button"
+                    className={'item pl-plan-fila' + (fin.has(r.z) ? ' dentro' : '')}
+                    onClick={() => elegirZona(r.z)}
+                >
+                    <span className="pl-suave">{r.orden}</span>
+                    <b>{r.z}</b>
+                    <span>{MED[r.med]}</span>
+                    <span>
+                        {r.ca} → {r.cd}
+                    </span>
+                    <span style={{ textAlign: 'right' }}>{fmt(r.costo)}</span>
+                </button>
+            ))}
+            <PlanExtras />
         </>
     );
 }
 
-function Clima({ vc, setVc }: PropsHoja) {
+function Clima({ vc, setVc, hora, setHora, elegirZona }: PropsHoja) {
     return (
         <>
             <Segs
                 ops={[
                     ['hoy', 'Hoy'],
+                    ['sep', 'Septiembre 2026'],
                     ['esc', 'Escenarios'],
                 ]}
                 v={vc}
                 set={setVc}
             />
-            {vc === 'hoy' ? <CondicionHoja /> : <Escenarios hoja />}
+            {vc === 'hoy' ? (
+                <ClimaHoy elegirZona={elegirZona} />
+            ) : vc === 'sep' ? (
+                <ClimaSep hora={hora} setHora={setHora} elegirZona={elegirZona} />
+            ) : (
+                <ClimaEsc elegirZona={elegirZona} />
+            )}
         </>
     );
 }
 
-function Datos({ vd, setVd }: PropsHoja) {
+function Datos({ vd, setVd, elegirInm }: PropsHoja) {
     return (
         <>
             <Segs
@@ -266,26 +331,42 @@ function Datos({ vd, setVd }: PropsHoja) {
                 v={vd}
                 set={setVd}
             />
-            {vd === 'cal' ? <Calidad /> : vd === 'fue' ? <Fuentes /> : <Cargar />}
+            {vd === 'cal' ? <CalidadHoja elegirInm={elegirInm} /> : vd === 'fue' ? <FuentesHoja /> : <CargarHoja />}
         </>
     );
 }
 
 function Zona({ rol }: PropsHoja) {
+    const clave = useClave();
     const { d, zona } = useEstado();
+    const hoy = useZonas().find((x) => x.id_zona === zona);
     const z = d.zonas[zona];
     if (!z) return <p className="pl-nota">Elige una zona en el mapa.</p>;
     const p = d.plan?.find((x) => x.z === zona);
     const mp = z.mp ?? 0;
+    const mps = Object.values(d.zonas)
+        .map((x) => x.mp)
+        .filter((x): x is number => typeof x === 'number');
+    const nc = hoy?.nivel ?? 'sin_datos';
     return (
         <>
             <div className="pl-zona-cab">
+                <span
+                    className="pl-cuadro"
+                    style={{ background: calorColor(mp, Math.min(...mps), Math.max(...mps)) }}
+                />
                 <p className="pl-tit">{zona}</p>
                 {p && (
-                    <span className="pl-sub">
+                    <span className="pl-sub pl-suave">
                         orden {p.orden} de {d.plan.length}
                     </span>
                 )}
+                <span
+                    className="pastilla"
+                    style={{ marginLeft: 'auto', border: `1px solid ${CLIMA_PL[nc]}`, color: CLIMA_PL[nc] }}
+                >
+                    {NIVC[nc]}
+                </span>
             </div>
             <p className="pl-zona-nom">{z.nom}</p>
             <p className="pl-zona-loc">
@@ -331,6 +412,9 @@ function Zona({ rol }: PropsHoja) {
             <p style={{ margin: '12px 0 0', fontSize: 13 }}>
                 <b>{z.acep}</b> de {z.hog} hogares aceptan avisos
             </p>
+            {rol === 'planeacion' && hoy && (hoy.nivel === 'alerta' || hoy.nivel === 'atencion') && (
+                <EnviarAviso zona={zona} nivel={hoy.nivel} motivo={hoy.resumen} condicion={clave} />
+            )}
         </>
     );
 }

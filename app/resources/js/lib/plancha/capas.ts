@@ -321,7 +321,10 @@ export function marcasEstaciones(d: PanelDatos, mm: Record<string, number>): Mar
 }
 
 /** Zoom de encuadre de unos límites (base de los cinco pasos). */
-export function zoomAjuste(m: Mapa, b: LngLatBoundsLike, padding = 28): number {
+/** Margen del encuadre de la ciudad: deja libres el rótulo de arriba, la barra de abajo y las pestañas (captura 02). */
+export const ENCUADRE = { top: 56, bottom: 110, left: 28, right: 88 };
+
+export function zoomAjuste(m: Mapa, b: LngLatBoundsLike, padding: number | typeof ENCUADRE = ENCUADRE): number {
     return m.cameraForBounds(b, { padding })?.zoom ?? m.getZoom();
 }
 

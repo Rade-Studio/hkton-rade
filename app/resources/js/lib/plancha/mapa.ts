@@ -138,3 +138,10 @@ export function ajusteBase(id: string): Record<string, unknown> | null | undefin
     if (/shield|^label_|^airport|^highway-name|^waterway_line_label|^poi/.test(id)) return null;
     return undefined;
 }
+
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+/** «20 sep · 13:00» a partir de «2026-09-20 13:00» o «2026-09-20T13:00:00» (fecha() de la maqueta). */
+export function horaCorta(h: string): string {
+    const m = /^\d{4}-(\d\d)-(\d\d)[ T](\d\d:\d\d)/.exec(h);
+    return m ? `${Number(m[2])} ${MESES[Number(m[1]) - 1]} · ${m[3]}` : h;
+}
