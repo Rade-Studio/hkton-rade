@@ -6,6 +6,7 @@ import { useState } from 'react';
 import type { Seccion } from '../../lib/panel';
 import type { Usuario } from '../../pages/Panel';
 import { useEstado } from '../panel/estado';
+import { Logo } from '../plancha/Logo';
 import { Ciudad } from './Ciudad';
 import { PASOS } from './comun';
 import { Fin } from './Fin';
@@ -85,11 +86,7 @@ export default function Ciudadania({ seccion }: { seccion: Seccion }) {
         <div className="civ">
             <header className="civ-barra">
                 <button className="civ-marca" aria-label="Ir al inicio" onClick={() => ir('inicio')}>
-                    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-                        <rect x="1" y="1" width="20" height="20" fill="none" stroke="#15191e" strokeWidth="1.5" />
-                        <path d="M1 13L13 1M1 21L21 1M9 21L21 9" stroke="#a61b1b" strokeWidth="1.5" />
-                    </svg>
-                    <span>Territorio Previene</span>
+                    <Logo junto alto={28} />
                 </button>
                 <div className="civ-celda">Ciudadanía</div>
                 <a className="civ-l123" href="tel:123">

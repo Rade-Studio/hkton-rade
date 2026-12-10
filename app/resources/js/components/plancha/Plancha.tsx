@@ -262,8 +262,7 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
 
             <div className="pl-hoja pl-rotulo">
                 <div className="pl-rotulo-nom">
-                    <Logo />
-                    <p>Territorio Previene</p>
+                    <Logo junto alto={28} alt="Aguatek" />
                 </div>
                 <div className="pl-rotulo-cta">
                     <span className="pl-et">{ROLES[rol].nom}</span>

@@ -21,13 +21,13 @@ export default function Panel({ seccion }: Props) {
     if (rol === 'publico')
         return (
             <>
-                <Head title="Ciudadanía — Territorio Previene" />
+                <Head title="Ciudadanía — Aguatek" />
                 <Ciudadania seccion={seccion} />
             </>
         );
     return (
         <>
-            <Head title={`${rol === 'campo' ? 'Campo' : 'Planeación'} — Territorio Previene`} />
+            <Head title={`${rol === 'campo' ? 'Campo' : 'Planeación'} — Aguatek`} />
             <Plancha seccion={seccion} rol={rol} />
         </>
     );

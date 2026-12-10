@@ -3,7 +3,7 @@
 Planeación envía un aviso desde **Condición de hoy** (tarjeta de la zona elegida) o **Escenarios** (filas en Atención o Alerta), y la app revisa sola Condición de hoy cada hora.
 
 - El aviso se calcula para los hogares de la zona que aceptaron notificaciones (`acepta_notificaciones = True`), pero **el SMS real solo va a los celulares de prueba del equipo** (`TELNYX_DESTINOS_PRUEBA`). Los teléfonos del sample son ficticios y nunca se usan.
-- Texto corto, sin tildes problemáticas (GSM-7) y sin datos personales, por ejemplo: `Previene ALERTA: Inundacion Puerto Nuevo (ZI-06). Alejese de cauces y suba a zona alta. Prueba: llegaria a N hogares.`
+- Texto corto, sin tildes problemáticas (GSM-7) y sin datos personales, por ejemplo: `Aguatek ALERTA: Inundacion Puerto Nuevo (ZI-06). Alejese de cauces y suba a zona alta. Prueba: llegaria a N hogares.`
 - Cada aviso queda en la tabla `avisos` (zona, nivel, origen, motivo, hogares, celulares de prueba, estado, quién lo envió) y cada SMS en `aviso_envios` (celular enmascarado `***0001`, id de Telnyx o error).
 - Sin clave, número o celulares de prueba: **modo registro**. El aviso se anota con estado `registro` y no sale nada.
 
