@@ -16,7 +16,7 @@ use crate::services::decisiones::con_puntos;
 use crate::services::ia::marcas::{FORMA, INEXISTENTE, SIN_HECHOS, sustituir};
 use crate::services::ia;
 pub use crate::services::ia::marcas::{Parte, leer_json};
-pub use crate::services::ia::{Fallo, MAX_TOKENS, modelo};
+pub use crate::services::ia::{Capacidades, Fallo, MAX_TOKENS, modelo, servidor};
 use herramientas::{Contexto, Hecho, Hechos};
 
 /// Rondas de herramientas y llamadas en total por consulta (S12).

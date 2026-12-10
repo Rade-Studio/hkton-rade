@@ -363,13 +363,18 @@ async fn un_error_del_servidor_de_ia_no_devuelve_la_clave(app: Application) -> l
 #[laravel::test(app = con_ia)]
 async fn el_interruptor_empieza_apagado_y_se_guarda_en_la_base(app: Application) -> laravel::Result<()> {
     let planeacion = usuario(Rol::Planeacion).await?;
-    let http = client::fake().prevent_stray_requests();
+    let http = client::fake()
+        .with("ia.prueba/v1/models", json!({ "data": [{ "id": "modelo-de-prueba" }] }))
+        .prevent_stray_requests();
 
     let estado = app.get("/api/ia").acting_as(&planeacion).await;
     estado.assert_ok();
     assert_eq!(
         estado.json(),
-        json!({ "disponible": true, "encendida": false, "modelo": "modelo-de-prueba", "origen": "Servidor del reto" })
+        json!({
+            "disponible": true, "encendida": false, "modelo": "modelo-de-prueba", "origen": "Servidor del reto",
+            "capacidades": { "texto": true, "embeddings": false, "voz": false },
+        })
     );
 
     let encendida = app.post("/api/ia").acting_as(&planeacion).json(json!({ "encendida": true })).await;
@@ -380,7 +385,7 @@ async fn el_interruptor_empieza_apagado_y_se_guarda_en_la_base(app: Application)
 
     app.post("/api/ia").acting_as(&planeacion).json(json!({ "encendida": false })).await.assert_ok();
     assert_eq!(app.get("/api/ia").acting_as(&planeacion).await.json()["encendida"], false);
-    http.assert_nothing_sent();
+    assert!(chats(&http).is_empty());
     Ok(())
 }
 
@@ -406,7 +411,10 @@ async fn sin_configurar_la_ia_no_esta_disponible_y_no_se_llama_a_nadie(app: Appl
     estado.assert_ok();
     assert_eq!(
         estado.json(),
-        json!({ "disponible": false, "encendida": false, "modelo": null, "origen": "Servidor del reto" })
+        json!({
+            "disponible": false, "encendida": false, "modelo": null, "origen": "Servidor del reto",
+            "capacidades": { "texto": false, "embeddings": false, "voz": false },
+        })
     );
     let encender = app.post("/api/ia").acting_as(&planeacion).json(json!({ "encendida": true })).await;
     encender.assert_status(422);
@@ -1399,5 +1407,137 @@ async fn la_ultima_guardada_sirve_sin_configurar_la_ia(app: Application) -> lara
     response.assert_ok();
     assert_eq!(response.json(), esperado(&guardada, true));
     http.assert_nothing_sent();
+    Ok(())
+}
+
+// ------------------------------------------------------------------ capacidades del servidor (ia-comunidad S4)
+
+/// Cada prueba usa su propia URL: la lista de modelos se guarda una vez por proceso y por URL.
+fn servidor(url: &'static str) -> Application {
+    app::testing::configure()
+        .with_envs([("QVAC_URL", url), ("QVAC_API_KEY", CLAVE), ("QVAC_MODELO", "")])
+        .create()
+}
+
+fn srv_solo_chat() -> Application {
+    servidor("https://solo-chat.prueba/v1")
+}
+
+fn srv_completo() -> Application {
+    servidor("https://completo.prueba/v1")
+}
+
+fn srv_una_vez() -> Application {
+    servidor("https://una-vez.prueba/v1")
+}
+
+fn srv_caido() -> Application {
+    servidor("https://caido.prueba/v1")
+}
+
+fn srv_secreto() -> Application {
+    servidor("https://secreto.prueba/v1")
+}
+
+fn srv_fijado() -> Application {
+    app::testing::configure()
+        .with_envs([("QVAC_URL", "https://fijado.prueba/v1"), ("QVAC_API_KEY", CLAVE), ("QVAC_MODELO", "mi-modelo")])
+        .create()
+}
+
+fn capacidades_de(cuerpo: &Value) -> Value {
+    cuerpo["capacidades"].clone()
+}
+
+#[laravel::test(app = srv_solo_chat)]
+async fn solo_un_modelo_de_chat_da_solo_texto(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let _http = client::fake()
+        .with("solo-chat.prueba/v1/models", json!({ "data": [{ "id": "qwen4-mtp" }] }))
+        .prevent_stray_requests();
+
+    let estado = app.get("/api/ia").acting_as(&planeacion).await;
+    estado.assert_ok();
+    assert_eq!(capacidades_de(&estado.json()), json!({ "texto": true, "embeddings": false, "voz": false }));
+    assert_eq!(estado.json()["modelo"], "qwen4-mtp");
+    Ok(())
+}
+
+#[laravel::test(app = srv_completo)]
+async fn modelos_de_embeddings_y_de_voz_dan_las_tres(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let _http = client::fake()
+        .with(
+            "completo.prueba/v1/models",
+            json!({ "data": [{ "id": "qwen4-mtp" }, { "id": "gte-large-fp16" }, { "id": "supertonic-es" }] }),
+        )
+        .prevent_stray_requests();
+
+    let get = app.get("/api/ia").acting_as(&planeacion).await;
+    get.assert_ok();
+    assert_eq!(capacidades_de(&get.json()), json!({ "texto": true, "embeddings": true, "voz": true }));
+    let post = app.post("/api/ia").acting_as(&planeacion).json(json!({ "encendida": true })).await;
+    post.assert_ok();
+    assert_eq!(capacidades_de(&post.json()), json!({ "texto": true, "embeddings": true, "voz": true }));
+    Ok(())
+}
+
+#[laravel::test(app = srv_una_vez)]
+async fn la_lista_de_modelos_se_consulta_una_sola_vez(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = client::fake()
+        .with("una-vez.prueba/v1/models", json!({ "data": [{ "id": "qwen4-mtp" }, { "id": "bge-m3" }] }))
+        .prevent_stray_requests();
+
+    for _ in 0..3 {
+        let estado = app.get("/api/ia").acting_as(&planeacion).await;
+        assert_eq!(capacidades_de(&estado.json()), json!({ "texto": true, "embeddings": true, "voz": false }));
+    }
+    app.post("/api/ia").acting_as(&planeacion).json(json!({ "encendida": false })).await.assert_ok();
+    assert_eq!(http.sent().len(), 1, "una sola consulta a /models y ninguna otra petición");
+    assert!(http.sent()[0].url().ends_with("/models"));
+    Ok(())
+}
+
+#[laravel::test(app = srv_caido)]
+async fn una_consulta_fallida_no_se_guarda(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = client::fake().with("caido.prueba/v1/models", 503).prevent_stray_requests();
+
+    for _ in 0..2 {
+        let estado = app.get("/api/ia").acting_as(&planeacion).await;
+        estado.assert_ok();
+        assert_eq!(capacidades_de(&estado.json()), json!({ "texto": false, "embeddings": false, "voz": false }));
+    }
+    assert_eq!(http.sent().len(), 2, "el fallo no se guarda: se vuelve a consultar");
+    Ok(())
+}
+
+#[laravel::test(app = srv_fijado)]
+async fn con_el_modelo_fijado_un_fallo_deja_solo_texto(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let _http = client::fake().with("fijado.prueba/v1/models", 404).prevent_stray_requests();
+
+    let estado = app.get("/api/ia").acting_as(&planeacion).await;
+    assert_eq!(capacidades_de(&estado.json()), json!({ "texto": true, "embeddings": false, "voz": false }));
+    Ok(())
+}
+
+#[laravel::test(app = srv_secreto)]
+async fn la_respuesta_no_trae_la_clave_ni_la_url(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let _http = client::fake()
+        .with("secreto.prueba/v1/models", json!({ "data": [{ "id": "qwen4-mtp" }, { "id": "tts-es" }] }))
+        .prevent_stray_requests();
+
+    for response in [
+        app.get("/api/ia").acting_as(&planeacion).await,
+        app.post("/api/ia").acting_as(&planeacion).json(json!({ "encendida": true })).await,
+    ] {
+        response.assert_ok();
+        let texto = response.json().to_string();
+        assert!(!texto.contains(CLAVE) && !texto.contains("secreto.prueba"), "{texto}");
+        assert_eq!(capacidades_de(&response.json()), json!({ "texto": true, "embeddings": false, "voz": true }));
+    }
     Ok(())
 }
