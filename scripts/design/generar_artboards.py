@@ -719,7 +719,7 @@ function motivo(i){if(i.q.includes('construccion_nueva_sin_visita'))return 'Cons
 function pendientes(){return PEND.filter(k=>!ST.vz||D.inm[k].z===ST.vz)}
 const sinTilde=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function buscadas(){const q=sinTilde(ST.vq.trim());return pendientes().filter(k=>{const i=D.inm[k];return !q||sinTilde(i.dir+' '+i.id+' '+i.b).includes(q)})}
-function fVis(el){el.dataset.paso=ST.vpaso;if(ST.vpaso==='form'){el.innerHTML=`<div class="vis-form"><button type="button" class="btn" data-acc="vis-volver">← Volver</button><div id="vis-tel"></div></div>`;fVisForm($('#vis-tel'));return}
+function fVis(el){el.dataset.paso=ST.vpaso;if(ST.vpaso==='form'){fVisForm(el);return}
   const xs=pendientes(),crit=xs.filter(k=>['critico','alto'].includes(D.inm[k].n)).length;
   el.innerHTML=`<div class="vis-col"><section class="card scroll"><label class="vis-z et">Buscar vivienda<input type="search" data-vq value="${esc(ST.vq)}" placeholder="Buscar por dirección, código o barrio" autocomplete="off"></label>
   <div class="vis-res"><div><p class="et">Pendientes</p><p class="g num">${xs.length-[...ST.hechas].filter(k=>xs.includes(k)).length}</p></div><div><p class="et">Críticos o altos</p><p class="g num">${crit}</p></div><div><p class="et">Hechas hoy</p><p class="g num">${ST.hechas.size}</p></div></div>
@@ -731,18 +731,25 @@ function fVisSel(){const k=ST.vsel;if(k==null)return '<section class="card vis-s
   return `<section class="card vis-sel" aria-label="Vivienda elegida"><p class="et">Vivienda elegida · ${esc(i.z)} · ${esc(D.zonas[i.z].nom)}</p><p class="vis-sel-id"><b>${i.id}</b> ${ST.hechas.has(k)?'<span class="pastilla med-comunicar">Visitada</span>':''}</p><p class="et">${esc(i.dir)} · ${esc(i.b)}</p>
   <p>${pN(i.n)} <span class="num et">${i.p.toFixed(1)} puntos · ${motivo(i)}</span></p>${i.cl?`<p class="et">Clave para la familia: <b class="num">${esc(i.cl)}</b></p>`:''}
   <button type="button" class="btn prim" data-acc="visitar">Realizar visita</button></section>`}
-function fVisForm(el){const k=ST.vsel,i=D.inm[k];const ch=(t)=>`<label class="chk"><input type="checkbox"> ${t}</label>`;
-  el.innerHTML=`<div class="tel"><div class="tel-cab"><p class="et">Visita técnica · ${esc(i.z)}</p><p style="font-weight:700;font-size:17px">${i.id}</p><p class="et">${esc(i.dir)} · ${esc(i.b)}</p>${i.cl?`<p class="et">Clave para la familia: <b class="num">${esc(i.cl)}</b></p>`:''}<p style="margin-top:6px">${pN(i.n)} <span class="num et">${i.p.toFixed(1)} puntos · ${motivo(i)}</span></p></div>
-  <form class="tel-form" data-visita onsubmit="return false">
-  <fieldset><legend>¿Hay personas en la vivienda?</legend><label class="op"><input type="radio" name="hay" checked> Sí</label><label class="op"><input type="radio" name="hay"> No</label></fieldset>
-  <label>Material observado<select><option>Bloque/concreto</option><option>Mixto</option><option>Bahareque</option><option>Madera</option><option>Materiales recuperados</option></select></label>
-  <label>Estado estructural<select><option>Bueno</option><option selected>Regular</option><option>Malo</option></select></label>
-  <fieldset><legend>Señales observadas</legend>${ch('Grietas nuevas en muros o piso')}${ch('Humedad o agua estancada')}${ch('Muro o árbol inclinado')}${ch('Construcción o ampliación en curso')}</fieldset>
-  <label>Hogares que autorizan notificaciones<input type="number" min="0" value="1" inputmode="numeric"></label>
-  <label>Observaciones<textarea rows="2" placeholder="Lo que viste en la visita"></textarea></label>
-  <button type="button" class="btn">Agregar foto</button>
-  <button type="button" class="btn prim" data-acc="guardar">Guardar visita</button>
-  <p class="et">Funciona sin conexión: se sincroniza al volver la señal y el puntaje se recalcula con lo observado.</p></form></div>`}
+function fVisForm(el){const k=ST.vsel,i=D.inm[k],z=D.zonas[i.z];const ch=(t)=>`<label class="op"><input type="checkbox"> ${t}</label>`;
+  el.innerHTML=`<div class="vp"><header class="vp-cab"><div class="vp-cab-in"><button type="button" class="btn" data-acc="vis-volver">← Volver a visitas</button>
+  <div class="vp-tit"><h1 id="vp-tit" tabindex="-1">Visita a ${i.id}</h1><p class="et">${esc(i.dir)} · ${esc(i.b)}</p></div>${pN(i.n)}</div></header>
+  <div class="vp-cuerpo"><aside class="card vp-ficha" aria-label="Resumen de la vivienda"><details${matchMedia('(min-width: 1200px)').matches?' open':''}><summary>Resumen de la vivienda</summary><div class="vp-ficha-in">
+  <p class="et">${esc(i.z)} · ${esc(z.nom)}</p><p>${pN(i.n)} <span class="num et">${i.p.toFixed(1)} puntos</span></p>
+  <div><h2 class="h">Por qué se visita</h2><p>${motivo(i)}</p></div>
+  <div><h2 class="h">Personas</h2><dl class="vp-per"><div><dt class="et">Personas</dt><dd class="num">${i.pe}</dd></div><div><dt class="et">Menores de 5</dt><dd class="num">${i.m5}</dd></div><div><dt class="et">Adultos mayores</dt><dd class="num">${i.ma}</dd></div><div><dt class="et">Con discapacidad</dt><dd class="num">${i.di}</dd></div></dl></div>
+  ${i.cl?`<p class="vp-clave">Clave para la familia: <b class="num">${esc(i.cl)}</b></p>`:''}
+  <div class="card mapa vp-loc">${svgMapa({puntos:1,r:5,solo:(_,j)=>j===k,label:'Ubicación de la vivienda'})}</div></div></details></aside>
+  <form class="vp-form" data-visita onsubmit="return false">
+  <section class="card vp-sec"><h2>Ocupación</h2><fieldset><legend>¿Hay personas en la vivienda?</legend><div class="vp-ops"><label class="op"><input type="radio" name="hay" checked> Sí</label><label class="op"><input type="radio" name="hay"> No</label></div></fieldset></section>
+  <section class="card vp-sec"><h2>Estructura: material y estado</h2><div class="vp-2"><label class="campo">Material observado<select><option>Bloque/concreto</option><option>Mixto</option><option>Bahareque</option><option>Madera</option><option>Materiales recuperados</option></select></label>
+  <label class="campo">Estado estructural<select><option>Bueno</option><option selected>Regular</option><option>Malo</option></select></label></div></section>
+  <section class="card vp-sec"><h2 id="vp-h-sen">Señales observadas</h2><fieldset aria-labelledby="vp-h-sen"><div class="vp-2">${ch('Grietas nuevas en muros o piso')}${ch('Humedad o agua estancada')}${ch('Muro o árbol inclinado')}${ch('Construcción o ampliación en curso')}</div></fieldset></section>
+  <section class="card vp-sec"><h2>Hogares que autorizan notificaciones</h2><label class="campo vp-num">Número de hogares<input type="number" min="0" value="1" inputmode="numeric"></label></section>
+  <section class="card vp-sec"><h2>Observaciones y fotos</h2><label class="campo">Observaciones<textarea rows="4" placeholder="Lo que viste en la visita"></textarea></label><p><button type="button" class="btn vp-foto">Agregar foto</button></p></section>
+  </form></div>
+  <div class="vp-acc"><div class="vp-acc-in"><p class="et">Funciona sin conexión: se sincroniza al volver la señal y el puntaje se recalcula con lo observado.</p><button type="button" class="btn" data-acc="vis-volver">Cancelar</button><button type="button" class="btn prim" data-acc="guardar">Guardar visita</button></div></div></div>`}
+function salirVisita(){ST.vpaso='lista';ST.vb=ST.vbAntes||VB0.slice();fill();const b=$('[data-acc=visitar]');if(b)b.focus()}
 function fVisMapa(el){const vis=new Set(buscadas());el.innerHTML=svgMapa({puntos:1,r:5,solo:(i,k)=>vis.has(k),label:'Inmuebles pendientes de visita'})}
 function fFamilia(el){const k=IDX[ST.cod.trim().toUpperCase()];
   el.innerHTML=`<div class="fam"><h1>Mi vivienda</h1><p class="et">Escribe el código que te dejó el funcionario en la visita para ver el riesgo de tu vivienda y qué hacer.</p>
@@ -936,8 +943,8 @@ document.addEventListener('click',e=>{const t=e.target;
     else if(a==='revisar'){ST.carga.paso=2;fill()}else if(a==='volver'){ST.carga.paso=1;fill()}
     else if(a==='publicar'){const C=ST.carga;C.vers.forEach(x=>x.activa=false);C.vers.push({v:C.vers.length+1,fecha:new Date().toISOString(),nota:C.propios?'Archivos subidos por Planeación':'Datos del reto (prueba de carga)',inm:D.cal.tot.inmuebles,crit:D.meta.antes.crit,activa:true});C.paso=3;C.arch={};fill()}
     else if(a==='nueva'){ST.carga.paso=1;fill()}
-    else if(a==='ficha')ficha(ST.sel);else if(a==='guardar'){ST.hechas.add(ST.vsel);ST.vpaso='lista';fill();const b=$('[data-acc=visitar]');if(b)b.focus()}
-    else if(a==='visitar'){ST.vpaso='form';fill();$('#vista').scrollTop=0;const b=$('[data-acc=vis-volver]');if(b)b.focus()}else if(a==='vis-volver'){ST.vpaso='lista';fill();const b=$('[data-acc=visitar]');if(b)b.focus()}
+    else if(a==='ficha')ficha(ST.sel);else if(a==='guardar'){ST.hechas.add(ST.vsel);salirVisita()}
+    else if(a==='visitar'){const i=D.inm[ST.vsel],w=VB0[2]/5,h=w*0.6;ST.vbAntes=ST.vb;ST.vb=[i.x-w/2,i.y-h/2,w,h];ST.vpaso='form';fill();$('#vista').scrollTop=0;$('#vp-tit').focus()}else if(a==='vis-volver')salirVisita()
     else if(a==='buscar'){ST.cod=$('#cod').value;fill()}else if(a==='imprimir')print();else if(a==='cerrar')$('#ficha').hidden=true;
     else if(a==='play'){if(ST.timer){clearInterval(ST.timer);ST.timer=null;ac.textContent='▶';ac.setAttribute('aria-label','Reproducir');return}
       ac.textContent='❚❚';ac.setAttribute('aria-label','Pausar');const paso=matchMedia('(prefers-reduced-motion: reduce)').matches?6:1;
@@ -955,7 +962,7 @@ document.addEventListener('keydown',e=>{const a=e.target.closest&&e.target.close
 document.addEventListener('dragover',e=>{const z=e.target.closest('[data-drop]');if(z){e.preventDefault();z.classList.add('encima')}});
 document.addEventListener('dragleave',e=>{const z=e.target.closest('[data-drop]');if(z)z.classList.remove('encima')});
 document.addEventListener('drop',e=>{const z=e.target.closest('[data-drop]');if(z){e.preventDefault();z.classList.remove('encima');leerArchivos([...e.dataTransfer.files])}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('.rol-menu').forEach(m=>m.hidden=true);if(e.key==='Escape'&&!$('#ficha').hidden)$('#ficha').hidden=true;if(e.key==='Enter'&&e.target.matches('tr[tabindex]'))e.target.click()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('.rol-menu').forEach(m=>m.hidden=true);if(e.key==='Escape'&&!$('#ficha').hidden)$('#ficha').hidden=true;else if(e.key==='Escape'&&ST.tab==='visitas'&&ST.vpaso==='form')salirVisita();if(e.key==='Enter'&&e.target.matches('tr[tabindex]'))e.target.click()});
 document.addEventListener('change',e=>{if(e.target.matches('[data-archivos]'))leerArchivos([...e.target.files]);const s=e.target.closest('select[data-f]');if(s){ST.f[s.dataset.f]=s.value;fill()}const v=e.target.closest('select[data-vz]');if(v){ST.vz=v.value;if(!pendientes().includes(ST.vsel))ST.vsel=null;fill()}});
 document.addEventListener('submit',e=>{if(e.target.matches('[data-fam]')){e.preventDefault();ST.cod=$('#cod').value;fill()}});
 document.addEventListener('input',e=>{const t=e.target;
@@ -1029,10 +1036,48 @@ CSS01 = CSS_ROL + """
 .a-al-izq{display:grid;grid-template-rows:1fr auto;gap:14px;min-height:0}.a-al-der{display:grid;grid-template-rows:auto 1fr;gap:14px;min-height:0}
 .pag{padding:20px 24px}
 .a-pub{display:grid;grid-template-columns:1fr 460px;gap:14px;padding:14px;height:100%}
-.a-vis{display:grid;grid-template-columns:420px 1fr;gap:14px;padding:14px;height:100%}.a-vis[data-paso=form]{grid-template-columns:1fr}
+.a-vis{display:grid;grid-template-columns:420px 1fr;gap:14px;padding:14px;height:100%}
 .vis-col .vis-z{margin-bottom:10px}.vis-z input{padding:6px 8px;border:1px solid var(--borde);border-radius:6px;background:var(--superficie);color:var(--texto)}
 .vis-col{display:flex;flex-direction:column;gap:14px;min-height:0}.vis-col>.scroll{flex:1;min-height:0}.vis-sel{display:grid;gap:4px}.vis-sel .btn.prim{margin-top:8px;min-height:44px}.vis-sel-id{font-weight:700;font-size:17px}
-.vis-form{display:grid;grid-template-columns:min(390px,100%);justify-content:center;align-content:start;gap:12px}.vis-form>.btn{justify-self:start}.vis-form .tel{width:auto}
+/* Visita (página) */
+.subnav[hidden]{display:none}
+.vp-loc .zoom{display:none}
+.a-vis[data-paso=form]{display:block;padding:0;height:auto;min-height:100%}
+.vp{min-height:100%;display:flex;flex-direction:column}
+.vp-cab{background:var(--superficie);border-bottom:1px solid var(--borde);padding:16px 24px}
+.vp-cab-in,.vp-cuerpo,.vp-acc-in{width:100%;max-width:1192px;margin:0 auto}
+.vp-cab-in{display:grid;grid-template-columns:auto 1fr auto;gap:8px 20px;align-items:center}
+.vp-tit h1{font-size:22px;margin:0}
+.vp-cuerpo{flex:1;display:grid;grid-template-columns:360px minmax(0,760px);gap:24px;padding:24px;align-items:start}
+.vp-ficha{position:sticky;top:24px;padding:16px}
+.vp-ficha summary{display:none;list-style:none;cursor:pointer;font-weight:600;min-height:44px;align-items:center;justify-content:space-between}
+.vp-ficha summary::-webkit-details-marker{display:none}.vp-ficha summary::after{content:'▾';color:var(--texto-suave)}.vp-ficha details[open] summary::after{content:'▴'}
+.vp-ficha-in{display:grid;gap:14px}.vp-ficha .h{margin-bottom:4px}
+.vp-per{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}.vp-per div{background:var(--hover);border-radius:var(--radio);padding:8px 10px}.vp-per dd{margin:0;font-size:18px;font-weight:700}
+.vp-clave{background:var(--hover);border-radius:var(--radio);padding:8px 10px}
+.vp-loc{height:200px;box-shadow:none}
+.vp-form{display:grid;gap:16px}
+.vp-sec{padding:20px 24px;display:grid;gap:14px}.vp-sec h2{margin:0}
+.vp-sec fieldset{border:0;margin:0;padding:0;min-width:0}.vp-sec legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
+.vp-sec .campo{display:grid;gap:6px;font-size:13px;font-weight:600}
+.vp-sec select,.vp-sec input[type=number],.vp-sec textarea{padding:10px 12px;border:1px solid #CBD5E1;border-radius:var(--radio);font:inherit;font-weight:400;background:var(--superficie);color:var(--texto);min-height:44px;width:100%}
+.vp-sec textarea{resize:vertical}
+.vp-2{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}.vp-ops{display:flex;gap:12px}.vp-num{max-width:220px}
+.vp-sec .op{display:flex;gap:10px;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--borde);border-radius:var(--radio);cursor:pointer}.vp-ops .op{min-width:96px}
+.vp-sec .op:has(:checked){border-color:var(--color-foco);background:#2563EB0F}
+.vp-foto{min-height:44px}
+.vp-acc{position:sticky;bottom:0;z-index:5;background:var(--superficie);border-top:1px solid var(--borde);box-shadow:0 -4px 16px -4px rgb(15 23 42 / 0.12);padding:12px 24px}
+.vp-acc-in{display:flex;gap:12px;align-items:center;justify-content:flex-end}.vp-acc-in .et{margin-right:auto;max-width:56ch}
+.vp-acc .btn{min-height:44px;padding:0 20px}
+@media (max-width:1199px){
+.vp-cab{padding:12px 16px}.vp-cab-in{grid-template-columns:1fr auto}.vp-cab-in>.btn{grid-column:1/-1;justify-self:start}
+.vp-cuerpo{grid-template-columns:minmax(0,1fr);max-width:792px;padding:16px;gap:16px}
+.vp-ficha{position:static;padding:4px 16px}.vp-ficha summary{display:flex}.vp-ficha details[open]{padding-bottom:12px}
+.vp-acc{padding:10px 16px}
+}
+@media (max-width:640px){
+.vp-2{grid-template-columns:1fr}.vp-sec{padding:16px}.vp-acc-in .et{display:none}.vp-acc-in .btn{flex:1}
+}
 .a-cond{display:grid;grid-template-rows:auto 1fr;gap:14px;padding:14px;height:100%}.a-cond-g{display:grid;grid-template-columns:1fr 560px;gap:14px;min-height:0}
 .a-esc{display:grid;grid-template-columns:400px 1fr 540px;gap:14px;padding:14px;height:100%}.a-esc-c{display:grid;grid-template-rows:auto 1fr;gap:14px;min-height:0}
 .cajon-bar{display:none}

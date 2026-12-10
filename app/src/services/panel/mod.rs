@@ -60,8 +60,9 @@ impl Resumen {
 }
 
 const CLAVES_CAMPO: [&str; 9] = ["vb", "base", "inm", "od", "op", "zonas", "fil", "umbrales", "fichas"];
-const CAMPOS_INMUEBLE_CAMPO: [&str; 16] = [
-    "id", "x", "y", "n", "p", "pr", "z", "t", "b", "l", "v", "q", "dir", "me", "mo", "cl",
+/// Campo ve cuántas personas hay (solo conteos, sin datos de cada persona) para preparar la visita.
+const CAMPOS_INMUEBLE_CAMPO: [&str; 20] = [
+    "id", "x", "y", "n", "p", "pr", "z", "t", "b", "l", "v", "q", "dir", "me", "mo", "cl", "pe", "m5", "ma", "di",
 ];
 const CLAVES_PUBLICO: [&str; 8] = ["vb", "base", "zonas", "barrios", "fichas", "pca", "fil", "umbrales"];
 const CAMPOS_ZONA_PUBLICO: [&str; 14] = [
