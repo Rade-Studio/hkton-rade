@@ -146,8 +146,12 @@ export function horaCorta(h: string): string {
     return m ? `${Number(m[2])} ${MESES[Number(m[1]) - 1]} · ${m[3]}` : h;
 }
 
+/** Hueco que dejan las pestañas de texto horizontal (S8) a la derecha: 128 px de pestaña más 8 de aire.
+ *  Las hojas abren a la izquierda de ese hueco (`right: 136px` en app.css). */
+export const MARGEN_PEST = 136;
+
 /** Ancho del panel ancho de la derecha (S7), el mismo que fija app.css para `.pl-card.amplia`. */
 export function anchoPanel(vw: number): number {
-    const a = vw < 1100 ? Math.min(vw - 208, Math.max(560, vw * 0.62)) : Math.min(820, Math.max(560, vw * 0.48));
+    const a = vw < 1100 ? Math.min(vw - 296, 560) : Math.min(820, Math.max(560, vw * 0.48));
     return Math.round(a);
 }

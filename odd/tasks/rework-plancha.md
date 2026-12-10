@@ -23,6 +23,7 @@ Mapa a pantalla completa con hojas flotantes, pestañas verticales a la derecha,
   - Hojas elegidas: Zona e Inmueble, Plan, Clima y Datos.
   - Tamaño elegido: «Panel ancho a la derecha» (≈45–50 % del ancho, el mapa sigue visible a la izquierda).
   - Despliegue: «Esperar todo junto».
+- **S8** «Necesito cambiar estos tabs, para que se vean apilados en la misma lateral derecha, pero los textos horizontales para mejor visibilidad» (captura: pestañas verticales de 40×88 al borde derecho —Resumen, Filtros, Prioridad, Plan, Clima, Datos— con el texto girado).
 
 ## Tasks
 
@@ -35,6 +36,7 @@ Mapa a pantalla completa con hojas flotantes, pestañas verticales a la derecha,
 | T5 | S1, S3 | Campo como el diseño: Filtros, Prioridad, Visitas (pendientes/hechas) y Zona/Inmueble con la clave. «Realizar visita» abre el formulario completo con el estilo nuevo. | feat/rework-campo |
 | T6 | S6, S1, S2, S5 | Vista ciudadana como Ciudadano.dc.html y CiudadanoMovil.dc.html: inicio, pasos 1–5, fin, reporte y ciudad (capturas 18–31), con los datos públicos agregados y la clave de visita actuales. | feat/rework-ciudadania (hecho) |
 | T7 | S7 | Panel ancho a la derecha (≈45–50 %) para Zona, Inmueble, Plan, Clima y Datos, con el contenido reorganizado para aprovechar el ancho; el resto de hojas sigue en 304 px. | feat/rework-panel-ancho |
+| T8 | S8 | Pestañas apiladas a la derecha con texto horizontal:<br>- 128×44 px, rótulo a la izquierda y chevron, activa invertida;<br>- mismo orden y reglas de visibilidad;<br>- hojas y panel ancho abren a la izquierda (`right: 136px`), `anchoPanel` y cámara con `MARGEN_PEST`;<br>- 720–1099 px: panel de `min(100vw − 296px, 560px)`; bajo 720 px sigue la barra inferior. | feat/pestanas-horizontales |
 
 ## Log
 

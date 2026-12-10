@@ -3077,20 +3077,21 @@ button {
 }
 .pl-fila {
     position: relative;
-    height: var(--pest-h, 88px);
+    height: var(--pest-h, 44px);
 }
+/* S8: pestañas apiladas a la derecha con el texto horizontal */
 .plancha .pest {
-    width: 40px;
-    height: var(--pest-h, 88px);
-    padding: 0;
+    width: 128px;
+    height: var(--pest-h, 44px);
+    padding: 0 12px;
     border: 1px solid var(--tinta);
     border-right: 0;
     border-radius: 2px 0 0 2px;
     background: #fff;
     display: flex;
-    flex-direction: column;
+    flex-direction: row-reverse;
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
     gap: 8px;
     cursor: pointer;
     color: var(--tinta);
@@ -3104,8 +3105,6 @@ button {
     color: #fff;
 }
 .plancha .nom {
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
     font-family: var(--fuente-rotulo);
     font-size: 13px;
     font-weight: 600;
@@ -3120,7 +3119,7 @@ button {
 }
 .plancha .caja {
     position: absolute;
-    right: 48px;
+    right: 136px;
     top: var(--top, 0);
     opacity: 0;
     visibility: hidden;
@@ -4013,7 +4012,7 @@ button {
     .pl-fila.amplia .caja {
         position: fixed;
         top: 16px;
-        right: 48px;
+        right: 136px;
         bottom: 80px;
     }
     .pl-card.amplia {
@@ -4216,6 +4215,7 @@ button {
         min-width: 64px;
         height: 48px;
         flex-direction: row;
+        justify-content: center;
         gap: 4px;
         padding: 0 10px;
         border: 0;
@@ -4224,10 +4224,6 @@ button {
     }
     .pl-fila:first-child .pest {
         border-left: 0;
-    }
-    .plancha .nom {
-        writing-mode: horizontal-tb;
-        transform: none;
     }
     .plancha .chev {
         display: none;
@@ -4271,7 +4267,7 @@ button {
 }
 @media (max-width: 1099px) and (min-width: 720px) {
     .pl-card.amplia {
-        width: min(calc(100vw - 208px), max(560px, 62vw));
+        width: min(calc(100vw - 296px), 560px);
     }
 }
 @media (max-width: 1023px) and (min-width: 720px) {
