@@ -71,4 +71,21 @@ describe('consultas en segundo plano', () => {
         const c = crearConsultas<P, string>(clave);
         expect(c.leer()).toBe(c.leer());
     });
+
+    test('vaciar olvida lo pedido y descarta el resultado de la consulta que corría', async () => {
+        const c = crearConsultas<P, string>(clave);
+        const d = diferida<string | { error: string }>();
+        const pedido = { criterio: 'criticos', monto: 5 };
+        const corriendo = c.pedir(pedido, () => d.promesa, 1000);
+        expect(c.leer().enCurso).toBe(true);
+
+        c.vaciar();
+        expect(c.leer()).toEqual({ ultima: null, enCurso: false });
+        expect(c.de(pedido)).toBeNull();
+
+        d.resolver('opinión sobre las zonas de antes');
+        await corriendo;
+        expect(c.leer()).toEqual({ ultima: null, enCurso: false });
+        expect(c.de(pedido)).toBeNull();
+    });
 });

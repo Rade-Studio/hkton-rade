@@ -19,6 +19,8 @@ export function crearConsultas<P, T>(clave: (p: P) => string) {
     const enVuelo = new Map<string, Promise<void>>();
     const oyentes = new Set<() => void>();
     let ultima: string | null = null;
+    // Cambia al vaciar: el resultado de una consulta lanzada antes ya no se guarda.
+    let tanda = 0;
     let foto: Foto<P, T> = { ultima: null, enCurso: false };
 
     const cambiar = () => {
@@ -41,7 +43,9 @@ export function crearConsultas<P, T>(clave: (p: P) => string) {
             }
             entradas.set(k, { estado: 'esperando', pedido, inicio: ahora });
             cambiar();
+            const lanzada = tanda;
             const p = f(pedido).then((r) => {
+                if (lanzada !== tanda) return;
                 enVuelo.delete(k);
                 const e =
                     r && typeof r === 'object' && 'error' in r && typeof r.error === 'string'
@@ -54,6 +58,14 @@ export function crearConsultas<P, T>(clave: (p: P) => string) {
             return p;
         },
         de: (pedido: P) => entradas.get(clave(pedido)) ?? null,
+        /** Olvida todo, también lo que corre: lo pedido antes ya no corresponde a lo que hay ahora. */
+        vaciar: () => {
+            tanda += 1;
+            entradas.clear();
+            enVuelo.clear();
+            ultima = null;
+            cambiar();
+        },
         leer: () => foto,
         suscribir: (f: () => void) => {
             oyentes.add(f);

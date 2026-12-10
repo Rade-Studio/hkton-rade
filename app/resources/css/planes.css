@@ -247,5 +247,8 @@
     position: sticky;
     bottom: 0;
     z-index: 2;
-    box-shadow: 0 -10px 0 0 var(--papel);
+    /* tapa lo que pasa por encima y por debajo del botón al desplazar */
+    box-shadow:
+        0 -10px 0 0 var(--papel),
+        0 28px 0 0 var(--papel);
 }

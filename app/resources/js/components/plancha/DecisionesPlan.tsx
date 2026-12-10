@@ -1,3 +1,4 @@
+import { consultasIa } from '../../lib/ia';
 import '../../../css/decisiones.css';
 import '../../../css/planes.css';
 
@@ -151,6 +152,8 @@ export default function DecisionesPlan({
         setHecho(m);
         setNuevo(id);
         setParte('aprobados');
+        // Las zonas de cada estrategia cambian con el plan nuevo: la opinión pedida antes ya no aplica.
+        consultasIa.vaciar();
         inter.recargar();
         setRev((r) => r + 1);
     };
@@ -487,7 +490,10 @@ function Seguimiento({
         const res = await avanzarIntervencion(id, a, null);
         setEnCurso(null);
         if (typeof res === 'string') setError(res);
-        else recargar();
+        else {
+            if (a === 'cancelada') consultasIa.vaciar();
+            recargar();
+        }
     };
     return (
         <>
