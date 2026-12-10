@@ -68,6 +68,7 @@ export async function guardarVisita(visita: NuevaVisita): Promise<string | null>
     if (!r) return 'No se pudo conectar con el servidor. La visita no se guardó.';
     if (r.ok) return null;
     if (r.status === 403) return 'Tu sesión no puede guardar visitas. Vuelve a iniciar sesión.';
+    if (r.status === 429) return 'Estás guardando visitas muy rápido. Espera un minuto y vuelve a intentar.';
     if (r.status === 422) {
         const cuerpo = (await r.json().catch(() => null)) as { errors?: Record<string, string[]> } | null;
         return Object.values(cuerpo?.errors ?? {})[0]?.[0] ?? 'Revisa los datos de la visita.';
