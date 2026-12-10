@@ -7,6 +7,7 @@ pub mod datos;
 pub mod limpieza;
 pub mod modelo;
 pub mod plan;
+pub mod robustez;
 pub mod salidas;
 
 pub use datos::{Datos, Error, cargar};

@@ -1,6 +1,6 @@
 //! CLI: `riesgo --datos <dir> --salida <dir>`
 
-use riesgo::{Pesos, calcular, planear, salidas};
+use riesgo::{Pesos, calcular, planear, robustez, salidas};
 use std::path::PathBuf;
 
 fn main() -> Result<(), riesgo::Error> {
@@ -23,6 +23,15 @@ fn main() -> Result<(), riesgo::Error> {
     let (d, calidad, mut resultados) = calcular(&datos, &pesos)?;
     let plan = planear(&d, &mut resultados, &pesos);
     let ind = salidas::escribir_todo(&salida, &d, &calidad, &resultados, &plan, &pesos)?;
+    let rob = robustez::analizar(
+        &resultados,
+        &calidad,
+        &pesos,
+        robustez::SEMILLA,
+        robustez::CORRIDAS,
+        &robustez::Rangos::default(),
+    );
+    salidas::escribir_robustez(&salida, &rob)?;
 
     println!("Calidad de datos ({} filas leídas):", calidad.filas_leidas);
     for r in &calidad.reglas {
@@ -66,6 +75,13 @@ fn main() -> Result<(), riesgo::Error> {
             z.id_zona, z.nombre_zona, z.por_nivel["critico"].inmuebles
         );
     }
+    println!(
+        "Robustez ({} corridas, semilla {}): {} de {} críticos nunca bajan de alto",
+        rob.corridas,
+        rob.semilla,
+        rob.criticos_nunca_bajan_de_alto,
+        rob.resumen["critico"].total
+    );
     println!("Salidas escritas en {}", salida.display());
     Ok(())
 }
