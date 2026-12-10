@@ -245,11 +245,15 @@ async fn solo_planeacion_ve_y_envia_avisos(app: Application) -> laravel::Result<
 async fn una_zona_que_no_existe_no_se_avisa(app: Application) -> laravel::Result<()> {
     let user = planeacion().await?;
 
-    app.post("/api/avisos")
+    let response = app
+        .post("/api/avisos")
         .acting_as(&user)
         .json(json!({ "zona": "ZZ-99" }))
-        .await
-        .assert_invalid(&["zona"]);
+        .await;
+
+    response.assert_invalid(&["zona"]);
+    assert_eq!(response.json()["errors"]["zona"][0], "La zona ZZ-99 no existe.");
+    assert!(response.json()["errors"]["nivel"].is_null());
 
     app.assert_database_count("avisos", 0).await;
     Ok(())
@@ -598,5 +602,111 @@ async fn el_boton_de_condicion_usa_la_variante_que_ve_planeacion(app: Applicatio
         .assert_invalid(&["condicion"]);
 
     assert_eq!(Aviso::query().count().await?, 1);
+    Ok(())
+}
+
+#[laravel::test(app = con_telnyx)]
+async fn un_sms_que_no_salio_por_falta_de_conexion_se_reintenta(app: Application) -> laravel::Result<()> {
+    app.swap(panel_con_alerta());
+    let http = client::fake()
+        .with(
+            "api.telnyx.com/*",
+            client::sequence()
+                .push(client::failed_connection())
+                .push(client::failed_connection())
+                .when_empty(json!({ "data": { "id": "msg-ok" } })),
+        )
+        .prevent_stray_requests();
+
+    app.tick(TAREA).await?;
+    let envios = AvisoEnvio::query().get().await?;
+    assert!(envios.iter().all(|e| e.estado == EstadoEnvio::Error));
+
+    app.travel(1.hours());
+    app.tick(TAREA).await?;
+
+    http.assert_sent_count(4);
+    let avisos = Aviso::query().order_by(Aviso::id).get().await?;
+    assert_eq!(avisos.len(), 2);
+    assert_eq!(avisos[1].estado, EstadoAviso::Enviado);
+    Ok(())
+}
+
+#[laravel::test(app = con_telnyx)]
+async fn un_sms_aceptado_con_respuesta_ilegible_no_se_reenvia(app: Application) -> laravel::Result<()> {
+    app.swap(panel_con_alerta());
+    let http = client::fake()
+        .with(
+            "api.telnyx.com/*",
+            client::sequence()
+                .push(client::response().status(200).body("<html>ok</html>"))
+                .push(
+                    client::response()
+                        .status(503)
+                        .json(json!({ "errors": [{ "detail": "Caido" }] })),
+                )
+                .when_empty(json!({ "data": { "id": "msg-ok" } })),
+        )
+        .prevent_stray_requests();
+
+    app.tick(TAREA).await?;
+    let envios = AvisoEnvio::query().order_by(AvisoEnvio::id).get().await?;
+    assert_eq!(envios[0].estado, EstadoEnvio::Incierto);
+    assert_eq!(envios[1].estado, EstadoEnvio::Error);
+
+    app.travel(1.hours());
+    app.tick(TAREA).await?;
+
+    let enviados = http.sent();
+    assert_eq!(enviados.len(), 3);
+    assert_eq!(enviados[2].data()["to"], DESTINOS[1]);
+    let avisos = Aviso::query().order_by(Aviso::id).get().await?;
+    assert_eq!(avisos.len(), 2);
+    assert_eq!(avisos[1].estado, EstadoAviso::Enviado);
+
+    app.travel(1.hours());
+    app.tick(TAREA).await?;
+    http.assert_sent_count(3);
+    Ok(())
+}
+
+#[laravel::test]
+async fn en_modo_registro_la_tarea_anota_una_vez_por_zona_cada_12_horas(app: Application) -> laravel::Result<()> {
+    app.swap(panel_con_alerta());
+    let http = client::fake();
+
+    app.tick(TAREA).await?;
+    app.travel(1.hours());
+    app.tick(TAREA).await?;
+    app.travel(10.hours());
+    app.tick(TAREA).await?;
+    assert_eq!(Aviso::query().count().await?, 1);
+
+    app.travel(2.hours());
+    app.tick(TAREA).await?;
+    assert_eq!(Aviso::query().count().await?, 2);
+    assert!(
+        Aviso::query()
+            .get()
+            .await?
+            .iter()
+            .all(|a| a.estado == EstadoAviso::Registro)
+    );
+    http.assert_nothing_sent();
+    Ok(())
+}
+
+#[laravel::test(app = con_telnyx)]
+async fn la_tarea_falla_si_fallan_todas_las_zonas(app: Application) -> laravel::Result<()> {
+    app.swap(panel_con_dos_alertas());
+    let http = telnyx_falso();
+    db::query!("CREATE TRIGGER falla_todas BEFORE INSERT ON avisos BEGIN SELECT RAISE(ABORT, 'falla de prueba'); END;")
+        .unprepared()
+        .await?;
+
+    assert!(app.tick(TAREA).await.is_err());
+
+    app.assert_database_count("avisos", 0).await;
+    http.assert_nothing_sent();
     Ok(())
 }
