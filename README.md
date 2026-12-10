@@ -1,14 +1,14 @@
 <div align="center">
 
-<img src="docs/img/banner.svg" alt="Territorio Previene: planeación de la prevención del riesgo por zona" width="100%">
+<img src="docs/img/banner.svg" alt="Jiala: anticipar para proteger. Prevención del riesgo por zona, del plan con presupuesto al aviso a la comunidad" width="100%">
 
-<p>Herramienta web para planear la prevención del riesgo por zona: mapa de inmuebles en zona de amenaza, puntaje de riesgo explicable (0–100), plan por zona (mitigar, reubicar, vigilar y controlar la ocupación, comunicar), orden de intervención y meta de reducción.</p>
+<p><b>Jiala</b> es una herramienta web para planear la prevención del riesgo por zona: mapa de inmuebles en zona de amenaza, puntaje de riesgo explicable (0–100), plan por zona (mitigar, reubicar, vigilar y controlar la ocupación, comunicar), orden de intervención y meta de reducción.</p>
 
 <p>
 <a href="https://github.com/Rade-Studio/hkton-rade/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Rade-Studio/hkton-rade/ci.yml?branch=main&style=flat-square&label=CI"></a>
 <a href="https://github.com/Rade-Studio/hkton-rade/releases/latest"><img alt="Última versión" src="https://img.shields.io/github/v/release/Rade-Studio/hkton-rade?style=flat-square&label=versi%C3%B3n"></a>
-<a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-15191e?style=flat-square"></a>
-<a href="https://previene.radestudio.org"><img alt="Demo en línea" src="https://img.shields.io/badge/demo-en%20l%C3%ADnea-a61b1b?style=flat-square"></a>
+<a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-033b37?style=flat-square"></a>
+<a href="https://previene.radestudio.org"><img alt="Demo en línea" src="https://img.shields.io/badge/demo-en%20l%C3%ADnea-02756c?style=flat-square"></a>
 </p>
 
 <p>

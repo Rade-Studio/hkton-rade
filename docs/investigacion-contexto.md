@@ -1,8 +1,8 @@
 # Investigación: Gestión del Riesgo Territorial en Colombia y Problemáticas Urbanas
 
-Documento de investigación de contexto para el reto **«Territorio Previene»** (*Hackatón Territorios Inteligentes*). Sintetiza el marco legal vigente, el flujo operativo real de las entidades territoriales, los sistemas de información existentes y las dificultades observadas en las zonas urbanas expuestas a inundaciones, deslizamientos e incendios de cobertura vegetal.
+Documento de investigación de contexto para el reto **«Jiala»** (*Hackatón Territorios Inteligentes*). Sintetiza el marco legal vigente, el flujo operativo real de las entidades territoriales, los sistemas de información existentes y las dificultades observadas en las zonas urbanas expuestas a inundaciones, deslizamientos e incendios de cobertura vegetal.
 
-> **Cómo lo usa Territorio Previene** (resumen del equipo; el documento original sigue abajo sin cambios)
+> **Cómo lo usa Jiala** (resumen del equipo; el documento original sigue abajo sin cambios)
 >
 > | Proceso de la Ley 1523 | Qué hace la app | Pantalla |
 > |---|---|---|
@@ -46,7 +46,7 @@ La información necesaria para construir planes preventivos existe, pero opera e
 
 ### Implicación para el Documento de Integración del reto
 
-La solución de **«Territorio Previene»** cierra esta brecha actuando como una capa de interoperabilidad liviana:
+La solución de **«Jiala»** cierra esta brecha actuando como una capa de interoperabilidad liviana:
 
 - Consume geometrías de amenaza y cauces en estándares abiertos (**GeoJSON** / WGS84) provenientes del POT y el SGC.
 - Integra atributos prediales (Catastro) y sociales (SISBÉN) mediante **API REST** con separación estricta de tablas y control por roles, sin exponer datos personales en vistas públicas.

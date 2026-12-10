@@ -1,6 +1,6 @@
-# Documento de integración — Territorio Previene
+# Documento de integración — Jiala
 
-Entregable 4 del reto. Describe cómo **se conectaría** Territorio Previene con los sistemas institucionales. La integración real con esos sistemas está fuera del alcance del reto: hoy el prototipo trabaja con el sample del organizador (`docs/sample_datos_reto_prevencion/`). Lo que no existe todavía se marca como **previsto**.
+Entregable 4 del reto. Describe cómo **se conectaría** Jiala con los sistemas institucionales. La integración real con esos sistemas está fuera del alcance del reto: hoy el prototipo trabaja con el sample del organizador (`docs/sample_datos_reto_prevencion/`). Lo que no existe todavía se marca como **previsto**.
 
 | Pregunta del reto | Sección |
 |---|---|
