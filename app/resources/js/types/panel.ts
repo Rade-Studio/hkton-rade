@@ -82,13 +82,35 @@ export interface Zona {
     cauce: string;
     cx: number;
     cy: number;
-    /** % de inmuebles crítico o alto */
-    pca: number;
+    /** % de inmuebles crítico o alto (nulo en la vista pública si dejaría deducir un conteo oculto) */
+    pca: number | null;
     coro: string;
     inm: number;
     crit: number;
     per: number;
     geo?: ZonaGeo;
+    /** Solo en la vista pública. Cada conteo es nulo si va de 1 a 4 o si dejaría deducir uno oculto. */
+    niv?: Record<Nivel, number | null>;
+    /** personas por nivel */
+    pniv?: Record<Nivel, number | null>;
+    /** personas de la zona */
+    pt?: number | null;
+    /** en viviendas críticas: menores de 5, adultos mayores y personas con discapacidad */
+    vc?: { m5: number | null; ma: number | null; di: number | null };
+    plan?: PlanPublico | null;
+}
+
+/** Plan público de la zona, sin costos. */
+export interface PlanPublico {
+    /** lugar en el orden de atención (1 = primero) */
+    ord: number;
+    med: Medida;
+    /** nombre de la obra de mitigación, si la hay */
+    obra: string | null;
+    /** viviendas por medida */
+    mez: Partial<Record<Medida, number | null>>;
+    /** nivel de la zona después del plan; nulo si la zona tiene pocas viviendas */
+    np: Nivel | null;
 }
 
 export interface FilaPlan {

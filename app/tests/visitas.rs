@@ -261,3 +261,47 @@ async fn el_tope_de_observaciones_cuenta_caracteres_no_bytes(app: Application) -
     app.assert_database_count("visitas", 1).await;
     Ok(())
 }
+
+async fn guardar(app: &Application, user: &User, n: u32) -> u16 {
+    let mut cuerpo = visita();
+    cuerpo["id_inmueble"] = json!(format!("INM-{n:05}"));
+    app.post("/api/visitas")
+        .acting_as(user)
+        .json(cuerpo)
+        .await
+        .status()
+        .as_u16()
+}
+
+#[laravel::test]
+async fn mas_de_20_visitas_por_minuto_responden_429_y_no_se_guardan(app: Application) -> laravel::Result<()> {
+    let campo = User::factory().con_rol(Rol::Campo).create().await?;
+    app.freeze_time();
+    for n in 1..=20 {
+        assert_eq!(guardar(&app, &campo, n).await, 201, "visita {n}");
+    }
+
+    assert_eq!(guardar(&app, &campo, 21).await, 429);
+
+    app.assert_database_count("visitas", 20).await;
+    let esperados: Vec<String> = (1..=20).map(|n| format!("INM-{n:05}")).collect();
+    let mut recibidos: Vec<String> = serde_json::from_value(visitados(&app, &campo).await).unwrap();
+    recibidos.sort();
+    assert_eq!(recibidos, esperados);
+    Ok(())
+}
+
+#[laravel::test]
+async fn el_limite_de_visitas_es_por_usuario(app: Application) -> laravel::Result<()> {
+    let campo = User::factory().con_rol(Rol::Campo).create().await?;
+    let otro = User::factory().con_rol(Rol::Campo).create().await?;
+    app.freeze_time();
+    for n in 1..=20 {
+        assert_eq!(guardar(&app, &campo, n).await, 201, "visita {n}");
+    }
+    assert_eq!(guardar(&app, &campo, 21).await, 429);
+
+    assert_eq!(guardar(&app, &otro, 21).await, 201);
+    app.assert_database_count("visitas", 21).await;
+    Ok(())
+}

@@ -30,7 +30,9 @@ pub fn routes(route: &mut Router) {
         .post("/api/avisos", avisos::store)
         .middleware(Throttle::per_minute(6).bucket("avisos"));
     route.get("/api/visitas", visitas::index);
-    route.post("/api/visitas", visitas::store);
+    route
+        .post("/api/visitas", visitas::store)
+        .middleware(Throttle::per_minute(20).bucket("visitas"));
     route.get("/api/reportes", reportes::index);
     route.get("/politica-de-datos", politica::show);
 

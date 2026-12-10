@@ -1,4 +1,4 @@
-import type { Nivel, NivelClima, PanelDatos, TipoAmenaza, Zona } from '../../types/panel';
+import type { Medida, Nivel, NivelClima, PanelDatos, TipoAmenaza, Zona } from '../../types/panel';
 
 /** Colores y textos de Ciudadano.dc.html (design/plancha). */
 export const NIV: Record<Nivel, string> = { critico: '#a61b1b', alto: '#dd5a12', medio: '#e3a008', bajo: '#2a8c80' };
@@ -46,12 +46,23 @@ export function nivelZona(d: PanelDatos, z: Zona): Nivel | null {
     return z.mp >= u.critico ? 'critico' : z.mp >= u.alto ? 'alto' : z.mp >= u.medio ? 'medio' : 'bajo';
 }
 
-/** Zonas de mayor a menor % de viviendas en riesgo alto o crítico (el orden de atención no es público). */
+/** Zonas en el orden de atención del plan; sin plan, de mayor a menor % en riesgo alto o crítico. */
 export function ordenRiesgo(d: PanelDatos): string[] {
-    return Object.keys(d.zonas).sort((a, b) => d.zonas[b].pca - d.zonas[a].pca || a.localeCompare(b));
+    const ord = (id: string) => d.zonas[id].plan?.ord ?? Infinity;
+    const pca = (id: string) => d.zonas[id].pca ?? -1;
+    return Object.keys(d.zonas).sort((a, b) => ord(a) - ord(b) || pca(b) - pca(a) || a.localeCompare(b));
 }
 
-/** Conteo público: de 1 a 4 se muestra «<5» para que nadie identifique a un hogar. */
-export const conteo = (n: number) => (n > 0 && n < 5 ? '<5' : n.toLocaleString('es-CO'));
+/** Conteo público: el servidor manda nulo si va de 1 a 4 o si dejaría deducir otro; se muestra «—». */
+export const conteo = (n: number | null | undefined) =>
+    n == null ? '—' : n > 0 && n < 5 ? '<5' : n.toLocaleString('es-CO');
+
+export const MEDIDA: Record<Medida, string> = {
+    reubicar: 'Reubicación',
+    obra: 'Obra de mitigación',
+    mejoramiento: 'Mejoramiento de vivienda',
+    vigilar: 'Vigilar y controlar la ocupación',
+    comunicar: 'Información y preparación',
+};
 
 export const soloCel = (t: string) => t.replace(/[^\d ]/g, '');

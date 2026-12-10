@@ -20,29 +20,13 @@
 ```
 
 - **Mismo binario**: `app/Cargo.toml` depende de `riesgo = { path = "../crates/riesgo" }`. Es una llamada a función, sin HTTP ni segundo servicio que desplegar.
-- **Crate separado**: el motor no importa nada de Laravel. Se prueba con `cargo test -p riesgo`, genera los entregables 2 y 3 con su CLI aunque la web falle, y no se rompe si la beta de Laravel Rust cambia su API.
+- **Crate separado**: el motor no importa nada de Laravel. Se prueba con `cargo test --manifest-path crates/riesgo/Cargo.toml`, genera los entregables 2 y 3 con su CLI aunque la web falle, y no se rompe si la beta de Laravel Rust cambia su API.
 - **Lo que NO hacemos**: escribir el modelo dentro de handlers o modelos de Laravel.
 - **Rendimiento**: 910 inmuebles se calculan en milisegundos. El motor corre al arrancar y cada vez que se simula una medida («¿y si reubico esta zona?»).
 
-## Contrato de datos (definirlo en la primera hora)
+## Contrato de la API
 
-El frontend arranca con un JSON de ejemplo en `app/resources/js/fixtures/` mientras el motor se termina. Forma mínima:
-
-```jsonc
-// GET /api/inmuebles  (solo rol funcionario)
-{ "id": "INM-00001", "lat": 10.967, "lon": -74.781, "id_zona": "ZI-01",
-  "barrio": "San Isidro", "localidad": "Localidad Suroriente", "tipo_amenaza": "inundacion",
-  "puntaje": 87.4, "nivel": "critico", "prioridad": 12,
-  "aportes": [ { "variable": "distancia_cauce_m", "valor": 12, "puntos": 31.0, "texto": "A 12 m del cauce" } ],
-  "personas": 7, "menores_5": 2, "adultos_mayores": 1, "discapacidad": 0,
-  "medida": "reubicar", "puntaje_con_plan": 0.0, "nivel_con_plan": "sin_exposicion",
-  "calidad": ["coordenadas_invertidas_corregidas"] }
-
-// GET /api/zonas.geojson        (público: solo agregados por zona)
-// GET /api/plan                 (zona, medida, regla, orden, inmuebles, personas, costo, meta)
-// GET /api/indicadores          (conteos por nivel, población vulnerable, meta de reducción)
-// GET /api/calidad              (cada error detectado, cuántos y la regla aplicada)
-```
+Las rutas reales, quién puede llamarlas y qué devuelven están en [integracion.md](integracion.md), sección 2. Los datos que genera el motor se describen en [crates/riesgo/README.md](../crates/riesgo/README.md).
 
 ## Reparto
 
