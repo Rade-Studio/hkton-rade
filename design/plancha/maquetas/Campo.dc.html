@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Vista de campo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Semi+Condensed:ital,wght@0,500;0,600;1,500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Barlow',system-ui,sans-serif;color:#15191e;font-variant-numeric:tabular-nums}
+a{color:#15191e}a:hover{color:#3a414b}
+::selection{background:#15191e;color:#fff}
+.hoja{background:#fff;border:1px solid #15191e;border-radius:2px}
+.mapa{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform 480ms cubic-bezier(.2,0,0,1)}
+.mapa.vivo{transition:none}.nav .mapa{cursor:grab}.nav.agarra .mapa{cursor:grabbing}.nav.agarra .zona,.nav.agarra .pt{cursor:grabbing}
+.fila{position:relative;height:88px}
+.pest{width:40px;height:88px;padding:0;border:1px solid #15191e;border-right:0;border-radius:2px 0 0 2px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;color:#15191e;font:inherit}
+.pest:hover{background:#f1f1ec}
+.abierta .pest{background:#15191e;color:#fff}
+.nom{writing-mode:vertical-rl;transform:rotate(180deg);font-family:'Barlow Semi Condensed',sans-serif;font-size:13px;font-weight:600;letter-spacing:.02em}
+.chev{transition:transform 320ms cubic-bezier(.2,0,0,1)}.abierta .chev{transform:rotate(180deg)}
+.caja{position:absolute;right:48px;opacity:0;visibility:hidden;transform:translateX(10px);transition:opacity 180ms ease,transform 280ms cubic-bezier(.2,0,0,1),visibility 0s linear 280ms}
+.abierta .caja{opacity:1;visibility:visible;transform:none;transition:opacity 180ms ease,transform 280ms cubic-bezier(.2,0,0,1),visibility 0s}
+.card{width:304px;box-sizing:border-box;padding:16px;background:#fff;border:1px solid #15191e;border-radius:2px;overflow:auto;font-size:14px;line-height:1.4}
+.et{margin:0;font-size:12px;font-weight:600;color:#59616c}
+.cifra{margin:0;font-size:40px;font-weight:600;line-height:1;letter-spacing:-.02em}
+.regla{border-top:1px solid #d6d8db}
+.item{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 8px;border:0;border-radius:2px;background:transparent;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.item:hover{background:#f1f1ec}.item.sel,.item.dentro{background:#ebebe4}
+.segs{display:flex;border:1px solid #15191e;border-radius:2px}
+.seg{flex:1;min-height:34px;padding:0 10px;border:0;border-left:1px solid #15191e;background:#fff;font:inherit;font-size:13px;font-weight:500;color:#15191e;cursor:pointer}
+.seg:first-child{border-left:0}.seg:hover{background:#f1f1ec}.seg.on{background:#15191e;color:#fff}
+.sel-in{width:100%;min-height:40px;margin:4px 0 12px;padding:0 8px;border:1px solid #8a9099;border-radius:2px;background:#fff;font:inherit;font-size:14px;color:#15191e}
+.prim{min-height:44px;padding:0 16px;border:1px solid #15191e;border-radius:2px;background:#15191e;color:#fff;font:inherit;font-weight:600;cursor:pointer}.prim:hover{background:#2c333c}.prim:disabled{background:#c9ccd1;border-color:#c9ccd1;color:#59616c;cursor:default}
+.zbtn{width:40px;height:40px;padding:0;border:0;border-left:1px solid #d6d8db;background:#fff;color:#15191e;cursor:pointer;display:flex;align-items:center;justify-content:center}.zbtn:hover{background:#f1f1ec}
+.marca{padding:2px 6px;border-radius:2px;background:#fdf1d6;color:#7a4a00;font-size:12px;font-weight:600}
+.pastilla{padding:3px 8px;border-radius:2px;font-size:12px;font-weight:600}
+.zona{cursor:pointer}
+.pt{cursor:pointer}.pt.tenue{opacity:.12;pointer-events:none}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #1f5fbf;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.mapa,.caja,.abierta .caja,.chev{transition:opacity 150ms ease}.caja{transform:none}}
+</style>
+</helmet>
+<div style="position: relative; height: 900px; overflow: hidden; background: #f3f3f0">
+
+<div class="{{nav.cls}}" style="position: absolute; left: 50%; top: 50%; width: 0; height: 0; touch-action: none" onPointerDown="{{nav.down}}" onPointerMove="{{nav.move}}" onPointerUp="{{nav.up}}" onPointerCancel="{{nav.up}}" onWheel="{{nav.rueda}}" onDoubleClick="{{nav.doble}}">
+<div class="{{nav.mapa}}" style="transform: {{vista.tr}}">
+<img src="/_blob/37adb3ffd2b61d1f523b9b394d5ad3cd" alt="" style="position: absolute; left: -1346px; top: -786px; width: 3882px; height: 3017px; max-width: none">
+<svg viewBox="-1346 -786 3882 3017" style="position: absolute; left: -1346px; top: -786px; width: 3882px; height: 3017px; overflow: visible" role="img" aria-label="Plano de Barranquilla con el riesgo por zona">
+<defs>
+<filter id="calor" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="30"></feGaussianBlur></filter>
+<pattern id="h-alta" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#a61b1b" stroke-width="1.5"></line></pattern>
+<pattern id="h-media" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="9" stroke="#dd5a12" stroke-width="1.2"></line></pattern>
+</defs>
+<g filter="url(#calor)" opacity="{{vista.calorOp}}" style="mix-blend-mode: multiply">
+<polygon points="{{casco}}" fill="#5ea86a" stroke="#5ea86a" stroke-width="60" stroke-linejoin="round" opacity="0.4"></polygon>
+<sc-for list="{{zonas}}" as="z" hint-placeholder-count="14">
+<polygon points="{{z.media}}" fill="{{z.color}}" stroke="{{z.color}}" stroke-width="28" stroke-linejoin="round" opacity="0.8"></polygon>
+<polygon points="{{z.alta}}" fill="{{z.color}}" stroke="{{z.color}}" stroke-width="16" stroke-linejoin="round"></polygon>
+</sc-for>
+</g>
+<sc-for list="{{zonas}}" as="z" hint-placeholder-count="14">
+<polygon class="zona" points="{{z.media}}" fill="{{z.fMedia}}" stroke="{{z.sMedia}}" stroke-width="{{z.wMedia}}" stroke-dasharray="{{z.dash}}" vector-effect="non-scaling-stroke" onClick="{{z.pick}}"></polygon>
+<polygon class="zona" points="{{z.alta}}" fill="{{z.fAlta}}" stroke="{{z.sAlta}}" stroke-width="1" vector-effect="non-scaling-stroke" onClick="{{z.pick}}"></polygon>
+<polyline points="{{z.cauce}}" fill="none" stroke="#2b6f8e" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"></polyline>
+</sc-for>
+<sc-for list="{{agua}}" as="n" hint-placeholder-count="6">
+<text x="{{n.x}}" y="{{n.y}}" text-anchor="middle" font-family="Barlow Semi Condensed, sans-serif" font-style="italic" font-weight="500" font-size="{{vista.fs}}" fill="#4a7387" stroke="#f3f3f0" stroke-width="{{vista.halo}}" paint-order="stroke">{{n.t}}</text>
+</sc-for>
+<sc-for list="{{puntos}}" as="p" hint-placeholder-count="0">
+<circle class="{{p.cls}}" cx="{{p.x}}" cy="{{p.y}}" r="{{p.r}}" fill="{{p.color}}" stroke="{{p.borde}}" stroke-width="{{p.bw}}" vector-effect="non-scaling-stroke" onClick="{{p.pick}}"></circle>
+</sc-for>
+<sc-for list="{{rotulos}}" as="z" hint-placeholder-count="14">
+<text x="{{z.x}}" y="{{z.y}}" text-anchor="middle" font-family="Barlow Semi Condensed, sans-serif" font-weight="600" font-size="{{vista.fz}}" fill="#15191e" stroke="#fff" stroke-width="{{vista.halo}}" paint-order="stroke" style="pointer-events: none">{{z.id}}</text>
+</sc-for>
+<sc-for list="{{est}}" as="e" hint-placeholder-count="0">
+<polygon points="{{e.tri}}" fill="#15191e" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke"></polygon>
+<text x="{{e.x}}" y="{{e.ty}}" text-anchor="middle" font-family="Barlow Semi Condensed, sans-serif" font-weight="600" font-size="{{vista.fz}}" fill="#15191e" stroke="#fff" stroke-width="{{vista.halo}}" paint-order="stroke">{{e.mm}}</text>
+</sc-for>
+</svg>
+</div>
+</div>
+
+<div class="hoja" style="position: absolute; left: 16px; top: 16px; display: flex; align-items: stretch; height: 48px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 14px">
+<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" fill="none" stroke="#15191e" stroke-width="1.5"></rect><path d="M1 13L13 1M1 21L21 1M9 21L21 9" stroke="#a61b1b" stroke-width="1.5"></path></svg>
+<p style="margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em">Territorio Previene</p>
+</div>
+<div style="display: flex; flex-direction: column; justify-content: center; padding: 0 14px; border-left: 1px solid #d6d8db">
+<span style="font-size: 12px; font-weight: 600; color: #59616c">{{rolNom}}</span>
+<span style="font-size: 13px">{{cuenta}}</span>
+</div>
+<a href="Login.dc.html" style="display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #d6d8db; font-size: 13px; font-weight: 600; text-decoration: none">Salir</a>
+</div>
+
+<div class="hoja" style="position: absolute; left: 16px; bottom: 16px; width: 256px; box-sizing: border-box; padding: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px"><p style="margin: 0; font-size: 13px; font-weight: 700">Convenciones</p></div>
+<div class="segs">
+<button class="{{segRiesgo}}" onClick="{{verRiesgo}}">Riesgo</button>
+<button class="{{segClima}}" onClick="{{verClima}}">Clima</button>
+</div>
+<sc-if value="{{esRiesgo}}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: 28px 1fr; row-gap: 8px; column-gap: 8px; align-items: center; margin-top: 12px; font-size: 13px">
+<svg width="28" height="16" aria-hidden="true"><defs><pattern id="l-alta" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#a61b1b" stroke-width="1.4"></line></pattern></defs><rect x="0.5" y="0.5" width="27" height="15" fill="url(#l-alta)" stroke="#a61b1b"></rect></svg><span>Amenaza alta</span>
+<svg width="28" height="16" aria-hidden="true"><defs><pattern id="l-media" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#dd5a12" stroke-width="1.1"></line></pattern></defs><rect x="0.5" y="0.5" width="27" height="15" fill="url(#l-media)" stroke="#dd5a12" stroke-dasharray="3 2"></rect></svg><span>Amenaza media</span>
+<svg width="28" height="16" aria-hidden="true"><path d="M1 12C8 4 18 14 27 5" fill="none" stroke="#2b6f8e" stroke-width="2"></path></svg><span>Cauce</span>
+</div>
+<p class="et" style="margin-top: 12px">Riesgo de la zona</p>
+<div style="display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 12px; color: #3a414b"><span>Menor</span><span style="flex: 1; height: 8px; background: linear-gradient(90deg,#5ea86a,#e2c45c,#ec8a3c,#cf342e)"></span><span>Mayor</span></div>
+<p class="et" style="margin-top: 10px">Nivel del inmueble</p>
+<div style="display: flex; justify-content: space-between; margin-top: 4px; font-size: 12px">
+<sc-for list="{{leyNiv}}" as="n" hint-placeholder-count="4"><span style="display: flex; align-items: center; gap: 4px"><span style="width: 9px; height: 9px; border-radius: 5px; background: {{n.color}}"></span>{{n.nom}}</span></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{esClima}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 8px; margin-top: 12px; font-size: 13px">
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 16px; height: 10px; border: 2px solid #3d7f4f"></span>Normal</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 16px; height: 10px; border: 2px solid #9a6f0b"></span>Atención</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 16px; height: 10px; border: 2px solid #c62f2f"></span>Alerta</span>
+<span style="display: flex; align-items: center; gap: 6px"><svg width="14" height="12" aria-hidden="true"><path d="M7 1L13 11H1Z" fill="#15191e"></path></svg>Estación, mm 24 h</span>
+</div>
+</sc-if>
+</div>
+
+<div class="hoja" style="position: absolute; left: 284px; bottom: 16px; display: flex; align-items: stretch; height: 56px">
+<div style="display: flex; flex-direction: column; justify-content: center; width: 196px; box-sizing: border-box; padding: 0 14px; white-space: nowrap; overflow: hidden">
+<span style="font-size: 12px; font-weight: 600; color: #59616c">Plancha {{plancha.cod}}</span>
+<span style="font-size: 14px; font-weight: 600">{{plancha.nom}}</span>
+</div>
+<div style="display: flex; flex-direction: column; justify-content: center; gap: 4px; width: 124px; box-sizing: border-box; padding: 0 14px; border-left: 1px solid #d6d8db">
+<svg width="{{esc.w}}" height="8" aria-hidden="true"><rect x="0" y="1" width="{{esc.mid}}" height="6" fill="#15191e"></rect><rect x="{{esc.mid}}" y="1" width="{{esc.mid}}" height="6" fill="#fff" stroke="#15191e"></rect></svg>
+<span style="font-size: 12px">{{esc.txt}}</span>
+</div>
+<div style="display: flex; align-items: center; padding: 0 12px; border-left: 1px solid #d6d8db">
+<svg width="20" height="30" viewBox="0 0 20 30" role="img" aria-label="Norte"><path d="M10 2L16 20L10 16L4 20Z" fill="#15191e"></path><text x="10" y="29" text-anchor="middle" font-family="Barlow Semi Condensed, sans-serif" font-size="10" font-weight="600">N</text></svg>
+</div>
+<div style="display: flex; align-items: center; border-left: 1px solid #d6d8db">
+<button class="zbtn" style="border-left: 0" aria-label="Alejar" onClick="{{vista.menos}}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" stroke="currentColor" stroke-width="1.8"></path></svg></button>
+<button class="zbtn" aria-label="Acercar" onClick="{{vista.mas}}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10" stroke="currentColor" stroke-width="1.8"></path></svg></button>
+<button class="zbtn" aria-label="Ver toda la ciudad" onClick="{{vista.todo}}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"></path></svg></button>
+</div>
+<div style="display: flex; flex-direction: column; justify-content: center; padding: 0 14px; border-left: 1px solid #d6d8db; font-size: 12px; color: #59616c">
+<span>Base: OpenStreetMap</span>
+<span>Datos sintéticos del reto</span>
+</div>
+</div>
+
+<div style="position: absolute; right: 0; top: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px">
+
+<sc-if value="{{tab.resumen.ver}}" hint-placeholder-val="{{ true }}">
+<div class="{{tab.resumen.cls}}">
+<button class="pest" aria-expanded="{{tab.resumen.exp}}" onClick="{{tab.resumen.tog}}"><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg><span class="nom">Resumen</span></button>
+<div class="caja" style="top: {{tab.resumen.top}}px"><div class="card" style="max-height: {{tab.resumen.h}}px">
+<p class="et">Inmuebles en riesgo crítico</p>
+<div style="display: flex; align-items: baseline; gap: 10px; margin-top: 4px"><p class="cifra" style="color: #a61b1b">{{res.crit}}</p><p style="margin: 0; color: #3a414b">{{res.per}} personas</p></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 14px; border-top: 1px solid #15191e; font-size: 12px; color: #3a414b">
+<div style="padding: 8px 8px 0 0"><p style="margin: 0; font-size: 20px; font-weight: 600; color: #15191e">{{res.m5}}</p>menores de 5</div>
+<div style="padding: 8px 8px 0; border-left: 1px solid #d6d8db"><p style="margin: 0; font-size: 20px; font-weight: 600; color: #15191e">{{res.ma}}</p>adultos mayores</div>
+<div style="padding: 8px 0 0 8px; border-left: 1px solid #d6d8db"><p style="margin: 0; font-size: 20px; font-weight: 600; color: #15191e">{{res.di}}</p>discapacidad</div>
+</div>
+<p class="et" style="margin-top: 18px">Inmuebles por nivel</p>
+<div style="display: flex; flex-direction: column; gap: 6px; margin-top: 6px">
+<sc-for list="{{res.niveles}}" as="n" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: 56px 1fr 40px; align-items: center; gap: 8px; font-size: 13px"><span>{{n.nom}}</span><span style="height: 10px; background: #ececE7"><span style="display: block; height: 10px; {{n.barra}}"></span></span><span style="text-align: right; font-weight: 600">{{n.c}}</span></div>
+</sc-for>
+</div>
+<p style="margin: 12px 0 0; font-size: 12px; color: #59616c">{{res.total}} inmuebles en el filtro</p>
+</div></div>
+</div>
+</sc-if>
+
+<sc-if value="{{tab.filtros.ver}}" hint-placeholder-val="{{ true }}">
+<div class="{{tab.filtros.cls}}">
+<button class="pest" aria-expanded="{{tab.filtros.exp}}" onClick="{{tab.filtros.tog}}"><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg><span class="nom">Filtros</span></button>
+<div class="caja" style="top: {{tab.filtros.top}}px"><div class="card" style="max-height: {{tab.filtros.h}}px">
+<label class="et" for="f-loc">Localidad</label>
+<select id="f-loc" class="sel-in" value="{{f.loc}}" onChange="{{set.loc}}"><option value="">Todas</option><sc-for list="{{op.loc}}" as="o" hint-placeholder-count="5"><option value="{{o}}">{{o}}</option></sc-for></select>
+<label class="et" for="f-bar">Barrio</label>
+<select id="f-bar" class="sel-in" value="{{f.bar}}" onChange="{{set.bar}}"><option value="">Todos</option><sc-for list="{{op.bar}}" as="o" hint-placeholder-count="5"><option value="{{o}}">{{o}}</option></sc-for></select>
+<label class="et" for="f-zona">Zona</label>
+<select id="f-zona" class="sel-in" value="{{f.zona}}" onChange="{{set.zona}}"><option value="">Todas</option><sc-for list="{{op.zona}}" as="o" hint-placeholder-count="5"><option value="{{o}}">{{o}}</option></sc-for></select>
+<label class="et" for="f-tipo">Tipo de amenaza</label>
+<select id="f-tipo" class="sel-in" value="{{f.tipo}}" onChange="{{set.tipo}}"><option value="">Todas</option><option value="inundacion">Inundación</option><option value="deslizamiento">Deslizamiento</option><option value="incendio_forestal">Incendio forestal</option></select>
+<div class="regla" style="display: flex; align-items: center; justify-content: space-between; padding-top: 10px"><span style="font-size: 13px"><b>{{res.total}}</b> de 910 inmuebles</span><button class="item" style="width: auto; font-weight: 600; text-decoration: underline" onClick="{{limpiar}}">Limpiar</button></div>
+</div></div>
+</div>
+</sc-if>
+
+<sc-if value="{{tab.prioridad.ver}}" hint-placeholder-val="{{ true }}">
+<div class="{{tab.prioridad.cls}}">
+<button class="pest" aria-expanded="{{tab.prioridad.exp}}" onClick="{{tab.prioridad.tog}}"><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg><span class="nom">Prioridad</span></button>
+<div class="caja" style="top: {{tab.prioridad.top}}px"><div class="card" style="max-height: {{tab.prioridad.h}}px; padding: 8px 6px">
+<div style="display: grid; grid-template-columns: 28px 10px 1fr auto; gap: 10px; padding: 6px 8px 8px; border-bottom: 1px solid #15191e; font-size: 12px; font-weight: 600; color: #59616c"><span>#</span><span></span><span>Inmueble</span><span>Puntaje</span></div>
+<sc-for list="{{prioridad}}" as="x" hint-placeholder-count="8">
+<button class="{{x.cls}}" onClick="{{x.pick}}">
+<span style="width: 28px; font-size: 12px; color: #59616c">{{x.pr}}</span>
+<span style="width: 10px; height: 10px; border-radius: 5px; background: {{x.color}}"></span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600">{{x.id}}</span><span style="display: block; font-size: 12px; color: #59616c">{{x.b}}</span></span>
+<span style="font-weight: 600">{{x.p}}</span>
+</button>
+</sc-for>
+</div></div>
+</div>
+</sc-if>
+
+<sc-if value="{{tab.plan.ver}}" hint-placeholder-val="{{ true }}">
+<div class="{{tab.plan.cls}}">
+<button class="pest" aria-expanded="{{tab.plan.exp}}" onClick="{{tab.plan.tog}}"><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg><span class="nom">Plan</span></button>
+<div class="caja" style="top: {{tab.plan.top}}px"><div class="card" style="max-height: {{tab.plan.h}}px; width: 344px">
+<p class="et">Críticos con el plan completo</p>
+<p style="margin: 4px 0 0; font-size: 34px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.05">{{plan.antes}} <span style="color: #8a9099; font-weight: 400">→</span> <span style="color: #2f7d4a">{{plan.despues}}</span></p>
+<p style="margin: 4px 0 0; font-size: 13px; color: #3a414b">{{plan.banda}} si las obras rinden menos · {{plan.costo}} M en total</p>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 14px">
+<sc-for list="{{plan.medidas}}" as="m" hint-placeholder-count="5"><span style="padding: 2px 8px; border: 1px solid {{m.color}}; border-radius: 2px; font-size: 12px; color: {{m.color}}">{{m.nom}} <b>{{m.n}}</b></span></sc-for>
+</div>
+<div class="regla" style="padding-top: 12px">
+<label class="et" for="pres">Presupuesto disponible · {{plan.pres}} M</label>
+<input id="pres" type="range" min="0" max="{{plan.max}}" step="500" value="{{plan.presN}}" onChange="{{plan.setPres}}" style="width: 100%; margin: 8px 0 4px; accent-color: #15191e">
+<p style="margin: 0 0 12px; font-size: 13px">Quedan <b style="color: #a61b1b">{{plan.quedan}}</b> críticos · alcanza para {{plan.nz}} zonas</p>
+</div>
+<div style="display: grid; grid-template-columns: 22px 52px 1fr 56px 60px; gap: 6px; padding: 0 8px 6px; border-bottom: 1px solid #15191e; font-size: 12px; font-weight: 600; color: #59616c"><span>#</span><span>Zona</span><span>Medida</span><span>Críticos</span><span style="text-align: right">M</span></div>
+<sc-for list="{{plan.filas}}" as="r" hint-placeholder-count="14">
+<button class="{{r.cls}}" onClick="{{r.pick}}" style="display: grid; grid-template-columns: 22px 52px 1fr 56px 60px; gap: 6px; min-height: 36px; font-size: 13px">
+<span style="color: #59616c">{{r.orden}}</span><span style="font-weight: 600">{{r.z}}</span><span>{{r.med}}</span><span>{{r.ca}} → {{r.cd}}</span><span style="text-align: right">{{r.costo}}</span>
+</button>
+</sc-for>
+</div></div>
+</div>
+</sc-if>
+
+<sc-if value="{{tab.visitas.ver}}" hint-placeholder-val="{{ false }}">
+<div class="{{tab.visitas.cls}}">
+<button class="pest" aria-expanded="{{tab.visitas.exp}}" onClick="{{tab.visitas.tog}}"><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg><span class="nom">Visitas</span></button>
+<div class="caja" style="top: {{tab.visitas.top}}px"><div class="card" style="max-height: {{tab.visitas.h}}px; padding: 12px 6px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 10px 10px; border-bottom: 1px solid #15191e">
+<div><p class="et">Pendientes</p><p class="cifra" style="font-size: 32px">{{vis.pend}}</p></div>
+<div style="padding-left: 12px; border-left: 1px solid #d6d8db"><p class="et">Hechas hoy</p><p class="cifra" style="font-size: 32px; color: #2f7d4a">{{vis.hechas}}</p></div>
+</div>
+<sc-for list="{{vis.lista}}" as="x" hint-placeholder-count="8">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 8px; min-height: 50px; border-bottom: 1px solid #ececE7">
+<span style="width: 10px; height: 10px; border-radius: 5px; background: {{x.color}}"></span>
+<button class="item" style="flex: 1; min-width: 0; padding: 0" onClick="{{x.pick}}"><span><span style="display: block; font-weight: 600">{{x.id}}</span><span style="display: block; font-size: 12px; color: #59616c">{{x.b}} · clave {{x.k}}</span></span></button>
+<button class="{{x.bcls}}" style="flex: none; min-height: 34px; padding: 0 12px; font-size: 13px" onClick="{{x.toggle}}">{{x.acc}}</button>
+</div>
+</sc-for>
+</div></div>
+</div>
+</sc-if>
+
+<sc-if value="{{tab.clima.ver}}" hint-placeholder-val="{{ true }}">
+<div class="{{tab.clima.cls}}">
+<button class="pest" aria-expanded="{{tab.clima.exp}}" onClick="{{tab.clima.tog}}"><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg><span class="nom">Clima</span></button>
+<div class="caja" style="top: {{tab.clima.top}}px"><div class="card" style="max-height: {{tab.clima.h}}px">
+<div class="segs" style="margin-bottom: 12px">
+<button class="{{cl.segHoy}}" onClick="{{cl.verHoy}}">Hoy</button>
+<button class="{{cl.segSep}}" onClick="{{cl.verSep}}">Septiembre 2026</button>
+</div>
+<sc-if value="{{cl.esSep}}" hint-placeholder-val="{{ false }}">
+<label class="et" for="hora">{{cl.fecha}}</label>
+<input id="hora" type="range" min="0" max="719" step="1" value="{{cl.hora}}" onChange="{{cl.setHora}}" style="width: 100%; margin: 8px 0 12px; accent-color: #15191e">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 12px; border-top: 1px solid #15191e">
+<div style="padding-top: 8px"><p class="cifra" style="font-size: 28px; color: #c62f2f">{{cl.nAlerta}}</p><p class="et">zonas en alerta</p></div>
+<div style="padding: 8px 0 0 12px; border-left: 1px solid #d6d8db"><p class="cifra" style="font-size: 28px">{{cl.per}}</p><p class="et">personas expuestas</p></div>
+</div>
+<button class="prim" style="width: 100%" disabled="{{cl.sinAlerta}}" onClick="{{cl.enviar}}">Avisar a {{cl.hog}} hogares</button>
+<p style="margin: 6px 0 0; font-size: 12px; color: #59616c">Solo hogares que aceptaron avisos.</p>
+<sc-for list="{{cl.enviados}}" as="m" hint-placeholder-count="0">
+<p style="margin: 8px 0 0; font-size: 12px">Enviado {{m.t}} · {{m.n}} hogares · {{m.z}}</p>
+</sc-for>
+</sc-if>
+<div style="display: flex; flex-direction: column; margin-top: 10px; border-top: 1px solid #15191e">
+<sc-for list="{{cl.zonas}}" as="z" hint-placeholder-count="14">
+<button class="item" style="min-height: 40px; align-items: flex-start; padding-top: 10px; padding-bottom: 8px; border-bottom: 1px solid #ececE7; border-radius: 0" onClick="{{z.pick}}">
+<span style="width: 14px; height: 9px; margin-top: 5px; border: 2px solid {{z.color}}"></span>
+<span style="flex: 1; min-width: 0"><span style="display: block"><b>{{z.id}}</b> <span style="color: #59616c">{{z.etq}}</span></span><span style="display: block; font-size: 12px; line-height: 1.35; color: #59616c">{{z.det}}</span></span>
+</button>
+</sc-for>
+</div>
+</div></div>
+</div>
+</sc-if>
+
+<sc-if value="{{tab.datos.ver}}" hint-placeholder-val="{{ true }}">
+<div class="{{tab.datos.cls}}">
+<button class="pest" aria-expanded="{{tab.datos.exp}}" onClick="{{tab.datos.tog}}"><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg><span class="nom">Datos</span></button>
+<div class="caja" style="top: {{tab.datos.top}}px"><div class="card" style="max-height: {{tab.datos.h}}px">
+<div class="segs" style="margin-bottom: 12px">
+<button class="{{dt.segCal}}" onClick="{{dt.verCal}}">Calidad</button>
+<button class="{{dt.segFue}}" onClick="{{dt.verFue}}">Fuentes</button>
+<button class="{{dt.segCar}}" onClick="{{dt.verCar}}">Cargar</button>
+</div>
+<sc-if value="{{dt.esCal}}" hint-placeholder-val="{{ true }}">
+<p style="margin: 0 0 8px; font-size: 13px"><b>{{dt.leidas}}</b> filas leídas → <b>{{dt.limpios}}</b> inmuebles limpios</p>
+<sc-for list="{{dt.reglas}}" as="r" hint-placeholder-count="14">
+<div class="regla" style="display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 13px">
+<span style="flex: 1">{{r.titulo}}</span>
+<sc-if value="{{r.nueva}}" hint-placeholder-val="{{ false }}"><span class="marca">No anunciado</span></sc-if>
+<b style="width: 28px; text-align: right">{{r.conteo}}</b>
+</div>
+</sc-for>
+</sc-if>
+<sc-if value="{{dt.esFue}}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{dt.fuentes}}" as="x" hint-placeholder-count="3">
+<div class="regla" style="padding: 8px 0"><p style="margin: 0; font-weight: 600">{{x.nombre}}</p><p style="margin: 2px 0 0; font-size: 12px; line-height: 1.35; color: #3a414b">{{x.aporta}}</p><p style="margin: 2px 0 0; font-size: 12px; color: #59616c">{{x.licencia}}</p></div>
+</sc-for>
+</sc-if>
+<sc-if value="{{dt.esCar}}" hint-placeholder-val="{{ false }}">
+<label for="archivos" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 110px; border: 1px dashed #15191e; border-radius: 2px; cursor: pointer; text-align: center">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"></path><path d="M7 9l5-5 5 5"></path><path d="M4 20h16"></path></svg>
+<span style="font-weight: 600">Arrastra o elige archivos</span>
+<input id="archivos" type="file" multiple accept=".csv,.geojson" style="font-size: 12px; max-width: 240px">
+</label>
+<sc-for list="{{dt.archivos}}" as="a" hint-placeholder-count="7">
+<div class="regla" style="display: flex; justify-content: space-between; min-height: 32px; align-items: center; font-size: 13px"><span>{{a.n}}</span><span style="color: #59616c">{{a.t}}</span></div>
+</sc-for>
+</sc-if>
+</div></div>
+</div>
+</sc-if>
+
+<sc-if value="{{tab.zona.ver}}" hint-placeholder-val="{{ false }}">
+<div class="{{tab.zona.cls}}">
+<button class="pest" aria-expanded="{{tab.zona.exp}}" onClick="{{tab.zona.tog}}"><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg><span class="nom">Zona</span></button>
+<div class="caja" style="top: {{tab.zona.top}}px"><div class="card" style="max-height: {{tab.zona.h}}px">
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 14px; height: 14px; background: {{zn.color}}"></span><p style="margin: 0; font-size: 18px; font-weight: 700">{{zn.id}}</p><span style="font-size: 13px; color: #59616c">orden {{zn.orden}} de 14</span><span class="pastilla" style="margin-left: auto; border: 1px solid {{zn.climaColor}}; color: {{zn.climaColor}}">{{zn.climaEtq}}</span></div>
+<p style="margin: 6px 0 0; font-size: 14px; font-weight: 500; line-height: 1.35">{{zn.nom}}</p>
+<p style="margin: 2px 0 14px; font-size: 12px; color: #59616c">{{zn.loc}} · {{zn.bar}}</p>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #15191e; font-size: 12px; color: #3a414b">
+<div style="padding-top: 8px"><p style="margin: 0; font-size: 20px; font-weight: 600; color: #a61b1b">{{zn.crit}}</p>críticos</div>
+<div style="padding: 8px 0 0 8px; border-left: 1px solid #d6d8db"><p style="margin: 0; font-size: 20px; font-weight: 600; color: #15191e">{{zn.inm}}</p>inmuebles</div>
+<div style="padding: 8px 0 0 8px; border-left: 1px solid #d6d8db"><p style="margin: 0; font-size: 20px; font-weight: 600; color: #15191e">{{zn.per}}</p>personas</div>
+<div style="padding: 8px 0 0 8px; border-left: 1px solid #d6d8db"><p style="margin: 0; font-size: 20px; font-weight: 600; color: #15191e">{{zn.mp}}</p>puntaje</div>
+</div>
+<p class="et" style="margin-top: 16px">Medida del plan</p>
+<p style="margin: 2px 0 0; font-weight: 600">{{zn.med}}</p>
+<p style="margin: 2px 0 0; font-size: 13px; color: #3a414b">{{zn.obra}}</p>
+<sc-if value="{{esPlan}}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; border: 1px solid #d6d8db; font-size: 12px; color: #3a414b">
+<div style="padding: 8px"><p style="margin: 0; font-size: 16px; font-weight: 600; color: #15191e">{{zn.costo}} M</p>con el plan</div>
+<div style="padding: 8px; border-left: 1px solid #d6d8db"><p style="margin: 0; font-size: 16px; font-weight: 600; color: #15191e">{{zn.creub}} M</p>si se reubica a todos</div>
+</div>
+</sc-if>
+<p style="margin: 12px 0 0; font-size: 13px"><b>{{zn.acep}}</b> de {{zn.hog}} hogares aceptan avisos</p>
+</div></div>
+</div>
+</sc-if>
+
+<sc-if value="{{tab.inmueble.ver}}" hint-placeholder-val="{{ false }}">
+<div class="{{tab.inmueble.cls}}">
+<button class="pest" aria-expanded="{{tab.inmueble.exp}}" onClick="{{tab.inmueble.tog}}"><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg><span class="nom">Inmueble</span></button>
+<div class="caja" style="top: {{tab.inmueble.top}}px"><div class="card" style="max-height: {{tab.inmueble.h}}px">
+<div style="display: flex; align-items: center; gap: 8px"><p style="margin: 0; font-size: 18px; font-weight: 700">{{im.id}}</p><span class="pastilla" style="background: {{im.color}}; color: {{im.tinta}}">{{im.nivel}}</span><span style="margin-left: auto; font-size: 13px; color: #59616c">prioridad {{im.pr}}</span></div>
+<p style="margin: 2px 0 0; font-size: 13px; color: #3a414b">{{im.dir}} · {{im.b}} · {{im.z}}</p>
+<div style="display: flex; align-items: baseline; gap: 8px; margin-top: 10px"><p class="cifra">{{im.p}}</p><span style="font-size: 13px; color: #59616c">de 100</span></div>
+<p style="margin: 4px 0 0; font-size: 13px; color: #3a414b">{{im.pe}} personas · {{im.m5}} menores de 5 · {{im.ma}} mayores · {{im.di}} con discapacidad</p>
+<p class="et" style="margin-top: 16px">Qué subió su puntaje</p>
+<sc-for list="{{im.ap}}" as="a" hint-placeholder-count="4">
+<div style="margin-top: 8px; font-size: 13px"><div style="display: flex; justify-content: space-between; gap: 8px"><span>{{a.t}}</span><b>+{{a.pts}}</b></div><div style="height: 6px; margin-top: 3px; background: #ececE7"><div style="height: 6px; {{a.barra}}"></div></div></div>
+</sc-for>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 16px; border-top: 1px solid #15191e; font-size: 12px; color: #3a414b">
+<sc-for list="{{im.comp}}" as="c" hint-placeholder-count="4"><div style="padding-top: 8px"><p style="margin: 0; font-size: 16px; font-weight: 600; color: #15191e">{{c.v}}</p>{{c.n}}</div></sc-for>
+</div>
+<p class="et" style="margin-top: 16px">Medida</p>
+<p style="margin: 2px 0 0"><b>{{im.me}}</b> → queda en {{im.np}} ({{im.pp}})</p>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px">
+<sc-for list="{{im.q}}" as="q" hint-placeholder-count="0"><span class="marca">{{q.t}}</span></sc-for>
+</div>
+<sc-if value="{{esCampo}}" hint-placeholder-val="{{ false }}">
+<p class="regla" style="margin: 12px 0 0; padding-top: 10px; font-size: 13px">Clave de la visita <b style="font-size: 18px; letter-spacing: .12em">{{im.k}}</b></p>
+</sc-if>
+</div></div>
+</div>
+</sc-if>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"rol":{"editor":"enum","options":["planeacion","campo"],"default":"campo"},"$preview":{"width":1440,"height":900}}'>
+const DATOS = '/_blob/4bc76b27cf4187f956af85b27abe5f40';
+const NIV = { critico: '#a61b1b', alto: '#dd5a12', medio: '#e3a008', bajo: '#2a8c80' };
+const TINTA = { critico: '#fff', alto: '#fff', medio: '#2b1d00', bajo: '#fff' };
+const NOMN = { critico: 'Crítico', alto: 'Alto', medio: 'Medio', bajo: 'Bajo' };
+const MED = { reubicar: 'Reubicar', obra: 'Mitigar con obra', mejoramiento: 'Mejoramiento', vigilar: 'Vigilar ocupación', comunicar: 'Comunicar' };
+const MEDC = { reubicar: '#6b3fa0', obra: '#1f5fbf', mejoramiento: '#1f5fbf', vigilar: '#59616c', comunicar: '#2f7d4a' };
+const CLIMA = { normal: '#3d7f4f', atencion: '#9a6f0b', alerta: '#c62f2f', sin_datos: '#8a9099' };
+const CLN = { normal: 'Normal', atencion: 'Atención', alerta: 'Alerta', sin_datos: 'Sin datos' };
+const GRAVE = { alerta: 0, atencion: 1, sin_datos: 2, normal: 3 };
+const COMP = ['Amenaza', 'V. física', 'V. social', 'Exposición'];
+const MARCA = { construccion_nueva: 'Construcción 2026', dato_imputado: 'Dato imputado', construccion_nueva_sin_visita: '2026 sin visita', sin_poblacion: 'Sin población', multiamenaza: 'Dos amenazas', amenaza_inconsistente_con_poligono: 'Amenaza distinta al polígono', barrio_normalizado: 'Barrio corregido', coordenadas_invertidas_corregidas: 'Coordenadas corregidas' };
+const ARCHIVOS = [['inmuebles.csv', 'Obligatorio'], ['hogares.csv', 'Obligatorio'], ['zonas_amenaza.geojson', 'Obligatorio'], ['eventos_historicos.csv', 'Obligatorio'], ['estaciones_lluvia.csv', 'Opcional'], ['lluvia_horaria_sep2026.csv', 'Opcional'], ['costos_referencia.csv', 'Opcional']];
+const AGUA = [['Mar Caribe', 40, -200], ['Río Magdalena', 1150, 820], ['Ciénaga de Mallorquín', 190, 100], ['Ciénaga La Bahía', 1110, 1610]];
+const ALTO = { resumen: 330, filtros: 380, prioridad: 560, plan: 650, visitas: 600, clima: 620, datos: 560, zona: 460, inmueble: 640 };
+const TABS = { planeacion: ['resumen', 'filtros', 'prioridad', 'plan', 'clima', 'datos', 'zona', 'inmueble'], campo: ['filtros', 'prioridad', 'visitas', 'zona', 'inmueble'] };
+const ZOOM = [1, 1.6, 2.6, 4, 6];
+const S0 = 0.56, CX0 = 600, CY0 = 740;
+const S_MIN = S0 * 0.75, S_MAX = S0 * 7;
+const limS = (v) => Math.max(S_MIN, Math.min(S_MAX, v));
+const limX = (v) => Math.max(-300, Math.min(1500, v));
+const limY = (v) => Math.max(-250, Math.min(1700, v));
+function acercar(st, f, px, py, vivo) {
+  const s2 = limS(st.s * f);
+  return { s: s2, cx: limX(st.cx + px / st.s - px / s2), cy: limY(st.cy + py / st.s - py / s2), vivo };
+}
+const M_UNIDAD = 10.7;
+const RAMPA = [[94, 168, 106], [226, 196, 92], [236, 138, 60], [207, 52, 46]];
+function calor(p) {
+  const t = Math.max(0, Math.min(1, (p - 48) / 15)) * (RAMPA.length - 1);
+  const i = Math.min(RAMPA.length - 2, Math.floor(t)), f = t - i;
+  return 'rgb(' + RAMPA[i].map((v, k) => Math.round(v + (RAMPA[i + 1][k] - v) * f)).join(',') + ')';
+}
+function casco(ps) {
+  const p = ps.map((x) => [x.x, x.y]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], hi = [];
+  for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of p.slice().reverse()) { while (hi.length >= 2 && cr(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
+  const h = lo.slice(0, -1).concat(hi.slice(0, -1));
+  const cx = h.reduce((a, q) => a + q[0], 0) / h.length, cy = h.reduce((a, q) => a + q[1], 0) / h.length;
+  return h.map((q) => (cx + (q[0] - cx) * 1.06).toFixed(1) + ',' + (cy + (q[1] - cy) * 1.06).toFixed(1)).join(' ');
+}
+const fmt = (n, d) => Number(n).toLocaleString('es-CO', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+const fecha = (h) => (Math.floor(h / 24) + 1) + ' sep · ' + String(h % 24).padStart(2, '0') + ':00';
+const seg = (on) => 'seg' + (on ? ' on' : '');
+function escala(S) {
+  const pxm = S / M_UNIDAD;
+  const ms = [50, 100, 200, 250, 500, 1000, 2000, 2500, 5000];
+  const m = ms.filter((v) => v * pxm <= 94).pop() || 50;
+  const w = Math.round(m * pxm);
+  return { w, mid: w / 2, txt: m >= 1000 ? fmt(m / 1000) + ' km' : m + ' m' };
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const rol = props.rol ?? 'campo';
+    this.state = { d: null, abierta: rol === 'campo' ? 'visitas' : 'resumen', zona: null, inm: null, f: { loc: '', bar: '', zona: '', tipo: '' },
+      modo: 'riesgo', cv: 'hoy', hora: 469, pres: 5000, dv: 'cal', hechas: [], enviados: [], s: S0, vivo: false, agarra: false, cx: CX0, cy: CY0 };
+  }
+  componentDidMount() {
+    fetch(DATOS).then((r) => r.json()).then((d) => {
+      d.acc = {};
+      for (const [e, s] of Object.entries(d.lluvia.S)) {
+        let suma = 0;
+        d.acc[e] = s.map((v, h) => { suma += v - (h >= 24 ? s[h - 24] : 0); return suma; });
+      }
+      d.zid = Object.fromEntries(d.zonas.map((z) => [z.id, z]));
+      d.iid = Object.fromEntries(d.inm.map((x) => [x.id, x]));
+      d.pid = Object.fromEntries(d.plan.map((p) => [p.z, p]));
+      d.casco = casco(d.inm);
+      for (const z of d.zonas) z.ty = Math.min(...z.media.split(' ').map((q) => Number(q.split(',')[1])));
+      this.setState({ d, hora: d.lluvia.ini });
+    });
+  }
+  renderVals() {
+    const rol = this.props.rol ?? 'campo';
+    const s = this.state, d = s.d, f = s.f;
+    const zonas0 = d ? d.zonas : [], inm0 = d ? d.inm : [], plan0 = d ? d.plan : [];
+    const S = s.s;
+    const pasa = (x) => (!f.loc || x.l === f.loc) && (!f.bar || x.b === f.bar) && (!f.zona || x.z === f.zona) && (!f.tipo || x.t === f.tipo);
+    const filtrados = inm0.filter(pasa);
+    const lluvia = (z) => (d ? Math.round(d.acc[z.est][s.hora]) : 0);
+    const nivelClima = (z) => (s.cv === 'hoy' ? z.clima.n : lluvia(z) >= z.umbral ? 'alerta' : 'normal');
+    const elegirZona = (id) => () => this.setState((st) => {
+      const z = st.d.zid[id];
+      const s2 = Math.max(st.s, S0 * ZOOM[2]);
+      return { zona: id, inm: null, abierta: 'zona', cx: Number(z.cx) - 120 / s2, cy: Number(z.cy), s: s2, vivo: false };
+    });
+    const elegirInm = (x) => () => this.setState((st) => {
+      const s2 = Math.max(st.s, S0 * ZOOM[3]);
+      return { inm: x.id, zona: x.z, abierta: 'inmueble', cx: x.x - 120 / s2, cy: x.y, s: s2, vivo: false };
+    });
+    const riesgo = s.modo === 'riesgo';
+
+    const zonas = zonas0.map((z) => {
+      const sel = z.id === s.zona, cc = CLIMA[nivelClima(z)];
+      return { ...z, color: riesgo ? calor(z.mp) : cc,
+        fMedia: riesgo ? 'url(#h-media)' : 'transparent', fAlta: riesgo ? 'url(#h-alta)' : 'transparent',
+        sMedia: sel ? '#15191e' : riesgo ? '#dd5a12' : cc, wMedia: sel ? 2.5 : riesgo ? 1 : 2, dash: sel || !riesgo ? 'none' : '4 3',
+        sAlta: riesgo ? '#a61b1b' : 'none', pick: elegirZona(z.id) };
+    });
+    const r = 3.1 / S;
+    const puntos = inm0.map((x) => {
+      const sel = x.id === s.inm;
+      return { x: x.x, y: x.y, r: sel ? r * 1.8 : r, color: NIV[x.n], borde: sel ? '#15191e' : '#fff', bw: sel ? 2.5 : 0.7,
+        cls: 'pt' + (pasa(x) && riesgo ? '' : ' tenue'), pick: elegirInm(x) };
+    });
+
+    const lista = TABS[rol].filter((k) => (k !== 'zona' || s.zona) && (k !== 'inmueble' || s.inm));
+    const tab = {};
+    for (const k of Object.keys(ALTO)) {
+      const i = lista.indexOf(k), top = 16 + Math.max(i, 0) * 94;
+      tab[k] = { ver: i >= 0, cls: 'fila' + (s.abierta === k ? ' abierta' : ''), exp: s.abierta === k, top: Math.min(0, 884 - top - ALTO[k]), h: ALTO[k],
+        tog: () => this.setState((st) => ({ abierta: st.abierta === k ? null : k, modo: k === 'clima' && st.abierta !== k ? 'clima' : st.modo })) };
+    }
+
+    const suma = (xs, k) => xs.reduce((a, x) => a + x[k], 0);
+    const crit = filtrados.filter((x) => x.n === 'critico');
+    const res = {
+      crit: fmt(crit.length), per: fmt(suma(crit, 'pe')), m5: fmt(suma(crit, 'm5')), ma: fmt(suma(crit, 'ma')), di: fmt(suma(crit, 'di')), total: fmt(filtrados.length),
+      niveles: ['critico', 'alto', 'medio', 'bajo'].map((n) => {
+        const c = filtrados.filter((x) => x.n === n).length;
+        return { nom: NOMN[n], c: fmt(c), barra: 'width: ' + (filtrados.length ? (c / filtrados.length) * 100 : 0) + '%; background: ' + NIV[n] };
+      }),
+    };
+    const setF = (k) => (e) => this.setState({ f: { ...this.state.f, [k]: e.target.value } });
+
+    let gasto = 0;
+    const dentro = new Set();
+    for (const p of plan0) if (gasto + p.costo <= s.pres + 1e-6) { gasto += p.costo; dentro.add(p.z); }
+    const bajan = plan0.filter((p) => dentro.has(p.z)).reduce((a, p) => a + p.ca - p.cd, 0);
+    const plan = {
+      antes: d ? d.meta.antes.crit : 0, despues: d ? d.meta.despues.crit : 0, banda: d ? d.meta.banda.crit : 0, costo: d ? fmt(d.meta.costo) : '',
+      medidas: d ? Object.entries(d.meta.medidas).map(([k, n]) => ({ nom: MED[k], n, color: MEDC[k] })) : [],
+      pres: fmt(s.pres), presN: s.pres, max: d ? Math.ceil(d.meta.costo / 500) * 500 : 0, quedan: d ? d.meta.antes.crit - bajan : 0, nz: dentro.size,
+      setPres: (e) => this.setState({ pres: Number(e.target.value) }),
+      filas: plan0.map((p) => ({ orden: p.orden, z: p.z, med: MED[p.med], ca: p.ca, cd: p.cd, costo: fmt(p.costo), cls: 'item' + (dentro.has(p.z) ? ' dentro' : ''), pick: elegirZona(p.z) })),
+    };
+
+    const pend = filtrados.filter((x) => x.v);
+    const vis = {
+      pend: fmt(pend.filter((x) => !s.hechas.includes(x.id)).length), hechas: s.hechas.length,
+      lista: pend.slice(0, 60).map((x) => {
+        const hecha = s.hechas.includes(x.id);
+        return { id: x.id, b: x.b, k: x.k, color: hecha ? '#c9ccd1' : NIV[x.n], acc: hecha ? 'Deshacer' : 'Marcar hecha', bcls: hecha ? 'seg' : 'prim', pick: elegirInm(x),
+          toggle: () => this.setState((st) => ({ hechas: hecha ? st.hechas.filter((y) => y !== x.id) : [...st.hechas, x.id] })) };
+      }),
+    };
+
+    const enAlerta = zonas0.filter((z) => nivelClima(z) === 'alerta');
+    const hog = suma(enAlerta, 'acep');
+    const cl = {
+      esSep: s.cv === 'sep', segHoy: seg(s.cv === 'hoy'), segSep: seg(s.cv === 'sep'),
+      verHoy: () => this.setState({ cv: 'hoy', modo: 'clima' }), verSep: () => this.setState({ cv: 'sep', modo: 'clima' }),
+      fecha: fecha(s.hora), hora: s.hora, setHora: (e) => this.setState({ hora: Number(e.target.value) }),
+      nAlerta: enAlerta.length, per: fmt(suma(enAlerta, 'per')), hog: fmt(hog), sinAlerta: hog === 0, enviados: s.enviados,
+      enviar: () => this.setState((st) => ({ enviados: [{ t: fecha(st.hora), n: fmt(hog), z: enAlerta.map((z) => z.id).join(', ') }, ...st.enviados] })),
+      zonas: zonas0.map((z) => ({ z, n: nivelClima(z) })).sort((a, b) => GRAVE[a.n] - GRAVE[b.n] || a.z.id.localeCompare(b.z.id))
+        .map(({ z, n }) => ({ id: z.id, color: CLIMA[n], etq: CLN[n], det: s.cv === 'hoy' ? (n === 'normal' ? '' : z.clima.r) : lluvia(z) + ' mm en 24 h · umbral ' + z.umbral, pick: elegirZona(z.id) })),
+    };
+
+    const dt = {
+      esCal: s.dv === 'cal', esFue: s.dv === 'fue', esCar: s.dv === 'car', segCal: seg(s.dv === 'cal'), segFue: seg(s.dv === 'fue'), segCar: seg(s.dv === 'car'),
+      verCal: () => this.setState({ dv: 'cal' }), verFue: () => this.setState({ dv: 'fue' }), verCar: () => this.setState({ dv: 'car' }),
+      leidas: d ? fmt(d.cal.leidas) : '', limpios: d ? fmt(d.cal.tot.inmuebles) : '', reglas: d ? d.cal.reglas : [], fuentes: d ? d.fuentes : [],
+      archivos: ARCHIVOS.map(([n, t]) => ({ n, t })),
+    };
+
+    const z = d && s.zona ? d.zid[s.zona] : null, pz = z ? d.pid[z.id] : null;
+    const zn = z ? { id: z.id, nom: z.nom, loc: z.loc, bar: z.bar, orden: pz ? pz.orden : '', color: calor(z.mp), crit: z.crit, inm: z.inm, per: fmt(z.per), mp: fmt(z.mp, 1),
+      med: pz ? MED[pz.med] : '', obra: pz && pz.obra ? pz.obra.nombre + ' · ' + fmt(pz.obra.cant) + ' ' + pz.obra.unidad : '', costo: pz ? fmt(pz.costo) : '', creub: pz ? fmt(pz.creub) : '',
+      acep: z.acep, hog: z.hog, climaColor: CLIMA[nivelClima(z)], climaEtq: CLN[nivelClima(z)] } : {};
+
+    const x = d && s.inm ? d.iid[s.inm] : null;
+    const maxAp = x && x.ap.length ? x.ap[0][1] : 1;
+    const im = x ? { id: x.id, nivel: NOMN[x.n], color: NIV[x.n], tinta: TINTA[x.n], pr: x.pr, dir: x.dir, b: x.b, z: x.z, p: fmt(x.p, 2), pe: x.pe, m5: x.m5, ma: x.ma, di: x.di, k: x.k,
+      ap: x.ap.map(([t, pts]) => ({ t, pts: fmt(pts, 1), barra: 'width: ' + (pts / maxAp) * 100 + '%; background: #15191e' })),
+      comp: x.c.map((v, i) => ({ n: COMP[i], v: fmt(v, 2) })), me: MED[x.me], np: NOMN[x.np].toLowerCase(), pp: fmt(x.pp, 2),
+      q: x.q.map((q) => ({ t: MARCA[q] || q })) } : {};
+
+    const zoomA = (f) => this.setState((st) => ({ s: limS(st.s * f), vivo: false }));
+    const navegar = {
+      cls: 'nav' + (s.agarra ? ' agarra' : ''),
+      mapa: 'mapa' + (s.vivo ? ' vivo' : ''),
+      down: (e) => {
+        if (e.button !== 0) return;
+        this.arr = { x: e.clientX, y: e.clientY, cx: this.state.cx, cy: this.state.cy, id: e.pointerId, mov: false };
+      },
+      move: (e) => {
+        const a = this.arr;
+        if (!a) return;
+        const dx = e.clientX - a.x, dy = e.clientY - a.y;
+        if (!a.mov) {
+          if (Math.hypot(dx, dy) < 5) return;
+          a.mov = true;
+          e.currentTarget.setPointerCapture(a.id);
+        }
+        const k = this.state.s;
+        this.setState({ cx: limX(a.cx - dx / k), cy: limY(a.cy - dy / k), vivo: true, agarra: true });
+      },
+      up: () => {
+        const a = this.arr;
+        this.arr = null;
+        if (a && a.mov) this.setState({ agarra: false });
+      },
+      rueda: (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        const px = e.clientX - r.left, py = e.clientY - r.top;
+        const dy = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+        this.setState((st) => acercar(st, Math.exp(-dy * 0.0018), px, py, true));
+      },
+      doble: (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        const px = e.clientX - r.left, py = e.clientY - r.top;
+        this.setState((st) => acercar(st, 2, px, py, false));
+      },
+    };
+
+    const vista = {
+      tr: 'translate(' + (-s.cx * S).toFixed(1) + 'px, ' + (-s.cy * S).toFixed(1) + 'px) scale(' + S.toFixed(4) + ')',
+      fs: (13 / S).toFixed(2), fz: (11.5 / S).toFixed(2), halo: (3 / S).toFixed(2), calorOp: riesgo ? 0.9 : 0.75,
+      mas: () => zoomA(1.6), menos: () => zoomA(1 / 1.6), todo: () => this.setState({ s: S0, cx: CX0, cy: CY0, vivo: false }),
+    };
+
+    return {
+      zonas, puntos, tab, res, plan, vis, cl, dt, zn, im, vista, nav: navegar, esc: escala(S),
+      casco: d ? d.casco : '',
+      agua: AGUA.map(([t, ax, ay]) => ({ t, x: ax, y: ay })),
+      rotulos: zonas0.map((z) => ({ id: z.id, x: z.cx, y: z.ty - 7 / S })),
+      plancha: riesgo ? { cod: 'R-01', nom: 'Riesgo por zona' } : { cod: 'C-01', nom: s.cv === 'hoy' ? 'Clima de hoy' : 'Lluvia ' + fecha(s.hora) },
+      est: d && !riesgo ? d.est.map((e) => {
+        const a = 9 / S;
+        const mm = d.acc[e.id] ? Math.round(d.acc[e.id][s.cv === 'hoy' ? d.lluvia.ini : s.hora]) : 0;
+        return { tri: e.x + ',' + (e.y - a) + ' ' + (e.x + a) + ',' + (e.y + a * 0.8) + ' ' + (e.x - a) + ',' + (e.y + a * 0.8), x: e.x, ty: e.y + a * 2.6, mm: e.nom + ' · ' + mm + ' mm' };
+      }) : [],
+      f, set: { loc: setF('loc'), bar: setF('bar'), zona: setF('zona'), tipo: setF('tipo') },
+      op: { loc: d ? d.fil.l : [], bar: d ? d.fil.b : [], zona: zonas0.map((z) => z.id) },
+      limpiar: () => this.setState({ f: { loc: '', bar: '', zona: '', tipo: '' } }),
+      prioridad: filtrados.slice(0, 60).map((x) => ({ id: x.id, b: x.b, pr: x.pr, p: fmt(x.p, 1), color: NIV[x.n], cls: 'item' + (x.id === s.inm ? ' sel' : ''), pick: elegirInm(x) })),
+      esPlan: rol === 'planeacion', esCampo: rol === 'campo',
+      rolNom: rol === 'campo' ? 'Campo' : 'Planeación', cuenta: rol + '@previene.test',
+      esRiesgo: riesgo, esClima: !riesgo, segRiesgo: seg(riesgo), segClima: seg(!riesgo),
+      verRiesgo: () => this.setState({ modo: 'riesgo' }), verClima: () => this.setState({ modo: 'clima' }),
+      leyNiv: ['critico', 'alto', 'medio', 'bajo'].map((n) => ({ nom: NOMN[n], color: NIV[n] })),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ingreso</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Semi+Condensed:ital,wght@0,500;0,600;1,500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Barlow',system-ui,sans-serif;color:#15191e}
+a{color:#15191e}a:hover{color:#3a414b}
+::selection{background:#15191e;color:#fff}
+.in{width:100%;box-sizing:border-box;min-height:46px;margin:6px 0 18px;padding:0 12px;border:1px solid #8a9099;border-radius:2px;background:#fff;font:inherit;font-size:16px;color:#15191e}
+.cuenta{display:grid;grid-template-columns:1fr auto;align-items:center;min-height:46px;padding:0 4px;border-top:1px solid #d6d8db;text-decoration:none;font-size:14px}
+.cuenta:hover{background:#f1f1ec}
+.entrar{display:flex;align-items:center;justify-content:center;min-height:48px;border:1px solid #15191e;border-radius:2px;background:#15191e;color:#fff;font-weight:600;text-decoration:none}.entrar:hover{background:#2c333c;color:#fff}
+a:focus-visible,input:focus-visible{outline:2px solid #1f5fbf;outline-offset:2px}
+</style>
+</helmet>
+<div style="position: relative; height: 900px; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) 460px; background: #f3f3f0">
+
+<div style="position: relative; overflow: hidden; border-right: 1px solid #15191e">
+<img src="/_blob/37adb3ffd2b61d1f523b9b394d5ad3cd" alt="Plano de Barranquilla" style="position: absolute; left: 50%; top: 50%; width: 3882px; height: 3017px; max-width: none; transform: translate(-46%, -50%) scale(0.62)">
+<div style="position: absolute; left: 24px; bottom: 24px; display: flex; align-items: stretch; background: #fff; border: 1px solid #15191e; border-radius: 2px">
+<div style="display: flex; flex-direction: column; justify-content: center; padding: 10px 14px"><span style="font-size: 12px; font-weight: 600; color: #59616c">Plancha</span><span style="font-size: 14px; font-weight: 600">Barranquilla · Atlántico</span></div>
+<div style="display: flex; flex-direction: column; justify-content: center; padding: 10px 14px; border-left: 1px solid #d6d8db; font-size: 12px; color: #59616c"><span>Base: OpenStreetMap</span><span>Datos sintéticos del reto</span></div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; justify-content: center; padding: 48px; background: #fff">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="30" height="30" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" fill="none" stroke="#15191e" stroke-width="1.5"></rect><path d="M1 13L13 1M1 21L21 1M9 21L21 9" stroke="#a61b1b" stroke-width="1.5"></path></svg>
+<h1 style="margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05">Territorio Previene</h1>
+</div>
+<p style="margin: 10px 0 32px; font-size: 16px; line-height: 1.45; color: #3a414b">Qué zonas atender primero, con qué medida y por qué.</p>
+<label for="correo" style="font-size: 13px; font-weight: 600; color: #3a414b">Correo</label>
+<input id="correo" class="in" type="email" autocomplete="username" value="{{correo}}" onChange="{{setCorreo}}">
+<label for="clave" style="font-size: 13px; font-weight: 600; color: #3a414b">Contraseña</label>
+<input id="clave" class="in" type="password" autocomplete="current-password">
+<a class="entrar" href="{{destino}}">Entrar como {{destinoNom}}</a>
+<p style="margin: 36px 0 8px; font-size: 13px; font-weight: 600; color: #59616c">Cuentas de prueba</p>
+<a class="cuenta" href="Main.dc.html"><span>planeacion@previene.test</span><span style="color: #59616c">Planeación</span></a>
+<a class="cuenta" href="Campo.dc.html"><span>campo@previene.test</span><span style="color: #59616c">Campo</span></a>
+<a class="cuenta" href="Ciudadano.dc.html" style="border-bottom: 1px solid #d6d8db"><span>publico@previene.test</span><span style="color: #59616c">Ciudadanía</span></a>
+<p style="margin: 14px 0 0; font-size: 12px; line-height: 1.4; color: #59616c">La cuenta define la vista: planeación ve costos y plan; campo, visitas; la ciudadanía, solo datos por zona.</p>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { correo: 'planeacion@previene.test' };
+  }
+  renderVals() {
+    const c = this.state.correo.trim().toLowerCase();
+    const campo = c.startsWith('campo'), pub = c.startsWith('publico');
+    return {
+      correo: this.state.correo,
+      destino: campo ? 'Campo.dc.html' : pub ? 'Ciudadano.dc.html' : 'Main.dc.html',
+      destinoNom: campo ? 'campo' : pub ? 'ciudadanía' : 'planeación',
+      setCorreo: (e) => this.setState({ correo: e.target.value }),
+    };
+  }
+}
+</script>
+</body>
+</html>
