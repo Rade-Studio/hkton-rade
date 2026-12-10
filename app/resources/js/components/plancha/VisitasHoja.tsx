@@ -16,6 +16,7 @@ import {
     visitados,
 } from '../../lib/visitas';
 import { useEstado } from '../panel/estado';
+import DecisionesCampo, { useIntervencionesCampo } from './DecisionesCampo';
 
 const NIV: Record<string, string> = { critico: '#a61b1b', alto: '#dd5a12', medio: '#e3a008', bajo: '#2a8c80' };
 const TINTA: Record<string, string> = { critico: '#fff', alto: '#fff', medio: '#2b1d00', bajo: '#fff' };
@@ -23,7 +24,13 @@ const TINTA: Record<string, string> = { critico: '#fff', alto: '#fff', medio: '#
 /** Hoja Visitas de Campo (vis de Main.dc.html): pendientes, hechas hoy y la lista; «Marcar hecha» abre el formulario. */
 export default function VisitasHoja({ elegirInm }: { elegirInm: (k: number) => void }) {
     const { d, f, zona } = useEstado();
-    const pend = useMemo(() => d.op.filter((k) => d.inm[k].v && pasa(f, d.inm[k])), [d, f]);
+    const inter = useIntervencionesCampo();
+    const { zonas } = inter;
+    const enZona = useCallback((k: number) => zonas.has(d.inm[k].z) && d.inm[k].n === 'critico', [d, zonas]);
+    const pend = useMemo(() => {
+        const xs = d.op.filter((k) => (d.inm[k].v || enZona(k)) && pasa(f, d.inm[k]));
+        return [...xs.filter(enZona), ...xs.filter((k) => !enZona(k))];
+    }, [d, f, enZona]);
     const [hechas, setHechas] = useState<Map<string, Date>>(new Map());
     const [sinCargar, setSinCargar] = useState(false);
     const [form, setForm] = useState<number | null>(null);
@@ -94,6 +101,7 @@ export default function VisitasHoja({ elegirInm }: { elegirInm: (k: number) => v
                     </button>
                 </p>
             )}
+            <DecisionesCampo lista={inter.lista} recargar={inter.recargar} />
             {pend.length ? (
                 pend.slice(0, 60).map((k) => {
                     const i = d.inm[k];
@@ -112,6 +120,7 @@ export default function VisitasHoja({ elegirInm }: { elegirInm: (k: number) => v
                                         <span>{i.b}</span>
                                         {i.cl && <span> · clave {i.cl}</span>}
                                     </span>
+                                    {enZona(k) && <span className="marca">Zona en intervención</span>}
                                 </span>
                             </button>
                             <button

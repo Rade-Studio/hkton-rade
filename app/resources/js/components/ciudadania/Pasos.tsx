@@ -24,6 +24,7 @@ import {
 } from './comun';
 import { Consentimiento } from './Consentimiento';
 import { FichaImprimible } from './FichaImprimible';
+import DecisionesEstadoZona from '../plancha/DecisionesPublico';
 
 export interface EstadoPasos {
     paso: number;
@@ -411,6 +412,7 @@ function Paso2({ d, id }: { d: PanelDatos; id: string }) {
             </ul>
             <p>
                 En <b>{z.nom}</b> las viviendas se reparten así:
+                <DecisionesEstadoZona estado={z.estado} />
             </p>
             <div className="civ-tabla" role="table" aria-label="Viviendas y personas por nivel de riesgo">
                 <div className="civ-fila civ-cab" role="row">
