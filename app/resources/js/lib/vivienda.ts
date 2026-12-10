@@ -10,9 +10,17 @@ export interface ZonaVivienda {
     umbral: number | null;
 }
 
+/** Zona que la familia puede elegir: solo datos de la vista pública. */
+export interface ZonaElegible {
+    id: string;
+    nom: string;
+    tipo: TipoAmenaza;
+    pca: number;
+}
+
 export type RespuestaVivienda =
     | { estado: 'error'; message: string }
-    | { estado: 'elige_zona'; message: string; zonas: { id: string; nom: string }[] }
+    | { estado: 'elige_zona'; message: string; zonas: ZonaElegible[] }
     | {
           estado: 'zona';
           zona: ZonaVivienda;
@@ -37,12 +45,25 @@ export type RespuestaVivienda =
 
 const FALLA = 'No pudimos consultar tu vivienda. Intenta de nuevo en un momento.';
 
-export async function buscarVivienda(direccion: string, clave: string, zona?: string): Promise<RespuestaVivienda> {
+export interface ConsultaVivienda {
+    barrio: string;
+    direccion: string;
+    clave: string;
+    zona?: string;
+}
+
+export async function buscarVivienda(c: ConsultaVivienda): Promise<RespuestaVivienda> {
+    const o = (t: string) => t.trim() || null;
     try {
         const r = await fetch('/api/vivienda', {
             method: 'POST',
             headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-            body: JSON.stringify({ direccion, clave: clave.trim() || null, zona: zona ?? null }),
+            body: JSON.stringify({
+                barrio: o(c.barrio),
+                direccion: o(c.direccion),
+                clave: o(c.clave),
+                zona: c.zona ?? null,
+            }),
         });
         const cuerpo = (await r.json()) as RespuestaVivienda & { message?: string };
         if (r.ok) return cuerpo;
