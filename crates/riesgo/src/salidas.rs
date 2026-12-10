@@ -188,3 +188,10 @@ pub fn escribir_todo(
     escribir_json(&dir.join("zonas.geojson"), &zonas_publicas(datos, &ind))?;
     Ok(ind)
 }
+
+/// Escribe `robustez.json` (solo funcionarios). Va aparte de [`escribir_todo`]:
+/// la app no lo calcula al arrancar ni al cargar datos.
+pub fn escribir_robustez(dir: &Path, robustez: &crate::robustez::Robustez) -> Result<(), Error> {
+    std::fs::create_dir_all(dir)?;
+    escribir_json(&dir.join("robustez.json"), robustez)
+}

@@ -400,7 +400,7 @@ pub fn historial_por_zona(datos: &Datos, pesos: &Pesos) -> HashMap<String, f64> 
     crudo.into_iter().map(|(k, v)| (k, v / max)).collect()
 }
 
-fn redondear(x: f64) -> f64 {
+pub(crate) fn redondear(x: f64) -> f64 {
     (x * 10.0).round() / 10.0
 }
 

@@ -67,7 +67,7 @@ Seguimos a una sola familia de principio a fin. Los datos son sintéticos; no se
 | Minuto | Qué se muestra | Qué se dice |
 |---|---|---|
 | 0:00 | Mapa de riesgo, vivienda INM-00291 | «Esta es la vivienda INM-00291, en Villa Paraíso, zona de inundación ZI-05. Viven 3 hogares: 8 personas, 3 de ellas menores de 5 años y un adulto mayor.» |
-| 0:30 | Explicación del puntaje | «Tiene 83,7 puntos: crítica y primera de la lista. Cada número se explica: las 8 personas suman 36,6 puntos, la amenaza alta 30,4, estar a 61 m del cauce 21,1 y el mal estado de la casa 16,7.» |
+| 0:30 | Explicación del puntaje | «Tiene 83,7 puntos: crítica y primera de la lista. Cada número se explica: las 8 personas suman 36,6 puntos, la amenaza alta 30,4, estar a 61 m del cauce 21,1 y el mal estado de la casa 16,7. Y no depende de un ajuste fino: repetimos el cálculo 200 veces cambiando pesos y umbrales, y en las 200 sigue siendo crítica.» |
 | 1:10 | Calidad de datos, zona ZI-05 | «Su ficha llegó limpia, pero su zona no: 8 viviendas caen también en el polígono de otra amenaza y 3 se construyeron en 2026. La limpieza no las borra, las marca para revisar.» |
 | 1:40 | Plan por zona y presupuesto | «ZI-05 es la primera zona del plan. La regla: canalizar 2.132 m de cauce y reubicar 6 viviendas críticas en sitio no mitigable, entre ellas esta. Cuesta unos 39.300 millones de pesos.» |
 | 2:20 | Escenarios, entrada Estaciones propias, 12 de septiembre de 2026, 13:00 | «El 12 de septiembre la estación de su sector midió 31,9 mm en una hora. El umbral de ZI-05 es 20 mm: la zona pasa a Alerta.» |
@@ -86,6 +86,7 @@ Seguimos a una sola familia de principio a fin. Los datos son sintéticos; no se
 | **Simulador «¿qué pasaría si?»** con la misma regla para estaciones propias, historial guardado, pronóstico de 72 h o escenario a mano | Pasa de mostrar datos a ayudar a decidir. Sirve para simulacros |
 | **Explicación por vivienda:** cuántos puntos aporta cada variable | Explicabilidad, que el reto exige |
 | **26 viviendas con errores no anunciados** detectados por geometría: 7 con una amenaza distinta de la de su polígono y 19 dentro del polígono de otra amenaza | Calidad de datos más allá de lo pedido |
+| **Sabemos cuánto aguanta el resultado:** 200 corridas que cambian pesos, umbrales y datos rellenados. De las 88 viviendas críticas, 68 siguen críticas en al menos el 90 % de las corridas y ninguna baja de alto | Solidez del modelo (calidad técnica, 25 %): el ranking no depende de un peso elegido a mano. Detalle en [crates/riesgo/README.md](../crates/riesgo/README.md) |
 | **Presupuesto → meta:** «con X pesos, Y críticos y Z niños salen de riesgo» | Responde la segunda pregunta del reto en lenguaje de alcalde |
 | **Tres usuarios:** planeación, funcionario de campo (visita desde el celular) y familia (ficha) | El reto los nombra a los tres; la mayoría hará solo el primero |
 | **Laravel Rust** (salió el 1 de diciembre de 2026): un solo archivo ejecutable con el motor adentro | Tecnología nueva, que el reto valora, y operación barata con un equipo pequeño |

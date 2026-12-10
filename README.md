@@ -61,6 +61,7 @@ laravel dev             # http://127.0.0.1:8000
 | `resultados.csv` | Entregable 2: puntaje, nivel y prioridad de cada inmueble |
 | `plan.json` | Entregable 3: plan por zona y meta de reducción |
 | `indicadores.json`, `calidad.json`, `inmuebles.json`, `pesos.json`, `zonas.geojson` | Indicadores, reporte de calidad, detalle por inmueble, pesos y capa de zonas ([crates/riesgo/README.md](crates/riesgo/README.md)) |
+| `robustez.json` | Cuánto aguanta el nivel de cada inmueble si cambian pesos, umbrales y datos rellenados (200 corridas con semilla fija) |
 
 ## Más documentación
 
