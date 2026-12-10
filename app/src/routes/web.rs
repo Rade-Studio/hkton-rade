@@ -3,7 +3,7 @@ use laravel::http::middleware::{Throttle, Timeout};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    avisos, boletin_publicaciones, boletin_retiros, boletines, carga_publicaciones, decision_boletines, cargas, decisiones, escenarios, estrategias, explicacion_aprobaciones, explicacion_generaciones, explicaciones, ia, intervencion_avances, intervenciones, panel, panel_datos, politica, reportes,
+    avisos, boletin_publicaciones, boletin_retiros, boletines, carga_publicaciones, decision_actas, decision_boletines, cargas, decisiones, escenarios, estrategias, explicacion_aprobaciones, explicacion_generaciones, explicaciones, ia, intervencion_avances, intervenciones, panel, panel_datos, politica, reportes,
     segundas_opiniones, sessions,
     version_activaciones, versiones, visitas,
 };
@@ -59,6 +59,14 @@ pub fn routes(route: &mut Router) {
         .middleware(Throttle::per_minute(3).bucket("boletines-redactar"))
         // Más que el presupuesto del lote (100 s): lo termina el lote, nunca el corte de 30 s...
         .middleware(Timeout::after(120.seconds()));
+    route
+        .post("/api/decisiones/{id}/acta", decision_actas::store)
+        .middleware(Throttle::per_minute(3).bucket("actas-redactar"))
+        // Una petición al modelo de hasta 60 s y un reintento; el presupuesto propio (120 s) pone la plantilla antes...
+        .middleware(Timeout::after(130.seconds()));
+    route
+        .get("/api/decisiones/{id}/acta", decision_actas::show)
+        .middleware(Throttle::per_minute(60).bucket("actas-ver"));
     route
         .get("/api/boletines", boletines::index)
         .middleware(Throttle::per_minute(60).bucket("boletines-lista"));

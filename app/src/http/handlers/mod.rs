@@ -4,6 +4,7 @@ pub mod boletin_retiros;
 pub mod boletines;
 pub mod carga_publicaciones;
 pub mod cargas;
+pub mod decision_actas;
 pub mod decision_boletines;
 pub mod decisiones;
 pub mod escenarios;

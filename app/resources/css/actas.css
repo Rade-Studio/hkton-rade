@@ -1,0 +1,102 @@
+/* Acta de la decisión (odd/tasks/ia-acta.md, S8) con el sistema de la plancha: filetes, 2 px, sin sombras. */
+.act-plan {
+    margin-top: 8px;
+}
+.act-plan :focus-visible {
+    outline: 2px solid #1f5fbf;
+    outline-offset: 2px;
+}
+.act-cuerpo {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+.act-progreso {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+}
+.act-barra {
+    width: 12px;
+    height: 12px;
+    border: 2px solid #d6d8db;
+    border-top-color: #15191e;
+    border-radius: 50%;
+    animation: act-gira 1s linear infinite;
+}
+@keyframes act-gira {
+    to {
+        transform: rotate(360deg);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .act-barra {
+        animation: none;
+    }
+}
+.act-vista {
+    align-self: stretch;
+    padding: 14px 16px;
+    border: 1px solid #d6d8db;
+    border-radius: 2px;
+    background: #fff;
+    color: #15191e;
+}
+.act-titulo {
+    margin: 0 0 8px;
+    font-size: 18px;
+    line-height: 1.3;
+}
+.act-aviso {
+    margin: 0 0 8px;
+    padding: 8px 12px;
+    border-left: 4px solid #b26b00;
+    background: #fdf5e6;
+    font-weight: 600;
+    line-height: 1.4;
+}
+.act-origen {
+    margin: 0 0 4px;
+    font-size: 13px;
+    color: #59616c;
+}
+.act-sub {
+    margin: 14px 0 4px;
+    font-size: 14px;
+}
+.act-texto {
+    margin: 0 0 6px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.act-tabla-marco {
+    overflow-x: auto;
+}
+.act-tabla {
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.act-tabla th,
+.act-tabla td {
+    padding: 4px 8px;
+    border-bottom: 1px solid #ecece7;
+    text-align: left;
+    vertical-align: top;
+}
+.act-tabla thead th {
+    border-bottom-color: #d6d8db;
+    font-weight: 600;
+}
+.act-tabla tbody th {
+    font-weight: 600;
+}
+.act-descargar {
+    display: inline-block;
+    margin-top: 12px;
+    text-decoration: none;
+}

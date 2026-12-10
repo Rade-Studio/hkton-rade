@@ -33,6 +33,7 @@ const ACTIVAS: EstadoIntervencion[] = ['aprobada', 'en_ejecucion', 'verificada']
 /** Una cifra, o una raya cuando el servidor no pudo calcularla. */
 const cifra = (n: number | null) => (n == null ? '—' : fmt(n));
 import { EnviarAviso } from '../panel/avisos/EnviarAviso';
+import { ActaDecision } from './Acta';
 import { BoletinesDecision } from './Boletines';
 import { useEstado } from '../panel/estado';
 
@@ -477,6 +478,7 @@ function Seguimiento({
                                 {d.intervenciones.some((i) => ACTIVAS.includes(i.estado)) && (
                                     <BoletinesDecision decision={d.id} />
                                 )}
+                                <ActaDecision decision={d.id} />
                             </li>
                         ))}
                 </ol>
