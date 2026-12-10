@@ -18,7 +18,7 @@ Subir (multipart) ─▶ storage/app/cargas/{n}/*.csv ─▶ riesgo::calcular(di
    - Si `cargar` devuelve un error (falta un archivo obligatorio o una columna no coincide), se muestra como «error que impide publicar».
 3. **Publicar:** `POST /api/cargas/{n}/publicar` hace dos cosas:
    - guarda la versión en la tabla `versiones_datos` (`v`, `fecha`, `origen`, `viviendas`, `criticas`, `activa`, `carpeta`);
-   - reemplaza el estado en memoria que usan `/api/inmuebles`, `/api/plan`, `/api/indicadores` y `/api/calidad`.
+   - reemplaza el estado en memoria que sirve `/api/panel`.
 
    No se reinicia nada.
 4. **Volver a una versión:** `POST /api/versiones/{v}/activar` vuelve a calcular desde su carpeta y la pone en uso.
