@@ -32,7 +32,7 @@ El reto evalúa «Detectó y trató los errores del sample». Esta tarea trae a 
 | ID | Specs | Ruta | Commit |
 |---|---|---|---|
 | T1 | S1, S2 | Reglas `multiamenaza` y `evento_posterior_al_corte` tomadas del commit `424f1c9` de `Ntest` (autor: LuisNunez3182), con `salidas/` y el lienzo regenerados sobre `main` | 0cd23c5 |
-| T2 | S2–S6 | Fecha leída como fecha y regla `fecha_invalida`; relleno de vacíos con desempate conservador y `vacio_sin_imputar`; las cuatro reglas de S5; títulos en Calidad; `salidas/` y lienzo regenerados | pendiente |
+| T2 | S2–S6 | Fecha leída como fecha y regla `fecha_invalida`; relleno de vacíos con desempate conservador y `vacio_sin_imputar`; las cuatro reglas de S5; títulos en Calidad; `salidas/` y lienzo regenerados | a6a041a |
 
 ## Log
 
@@ -45,3 +45,4 @@ El reto evalúa «Detectó y trató los errores del sample». Esta tarea trae a 
   - App: `cargo test` con `DB_CONNECTION=sqlite` como variable de entorno (el worktree no tiene archivo de entorno propio), `cargo clippy --all-targets` sin advertencias y `npm run types:check` sin errores.
   - `tests/vivienda.rs` falló una vez en la corrida completa (`una_direccion_en_dos_zonas_con_la_clave_da_esa_vivienda`, pánico al arrancar la aplicación en `boot_or_panic`) y pasó 27 de 27 en tres corridas seguidas. Es una falla intermitente del arranque, no de este cambio.
   - `esperado_lienzo.json` se actualizó desde `DATA` del lienzo regenerado: cambian solo el plan y la meta (línea 1) e `INM-00117`.
+- **L6** Tamaño del PR: dos commits (`0cd23c5` y `a6a041a`). El código y las pruebas escritos a mano suman unas 500 líneas; el resto del diff son archivos generados (`salidas/`, `design/` y `esperado_lienzo.json`). Va como un solo PR porque las reglas, sus títulos en Calidad y el lienzo regenerado tienen que entrar juntos para que pasen `tests/plan.rs` y `app/tests/panel.rs`.
