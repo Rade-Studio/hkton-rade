@@ -46,6 +46,7 @@ pub enum EstadoAviso {
 }
 
 /// Un SMS a un celular de prueba. `destino` va enmascarado; `estado` lo actualiza el webhook de Telnyx.
+/// `Incierto`: Telnyx no respondió (p. ej. timeout), así que pudo haberlo aceptado y no se reenvía.
 #[model(table = "aviso_envios")]
 pub struct AvisoEnvio {
     pub id: u64,
@@ -65,4 +66,5 @@ pub enum EstadoEnvio {
     Error,
     Entregado,
     Fallido,
+    Incierto,
 }
