@@ -282,7 +282,9 @@ fn obra_zona(datos: &Datos, id_zona: &str, tipo: &str, c: &Costos) -> Obra {
             )
         }
         _ => {
-            let ha = area_ha(&zona.poligono_media.unwrap_or_default()) - area_ha(&alta);
+            // Sin polígono medio (o medio menor que el alto) la franja no tiene área: costo 0.
+            // La zona ya sale en la regla de calidad `geometria_invalida`.
+            let ha = (area_ha(&zona.poligono_media.unwrap_or_default()) - area_ha(&alta)).max(0.0);
             ("Franja cortafuego", redondear(ha), "ha", ha * c.franja)
         }
     };
