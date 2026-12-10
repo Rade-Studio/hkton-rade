@@ -50,6 +50,10 @@ Contrato de la API (rutas reales de `app/src/routes/web.rs` y `app/src/routes/ap
 | `POST /api/avisos` | Planeación; 6 por minuto | Aviso enviado o anotado en modo registro |
 | `GET /api/visitas` | Campo y Planeación | Inmuebles visitados en la versión activa |
 | `POST /api/visitas` | Campo y Planeación; 20 por minuto | Visita guardada |
+| `GET /api/estrategias?monto=` | Planeación; 60 por minuto | Las tres estrategias con el mismo monto (miles de pesos) |
+| `POST /api/decisiones` | Planeación; 6 por minuto | Decisión y una intervención `aprobada` por zona (ver `decision-del-plan.md`) |
+| `GET /api/intervenciones` | Planeación: todo; Campo: zona, medida y estado de las activas | Decisiones, cronología y las tres cifras |
+| `POST /api/intervenciones/{id}/avanzar` | Planeación (en ejecución, cancelada); Campo (verificada, con nota); 20 por minuto | Nuevo estado |
 | `POST /api/vivienda` | Todos, sin sesión; límites por IP | «Mi vivienda»: agregados del barrio o zona, y con clave de visita, la vivienda |
 | `POST /api/telnyx/webhook` | Telnyx, con firma verificada | Estado de entrega de cada SMS |
 | `GET /api/version` | Todos | Versión del framework |

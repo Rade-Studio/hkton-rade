@@ -50,7 +50,8 @@ const REGLAS_NO_ANUNCIADAS: [&str; 7] = [
     "direccion_repetida",
 ];
 
-pub fn armar(rutas: &Rutas) -> Result<Value, Error> {
+/// Los datos del panel y, tipados, el plan y los resultados del motor que los produjeron.
+pub fn armar(rutas: &Rutas) -> Result<(Value, Motor), Error> {
     let pesos = Pesos::default();
     let (datos, calidad, mut resultados) = riesgo::calcular(rutas.datos, &pesos)?;
     let plan = riesgo::planear(&datos, &mut resultados, &pesos);
@@ -74,8 +75,8 @@ pub fn armar(rutas: &Rutas) -> Result<Value, Error> {
         "od": orden_dibujo(&resultados),
         "op": orden_prioridad(&resultados),
         "zonas": por_zona,
-        "plan": plan.zonas,
-        "meta": plan.meta,
+        "plan": &plan.zonas,
+        "meta": &plan.meta,
         "cal": calidad_json(&calidad)?,
         "barrios": barrios(&resultados),
         "est": estaciones_json(&estaciones, &mapa),
@@ -90,7 +91,13 @@ pub fn armar(rutas: &Rutas) -> Result<Value, Error> {
         "clima": clima,
     });
 
-    Ok(data)
+    Ok((data, Motor { plan, resultados }))
+}
+
+/// Lo que el motor calculó para una versión, para llamar a `riesgo::presupuesto` sin recalcular.
+pub struct Motor {
+    pub plan: Plan,
+    pub resultados: Vec<Resultado>,
 }
 
 // ------------------------------------------------------------------ zonas y proyección

@@ -1,9 +1,13 @@
 pub mod avisos;
 pub mod carga_publicaciones;
 pub mod cargas;
+pub mod decisiones;
 pub mod escenarios;
+pub mod estrategias;
 pub mod inscripcion_bajas;
 pub mod inscripciones;
+pub mod intervencion_avances;
+pub mod intervenciones;
 pub mod panel;
 pub mod panel_datos;
 pub mod politica;

@@ -13,7 +13,7 @@ pub mod salidas;
 pub use datos::{Datos, Error, cargar};
 pub use limpieza::{Calidad, limpiar};
 pub use modelo::{Aporte, Componentes, Pesos, Resultado, puntuar};
-pub use plan::{EfectoPresupuesto, Meta, Plan, PlanZona, planear, presupuesto};
+pub use plan::{Criterio, EfectoPresupuesto, Meta, Plan, PlanZona, planear, presupuesto, reordenar};
 
 use std::path::Path;
 

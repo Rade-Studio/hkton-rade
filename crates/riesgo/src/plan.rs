@@ -567,6 +567,31 @@ pub fn planear(datos: &Datos, resultados: &mut [Resultado], pesos: &Pesos) -> Pl
     Plan { zonas: filas, meta }
 }
 
+/// Estrategia de la decisión del plan: en qué orden se financian las zonas.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Criterio {
+    /// Más críticos primero: el orden del plan.
+    Criticos,
+    /// Más menores de 5, adultos mayores y discapacidad en críticos primero (`va`).
+    Vulnerables,
+    /// Más beneficio por millón primero (`ratio`).
+    CostoBeneficio,
+}
+
+/// Copia del plan con las zonas en el orden de `criterio`; en empate se conserva el orden del plan.
+/// Para pasarla a [`presupuesto`] sin cambiarlo.
+pub fn reordenar(plan: &Plan, criterio: Criterio) -> Plan {
+    let mut copia = plan.clone();
+    match criterio {
+        Criterio::Criticos => {}
+        Criterio::Vulnerables => copia
+            .zonas
+            .sort_by_key(|z| std::cmp::Reverse(z.vulnerables_antes)),
+        Criterio::CostoBeneficio => copia.zonas.sort_by(|a, b| b.ratio.total_cmp(&a.ratio)),
+    }
+    copia
+}
+
 /// Financia zonas completas en el orden del plan mientras alcance `monto` (millones de pesos)
 /// y calcula qué se logra. `resultados` debe venir de [`planear`].
 pub fn presupuesto(plan: &Plan, resultados: &[Resultado], monto: f64) -> EfectoPresupuesto {
