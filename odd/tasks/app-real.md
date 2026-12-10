@@ -33,6 +33,7 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
 - **S6** Comentario ew15wbyn del lienzo: «Mira como se ve el mapa en tablet y en mobile, debes ajustarlo para que por lo menos esas sidebar laterales se puedan ocultar o alguna otra cosa, no se puede ver siquiera el mapa» (resuelto en el lienzo, PR #11; falta en la app).
 - **S8** Pedido del líder (2026-12-09): «Todo lo que es la vista de campo, no tiene sentido el formuilario abierto, hasta que seleccione uno y un buscador por direccion o algo asi y se voy a llenar o a realizar una visita ahi si me muestre unicamente el formulario para hacerlo, no tiene sentido mostrarlo a la derecha, cuando cierro sesion me muestra una pantalla en blanco»
 - **S10** Comentario del líder sobre el formulario de visita (2026-12-09): «este diseño no es viable, ni si quier responsive en computador, en computador cuando le den realizar visita, sea un modal o una pagina completa profesional». Decisión técnica: página completa, porque el formulario es largo y un modal tendría scroll interno.
+  - Decisión del líder: «Mostrar los conteos a Campo». El rol Campo recibe `pe`, `m5`, `ma` y `di`: solo conteos, nunca nombres ni teléfonos.
 
 ## Tasks
 
@@ -80,3 +81,4 @@ El motor (`crates/riesgo`, `crates/clima`) hace todos los cálculos; la app no r
   - Pendientes menores: dos cargas simultáneas pueden pisarse; el texto de incendio de Condición de hoy sigue largo (solo se cambió Escenarios).
 - **L11** El líder pide rediseñar Campo › Visitas y corregir la pantalla en blanco al cerrar sesión (S8). Se abren T11 y T12. El lienzo se actualiza junto con la app para seguir siendo la referencia.
 - **L13** El formulario de visita en escritorio se veía como una columna de celular (S10). Se abre T14: página completa.
+- **L14** T14 verificado: página completa de visita a 97–99 % del lienzo en 1440, 1920 y 390 px, sin desborde y sin errores. Campo recibe los conteos de personas (prueba de privacidad actualizada: RED «falta pe» → GREEN). Arreglo del cascarón: `.subnav[hidden]` dejaba 44 px de más en los roles con una sola sección.

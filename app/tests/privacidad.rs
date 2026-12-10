@@ -85,7 +85,7 @@ async fn sin_sesion_no_se_puede_ver_como_planeacion_ni_campo(app: Application) {
 }
 
 #[laravel::test]
-async fn campo_recibe_lo_de_las_visitas_sin_datos_de_las_personas(app: Application) -> laravel::Result<()> {
+async fn campo_recibe_lo_de_las_visitas_con_conteos_de_personas(app: Application) -> laravel::Result<()> {
     let user = User::factory().con_rol(Rol::Campo).create().await?;
 
     let response = app.get("/api/panel").acting_as(&user).await;
@@ -97,10 +97,13 @@ async fn campo_recibe_lo_de_las_visitas_sin_datos_de_las_personas(app: Applicati
         ["base", "fichas", "fil", "inm", "od", "op", "umbrales", "vb", "zonas"]
     );
     let inmueble = &datos["inm"][0];
-    for campo in ["id", "x", "y", "n", "p", "pr", "z", "v", "q", "dir"] {
+    // Campo ve cuántas personas hay (solo conteos) para preparar la visita.
+    for campo in [
+        "id", "x", "y", "n", "p", "pr", "z", "v", "q", "dir", "pe", "m5", "ma", "di",
+    ] {
         assert!(inmueble.get(campo).is_some(), "falta {campo}");
     }
-    for campo in ["pe", "m5", "ma", "di", "ap", "c"] {
+    for campo in ["ap", "c"] {
         assert!(inmueble.get(campo).is_none(), "sobra {campo}");
     }
 
@@ -128,7 +131,8 @@ async fn planeacion_puede_ver_como_campo_y_ciudadania(app: Application) -> larav
     let campo = app.get("/api/panel?ver=campo").acting_as(&user).await;
     campo.assert_ok();
     assert!(campo.json().get("plan").is_none());
-    assert!(campo.json()["inm"][0].get("pe").is_none());
+    assert!(campo.json()["inm"][0].get("pe").is_some());
+    assert!(campo.json()["inm"][0].get("ap").is_none());
 
     let publico = app.get("/api/panel?ver=publico").acting_as(&user).await;
     publico.assert_ok();
