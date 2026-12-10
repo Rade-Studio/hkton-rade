@@ -20,7 +20,7 @@ El modelo corre en el servidor de inferencia de QVAC que la organización del re
 | `QVAC_URL` | Base de la API, termina en `/v1` |
 | `QVAC_API_KEY` | Token (secreto). Solo se lee de la configuración del servidor y solo viaja en el encabezado `Authorization` hacia `QVAC_URL`; nunca va a registros, respuestas al navegador ni la base |
 | `QVAC_MODELO` | Opcional; si falta, el primero de `GET {QVAC_URL}/models` que no es de embeddings ni de voz |
-| `QVAC_ORIGEN` | Texto que se muestra junto al modelo; por defecto «Servidor del reto» |
+| `QVAC_ORIGEN` | Texto que se muestra junto al modelo; por defecto «Servidor QVAC» |
 
 Sin `QVAC_URL` o sin `QVAC_API_KEY` la IA aparece como no disponible y no se llama a nadie. El interruptor (`POST /api/ia`) empieza apagado, se guarda en la base y vale para toda la app.
 

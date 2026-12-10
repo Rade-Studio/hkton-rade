@@ -128,7 +128,7 @@ async fn redactar_con_ia_devuelve_el_contrato_y_cada_redaccion_agrega_una_fila(a
     assert_eq!(acta["titulo"], format!("Acta de la decisión {decision}"));
     assert_eq!(acta["aviso"], AVISO);
     assert_eq!(acta["modelo"], "modelo-de-prueba");
-    assert_eq!(acta["origen"], "Servidor del reto");
+    assert_eq!(acta["origen"], "Servidor QVAC");
     assert_eq!(titulos(&acta), SIN_OBJECIONES, "sin segunda opinión guardada no hay objeciones");
     let zonas = seccion(&acta, "Zonas y medidas");
     assert_eq!(zonas["tipo"], "tabla");
@@ -346,7 +346,7 @@ async fn opinion(version: i64, monto: i64) -> laravel::Result<SegundaOpinion> {
             "mejora": null,
         })),
         modelo: "modelo-de-prueba".to_owned(),
-        origen: "Servidor del reto".to_owned(),
+        origen: "Servidor QVAC".to_owned(),
         ms: 10,
         user_id: None,
         created_at: laravel::now(),

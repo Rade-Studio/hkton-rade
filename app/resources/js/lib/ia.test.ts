@@ -45,19 +45,19 @@ describe('rótulos', () => {
                 disponible: true,
                 encendida: false,
                 modelo: 'qwen4-mtp',
-                origen: 'Servidor del reto',
+                origen: 'Servidor QVAC',
                 capacidades: SOLO_TEXTO,
             }),
-        ).toBe('Apagada · qwen4-mtp · Servidor del reto');
+        ).toBe('Apagada · qwen4-mtp · Servidor QVAC');
         expect(
             textoInterruptor({
                 disponible: true,
                 encendida: true,
                 modelo: null,
-                origen: 'Servidor del reto',
+                origen: 'Servidor QVAC',
                 capacidades: SOLO_TEXTO,
             }),
-        ).toBe('Encendida · Servidor del reto');
+        ).toBe('Encendida · Servidor QVAC');
     });
 });
 
@@ -234,7 +234,7 @@ describe('llamadas', () => {
             disponible: false,
             encendida: false,
             modelo: null,
-            origen: 'Servidor del reto',
+            origen: 'Servidor QVAC',
             capacidades: { texto: false, embeddings: false, voz: false },
         };
         responder(200, no);
@@ -298,7 +298,7 @@ describe('llamadas', () => {
             consultas: ['comparar_estrategias'],
             descartadas: 0,
             modelo: 'm',
-            origen: 'Servidor del reto',
+            origen: 'Servidor QVAC',
             ms: 1200,
         };
         responder(200, ok);
@@ -319,7 +319,7 @@ describe('última opinión guardada', () => {
         consultas: [],
         descartadas: 0,
         modelo: 'm',
-        origen: 'Servidor del reto',
+        origen: 'Servidor QVAC',
         ms: 1200,
         guardada: true,
         guardada_en: '2026-12-10T14:21:00Z',

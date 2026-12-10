@@ -30,7 +30,7 @@ export default function Login() {
                         </div>
                         <div className="ing-rotulo-fuente">
                             <span>Base: OpenStreetMap</span>
-                            <span>Datos sintéticos del reto</span>
+                            <span>Datos sintéticos</span>
                         </div>
                     </div>
                 </div>

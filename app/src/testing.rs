@@ -34,7 +34,7 @@ pub fn configure() -> ApplicationBuilder {
             ("QVAC_URL", ""),
             ("QVAC_API_KEY", ""),
             ("QVAC_MODELO", ""),
-            ("QVAC_ORIGEN", "Servidor del reto"),
+            ("QVAC_ORIGEN", "Servidor QVAC"),
             ("WORKFLOW_STORE", "memory"),
         ])
         .refresh_database()

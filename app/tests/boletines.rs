@@ -161,7 +161,7 @@ async fn redactar_crea_un_borrador_por_zona_con_el_contrato(app: Application) ->
     assert_eq!(b["texto_de"], "ia");
     assert_eq!(b["motivo_plantilla"], Value::Null);
     assert_eq!(b["modelo"], "modelo-de-prueba");
-    assert_eq!(b["origen"], "Servidor del reto");
+    assert_eq!(b["origen"], "Servidor QVAC");
     assert_eq!(b["publicado_en"], Value::Null);
     assert_eq!(b["vista"]["cuando_llamar"], CUANDO_LLAMAR);
     assert_eq!(CUANDO_LLAMAR, "En una emergencia llama al 123. Para reportes y trámites del Distrito, Línea 195.");
@@ -698,7 +698,7 @@ fn config_ia() -> app::config::ia::Ia {
         url: Some("https://ia.prueba/v1".to_owned()),
         clave: Some("CLAVE-DE-PRUEBA".to_owned()),
         modelo: Some("modelo-de-prueba".to_owned()),
-        origen: "Servidor del reto".to_owned(),
+        origen: "Servidor QVAC".to_owned(),
     }
 }
 

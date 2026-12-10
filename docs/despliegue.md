@@ -40,7 +40,7 @@ Al arrancar, la imagen corre `migrate --force`, luego `db:seed --force` (idempot
 | `QVAC_URL` | Base de la API del servidor de IA del reto, termina en `/v1` (segunda opinión, ver `docs/arquitectura-ia.md`) | No |
 | `QVAC_API_KEY` | Token del servidor de IA. Sin esta o sin `QVAC_URL`, la IA aparece como no disponible | Sí |
 | `QVAC_MODELO` | Modelo a usar (opcional; si falta, el primero de `GET /v1/models`) | No |
-| `QVAC_ORIGEN` | Texto que ve Planeación junto al modelo (por defecto «Servidor del reto») | No |
+| `QVAC_ORIGEN` | Texto que ve Planeación junto al modelo (por defecto «Servidor QVAC») | No |
 
 Las tres `DEMO_CLAVE_*` son obligatorias: en producción el seeder rechaza la clave por defecto `password` y el contenedor no arranca. Cambiarlas y volver a desplegar actualiza las contraseñas.
 

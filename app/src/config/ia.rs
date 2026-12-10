@@ -15,7 +15,7 @@ pub struct Ia {
     #[env("QVAC_MODELO")]
     pub modelo: Option<String>,
 
-    #[env("QVAC_ORIGEN", default = "Servidor del reto")]
+    #[env("QVAC_ORIGEN", default = "Servidor QVAC")]
     pub origen: String,
 }
 

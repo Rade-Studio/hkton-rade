@@ -657,7 +657,7 @@ function Paso5({ d, s }: { d: PanelDatos; s: EstadoPasos }) {
                         Te mandaremos un SMS al {listo.cel} si {listo.zona} entra en alerta.
                     </p>
                     <p className="civ-nota" style={{ marginTop: 6 }}>
-                        Prototipo del reto: por ahora los SMS reales solo llegan a los celulares de prueba del equipo.
+                        Prototipo: por ahora los SMS reales solo llegan a los celulares de prueba del equipo.
                     </p>
                 </div>
             )}

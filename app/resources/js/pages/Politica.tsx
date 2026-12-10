@@ -29,14 +29,14 @@ export default function Politica({ version }: { version: string }) {
                             riesgo (Ley 1581 de 2012).
                         </p>
                         <p className="civ-nota">
-                            Versión {version}. Prototipo del reto de prevención del riesgo: los datos de viviendas y
-                            hogares son sintéticos.
+                            Versión {version}. Prototipo de prevención del riesgo: los datos de viviendas y hogares son
+                            sintéticos.
                         </p>
 
                         <h2 className="civ-h3">Responsable</h2>
                         <p>
-                            Alcaldía de Barranquilla, como entidad que planea la prevención del riesgo (reto con datos
-                            sintéticos).
+                            Alcaldía de Barranquilla, como entidad que planea la prevención del riesgo (prototipo con
+                            datos sintéticos).
                         </p>
 
                         <h2 className="civ-h3">Para qué usamos tus datos</h2>
