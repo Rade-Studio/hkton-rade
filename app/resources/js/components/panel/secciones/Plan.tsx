@@ -1,11 +1,11 @@
 import { Link } from '@inertiajs/react';
-import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 
 import { RN, TIPO, cop, fmt } from '../../../lib/panel';
 import { efectoPres, metaPres, nivelPlan } from '../../../lib/presupuesto';
-import type { Medida } from '../../../types/panel';
+import type { Inmueble, Medida } from '../../../types/panel';
 import { useEstado } from '../estado';
-import { MapaSvg, ZoomCtl } from '../MapaSvg';
+import { MapaBase, ZoomCtl } from '../MapaBase';
 import { Origen, PM } from '../Pastillas';
 
 /** Pestaña Plan por zona (layout `plan` de L01). */
@@ -166,6 +166,8 @@ function Cortina() {
     const { d, cort, setCort, financ, setSel, setZona } = useEstado();
     const caja = useRef<HTMLDivElement>(null);
     const fin = financ.fin;
+    const nivel = useCallback((i: Inmueble) => nivelPlan(fin, i), [fin]);
+    const mejora = useCallback((i: Inmueble) => RN[nivelPlan(fin, i)] > RN[i.n], [fin]);
     const mover = (v: number) => setCort(Math.max(0, Math.min(100, v)));
     const n = Math.round(cort);
 
@@ -217,17 +219,18 @@ function Cortina() {
     return (
         <div className="cort" ref={caja}>
             <div className="capa">
-                <MapaSvg puntos r={3.6} etq label="Hoy" onPunto={setSel} onZona={setZona} />
+                <MapaBase puntos r={3.6} etq label="Hoy" onPunto={setSel} onZona={setZona} />
             </div>
             <div className="capa plan" style={{ clipPath: `inset(0 0 0 ${cort}%)` }}>
-                <MapaSvg
+                <MapaBase
                     puntos
                     r={3.6}
                     etq
                     label="Con el plan"
-                    nivel={(i) => nivelPlan(fin, i)}
-                    clasePunto={(i) => (RN[nivelPlan(fin, i)] > RN[i.n] ? ' mejora' : '')}
-                    claseZona={(z) => (fin.has(z) ? 'z-fin' : 'z-nofin')}
+                    zonas="plan"
+                    fin={fin}
+                    nivel={nivel}
+                    mejora={mejora}
                     onPunto={setSel}
                     onZona={setZona}
                 />

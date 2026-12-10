@@ -61,12 +61,15 @@ impl Resumen {
 
 const CLAVES_CAMPO: [&str; 9] = ["vb", "base", "inm", "od", "op", "zonas", "fil", "umbrales", "fichas"];
 /// Campo ve cuántas personas hay (solo conteos, sin datos de cada persona) para preparar la visita.
-const CAMPOS_INMUEBLE_CAMPO: [&str; 20] = [
-    "id", "x", "y", "n", "p", "pr", "z", "t", "b", "l", "v", "q", "dir", "me", "mo", "cl", "pe", "m5", "ma", "di",
+const CAMPOS_INMUEBLE_CAMPO: [&str; 22] = [
+    "id", "x", "y", "lon", "lat", "n", "p", "pr", "z", "t", "b", "l", "v", "q", "dir", "me", "mo", "cl", "pe", "m5",
+    "ma", "di",
 ];
-const CLAVES_PUBLICO: [&str; 8] = ["vb", "base", "zonas", "barrios", "fichas", "pca", "fil", "umbrales"];
-const CAMPOS_ZONA_PUBLICO: [&str; 14] = [
-    "nom", "tipo", "loc", "bar", "umbral", "est", "alta", "media", "cauce", "cx", "cy", "pca", "coro", "inm",
+const CLAVES_PUBLICO: [&str; 9] = [
+    "vb", "base", "zonas", "barrios", "fichas", "pca", "fil", "umbrales", "clima",
+];
+const CAMPOS_ZONA_PUBLICO: [&str; 15] = [
+    "nom", "tipo", "loc", "bar", "umbral", "est", "alta", "media", "cauce", "cx", "cy", "pca", "coro", "inm", "geo",
 ];
 /// Grupos con menos viviendas que esto se ocultan en la vista pública (Ley 1581)...
 const MINIMO_PUBLICO: u64 = 5;
@@ -309,6 +312,10 @@ fn rango(mut filas: Vec<Vec<f64>>) -> usize {
 fn ocultar(barrio: &mut Value) {
     barrio["n"] = json!(null);
     barrio["pca"] = json!(null);
+    if let Some(b) = barrio.as_object_mut() {
+        b.remove("lon");
+        b.remove("lat");
+    }
 }
 
 fn zonas_de(barrio: &Value) -> Vec<&str> {

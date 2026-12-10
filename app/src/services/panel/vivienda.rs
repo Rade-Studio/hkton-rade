@@ -11,8 +11,9 @@ const ALFABETO: &[u8; 32] = b"23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const LARGO_CLAVE: usize = 8;
 
 pub const CLAVE_ERRADA: &str = "La clave no coincide.";
-const ELIGE_ZONA: &str = "No pudimos ubicar tu dirección sin la clave. Elige tu zona.";
-const CLAVE_ERRADA_ELIGE_ZONA: &str = "La clave no coincide. Elige tu zona.";
+const ELIGE_ZONA: &str =
+    "Para ver tu zona, elige tu barrio o tu zona abajo. Para ver tu casa, usa la clave de la visita.";
+const CLAVE_ERRADA_ELIGE_ZONA: &str = "La clave no coincide con esa dirección. Revisa la clave o elige tu zona.";
 const PROPOSITO: &[u8] = b"territorio-previene/clave-visita/v1";
 
 /// Llave que firma las claves de la visita. Sale de `CLAVE_VISITA_SECRETO` o, sin ella, de una

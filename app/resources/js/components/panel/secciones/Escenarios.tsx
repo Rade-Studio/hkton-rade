@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import {
     ENTRADA_API,
@@ -20,7 +20,7 @@ import { EnviarAviso } from '../avisos/EnviarAviso';
 import { LeyendaClima, PC } from '../clima/PC';
 import { Timeline, type DatosTimeline } from '../clima/Timeline';
 import { useEstado } from '../estado';
-import { MapaSvg, ZoomCtl } from '../MapaSvg';
+import { MapaBase, ZoomCtl } from '../MapaBase';
 import { Origen } from '../Pastillas';
 
 type Reproducible = Exclude<Entrada, 'manual'>;
@@ -501,11 +501,17 @@ function Cuando({ serie }: { serie: SerieEscenario }) {
 
 function MapaEsc({ ent, r }: { ent: Entrada; r: FilaEscenario[] }) {
     const { setZona } = useEstado();
-    const niv: Record<string, NivelClima> = {};
-    r.forEach((x) => (niv[x.id_zona] = x.nivel));
+    // memoizado por contenido: el mapa solo repinta si cambia algún nivel
+    const clave = r.map((x) => `${x.id_zona}:${x.nivel}`).join();
+    const niv = useMemo(() => {
+        const n: Record<string, NivelClima> = {};
+        r.forEach((x) => (n[x.id_zona] = x.nivel));
+        return n;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [clave]);
     return (
         <>
-            <MapaSvg
+            <MapaBase
                 zonas="estado"
                 niv={niv}
                 etq

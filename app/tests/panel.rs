@@ -21,6 +21,27 @@ async fn planeacion_recibe_los_mismos_datos_que_el_lienzo(app: Application) -> l
     for i in real["inm"].as_array_mut().unwrap() {
         // La clave de la visita (S5) no existe en el lienzo...
         assert!(i.as_object_mut().unwrap().remove("cl").is_some());
+        quitar(i, &["lon", "lat"]);
+    }
+    // Las coordenadas para MapLibre y el clima público llegaron después del lienzo...
+    quitar(&mut real, &["clima"]);
+    for z in real["zonas"].as_object_mut().unwrap().values_mut() {
+        quitar(z, &["geo"]);
+    }
+    for b in real["barrios"].as_array_mut().unwrap() {
+        quitar(b, &["lon", "lat"]);
+    }
+    for e in real["est"].as_array_mut().unwrap() {
+        // Las estaciones son infraestructura pública: llevan lon/lat para MapLibre.
+        assert!(
+            e["lon"].as_f64().is_some_and(|x| (-75.0..-74.0).contains(&x)),
+            "estación sin lon"
+        );
+        assert!(
+            e["lat"].as_f64().is_some_and(|y| (10.0..11.5).contains(&y)),
+            "estación sin lat"
+        );
+        quitar(e, &["lon", "lat"]);
     }
     let mut diferencias = Vec::new();
     comparar("DATA", &esperado, &real, &mut diferencias);
@@ -33,6 +54,13 @@ async fn planeacion_recibe_los_mismos_datos_que_el_lienzo(app: Application) -> l
     );
 
     Ok(())
+}
+
+fn quitar(objeto: &mut Value, claves: &[&str]) {
+    let objeto = objeto.as_object_mut().unwrap();
+    for clave in claves {
+        objeto.remove(*clave);
+    }
 }
 
 fn data_del_lienzo() -> Value {

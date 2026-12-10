@@ -63,6 +63,7 @@ pub fn armar(rutas: &Rutas) -> Result<Value, Error> {
         .position(|h| h == HORA_INICIAL)
         .ok_or("la lluvia horaria no trae la hora inicial del lienzo")?;
     let (por_zona, pca) = zonas_json(&zonas, &mapa, &datos, &ind, &resultados, &estaciones);
+    let (cond, clima) = condicion(rutas.clima)?;
 
     let data = json!({
         "vb": mapa.vb(),
@@ -82,7 +83,8 @@ pub fn armar(rutas: &Rutas) -> Result<Value, Error> {
         "h0": h0,
         "pca": pca,
         "base": mapa_base(&leer_json(rutas.osm)?, &mapa),
-        "cond": condicion(rutas.clima)?,
+        "cond": cond,
+        "clima": clima,
     });
 
     Ok(data)
@@ -287,6 +289,7 @@ fn zonas_json(
                 "pca": (pct * 100.0).round_ties_even() as i64,
                 "coro": format!("rgba(153,27,27,{:.2})", 0.12 + 0.5 * t),
                 "inm": i.total.inmuebles,
+                "geo": geo_zona(&datos.geojson, &z.id),
                 "crit": i.por_nivel["critico"].inmuebles,
                 "per": i.total.personas,
             }),
@@ -294,6 +297,31 @@ fn zonas_json(
     }
 
     (salida, json!([lo * 100.0, hi * 100.0]))
+}
+
+/// Amenaza alta, media y cauce de la zona en lon/lat, para MapLibre.
+fn geo_zona(geojson: &Value, id: &str) -> Value {
+    let features: Vec<Value> = geojson["features"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|f| f["properties"]["id_zona"].as_str() == Some(id))
+        // Solo polígonos de amenaza y líneas de cauce: cualquier otro elemento no se publica.
+        .filter_map(|f| {
+            let p = &f["properties"];
+            let tipo = f["geometry"]["type"].as_str();
+            let propiedades = match (p["elemento"].as_str(), tipo) {
+                (Some("zona"), Some("Polygon" | "MultiPolygon")) => {
+                    json!({ "elemento": "zona", "nivel": p["nivel_amenaza"] })
+                }
+                (Some("cauce"), Some("LineString" | "MultiLineString")) => json!({ "elemento": "cauce" }),
+                _ => return None,
+            };
+            Some(json!({ "type": "Feature", "properties": propiedades, "geometry": f["geometry"] }))
+        })
+        .collect();
+
+    json!({ "type": "FeatureCollection", "features": features })
 }
 
 // ------------------------------------------------------------------ inmuebles
@@ -323,7 +351,7 @@ fn inmuebles(resultados: &[Resultado], datos: &Datos, plan: &Plan, mapa: &Proyec
             ]
             .map(|v| redondear(v, 2));
             json!({
-                "id": r.id, "x": x, "y": y, "n": r.nivel, "p": r.puntaje, "pr": r.prioridad,
+                "id": r.id, "x": x, "y": y, "lon": redondear(r.lon, 6), "lat": redondear(r.lat, 6), "n": r.nivel, "p": r.puntaje, "pr": r.prioridad,
                 "z": r.id_zona, "t": r.tipo_amenaza, "b": r.barrio, "l": r.localidad,
                 "pe": r.personas, "m5": r.menores_5, "ma": r.adultos_mayores, "di": r.discapacidad,
                 "ap": r.aportes.iter().take(6).map(|a| json!([a.texto, a.puntos, a.componente])).collect::<Vec<_>>(),
@@ -404,23 +432,30 @@ fn titulo_regla(regla: &str) -> &str {
 
 fn barrios(resultados: &[Resultado]) -> Vec<Value> {
     let mut orden: Vec<&str> = Vec::new();
-    let mut acumulado: HashMap<&str, (u32, u32, BTreeSet<&str>)> = HashMap::new();
+    let mut acumulado: HashMap<&str, (u32, u32, BTreeSet<&str>, f64, f64)> = HashMap::new();
     for r in resultados {
         let b = acumulado.entry(r.barrio.as_str()).or_insert_with(|| {
             orden.push(r.barrio.as_str());
-            (0, 0, BTreeSet::new())
+            (0, 0, BTreeSet::new(), 0.0, 0.0)
         });
         b.0 += 1;
         b.1 += u32::from(r.nivel == "critico" || r.nivel == "alto");
         b.2.insert(r.id_zona.as_str());
+        b.3 += r.lon;
+        b.4 += r.lat;
     }
 
     let mut filas: Vec<(i64, Value)> = orden
         .into_iter()
         .map(|nombre| {
-            let (n, ca, zonas) = &acumulado[nombre];
+            let (n, ca, zonas, lon, lat) = &acumulado[nombre];
             let pca = (*ca as f64 / *n as f64 * 100.0).round_ties_even() as i64;
-            (pca, json!({ "b": nombre, "n": n, "pca": pca, "z": zonas, "loc": null }))
+            // Unos 100 m de precisión: basta para el calor por barrio y no señala una cuadra.
+            let (lon, lat) = (redondear(lon / *n as f64, 3), redondear(lat / *n as f64, 3));
+            (
+                pca,
+                json!({ "b": nombre, "n": n, "pca": pca, "z": zonas, "loc": null, "lon": lon, "lat": lat }),
+            )
         })
         .collect();
     filas.sort_by_key(|(pca, _)| Reverse(*pca));
@@ -458,7 +493,7 @@ fn estaciones_json(estaciones: &[Estacion], mapa: &Proyeccion) -> Vec<Value> {
         .iter()
         .map(|e| {
             let (x, y) = mapa.xy((e.longitud, e.latitud));
-            json!({ "id": e.id_estacion, "nom": e.nombre.replace("Estación ", ""), "x": x, "y": y })
+            json!({ "id": e.id_estacion, "nom": e.nombre.replace("Estación ", ""), "x": x, "y": y, "lon": redondear(e.longitud, 6), "lat": redondear(e.latitud, 6) })
         })
         .collect()
 }
@@ -495,21 +530,40 @@ fn mapa_base(osm: &Value, mapa: &Proyeccion) -> String {
     )
 }
 
-fn condicion(dir: &Path) -> Result<Value, Error> {
+/// `cond` del lienzo y `clima`: la condición de hoy por zona y variante de fuentes, sin conteos de hogares.
+fn condicion(dir: &Path) -> Result<(Value, Value), Error> {
     let mut variantes = Map::new();
     for k in COMBINACIONES_CLIMA {
         variantes.insert(k.to_owned(), leer_json(&dir.join(format!("condicion-{k}.json")))?);
     }
     let todas = &variantes["11"];
+    let clima: Map<String, Value> = variantes.iter().map(|(k, v)| (k.clone(), clima_publico(v))).collect();
 
-    Ok(json!({
+    let cond = json!({
         "var": variantes.iter().map(|(k, v)| (k.clone(), v["zonas"].clone())).collect::<Map<_, _>>(),
         "fuentes": todas["fuentes"],
         "gen": todas["generado_en"],
         "P": todas["parametros"],
         "temp": todas["temporada"],
         "serie": todas["serie_api"],
-    }))
+    });
+    Ok((cond, Value::Object(clima)))
+}
+
+fn clima_publico(variante: &Value) -> Value {
+    let por_zona: Map<String, Value> = variante["zonas"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|z| {
+            let id = z["id_zona"].as_str()?;
+            Some((
+                id.to_owned(),
+                json!({ "nivel": z["nivel"], "etiqueta": z["etiqueta"], "motivo": z["resumen"], "hora": variante["generado_en"] }),
+            ))
+        })
+        .collect();
+    Value::Object(por_zona)
 }
 
 fn fichas() -> Value {
