@@ -31,10 +31,10 @@ describe('rótulos', () => {
 
     test('texto del interruptor con modelo y origen', () => {
         expect(
-            textoInterruptor({ disponible: true, encendida: false, modelo: 'qwen4-mtp', origen: 'Servidor del reto' }),
-        ).toBe('Apagada · qwen4-mtp · Servidor del reto');
-        expect(textoInterruptor({ disponible: true, encendida: true, modelo: null, origen: 'Servidor del reto' })).toBe(
-            'Encendida · Servidor del reto',
+            textoInterruptor({ disponible: true, encendida: false, modelo: 'qwen4-mtp', origen: 'Servidor QVAC' }),
+        ).toBe('Apagada · qwen4-mtp · Servidor QVAC');
+        expect(textoInterruptor({ disponible: true, encendida: true, modelo: null, origen: 'Servidor QVAC' })).toBe(
+            'Encendida · Servidor QVAC',
         );
     });
 });
@@ -96,7 +96,7 @@ describe('llamadas', () => {
         );
 
     test('no disponible se distingue de una lectura fallida', async () => {
-        const no = { disponible: false, encendida: false, modelo: null, origen: 'Servidor del reto' };
+        const no = { disponible: false, encendida: false, modelo: null, origen: 'Servidor QVAC' };
         responder(200, no);
         expect(await leerIa()).toEqual(no);
         responder(403, {});
@@ -158,7 +158,7 @@ describe('llamadas', () => {
             consultas: ['comparar_estrategias'],
             descartadas: 0,
             modelo: 'm',
-            origen: 'Servidor del reto',
+            origen: 'Servidor QVAC',
             ms: 1200,
         };
         responder(200, ok);

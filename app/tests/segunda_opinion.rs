@@ -137,7 +137,7 @@ async fn la_segunda_opinion_cumple_el_contrato_con_cifras_del_motor(app: Applica
     assert_eq!(cuerpo["consultas"], json!(["comparar_estrategias", "robustez_de_zonas"]));
     assert_eq!(cuerpo["descartadas"], 0);
     assert_eq!(cuerpo["modelo"], "modelo-de-prueba");
-    assert_eq!(cuerpo["origen"], "Servidor del reto");
+    assert_eq!(cuerpo["origen"], "Servidor QVAC");
     assert!(cuerpo["ms"].as_i64().unwrap() >= 0);
     assert!(cuerpo["id"].as_u64().is_some());
 
@@ -182,7 +182,7 @@ async fn la_segunda_opinion_cumple_el_contrato_con_cifras_del_motor(app: Applica
             "criterio": "criticos",
             "monto": MONTO,
             "modelo": "modelo-de-prueba",
-            "origen": "Servidor del reto",
+            "origen": "Servidor QVAC",
             "user_id": planeacion.id,
         }),
     )
@@ -308,7 +308,7 @@ async fn el_interruptor_empieza_apagado_y_se_guarda_en_la_base(app: Application)
     estado.assert_ok();
     assert_eq!(
         estado.json(),
-        json!({ "disponible": true, "encendida": false, "modelo": "modelo-de-prueba", "origen": "Servidor del reto" })
+        json!({ "disponible": true, "encendida": false, "modelo": "modelo-de-prueba", "origen": "Servidor QVAC" })
     );
 
     let encendida = app.post("/api/ia").acting_as(&planeacion).json(json!({ "encendida": true })).await;
@@ -345,7 +345,7 @@ async fn sin_configurar_la_ia_no_esta_disponible_y_no_se_llama_a_nadie(app: Appl
     estado.assert_ok();
     assert_eq!(
         estado.json(),
-        json!({ "disponible": false, "encendida": false, "modelo": null, "origen": "Servidor del reto" })
+        json!({ "disponible": false, "encendida": false, "modelo": null, "origen": "Servidor QVAC" })
     );
     let encender = app.post("/api/ia").acting_as(&planeacion).json(json!({ "encendida": true })).await;
     encender.assert_status(422);

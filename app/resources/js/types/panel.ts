@@ -162,7 +162,6 @@ export interface ReglaCalidad {
     conteo: number;
     ids: string[];
     titulo: string;
-    nueva: boolean;
 }
 
 export interface Calidad {

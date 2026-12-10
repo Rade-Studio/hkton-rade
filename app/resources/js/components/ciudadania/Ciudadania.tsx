@@ -173,7 +173,7 @@ export default function Ciudadania({ seccion }: { seccion: Seccion }) {
                 <footer className="civ-pie">
                     <p>
                         Esta página solo muestra datos agregados por zona o barrio (Ley 1581 de 2012). Ningún hogar se
-                        puede identificar. Datos sintéticos del reto; plano base © colaboradores de OpenStreetMap.
+                        puede identificar. Datos sintéticos; plano base © colaboradores de OpenStreetMap.
                     </p>
                     <p style={{ marginTop: 10 }}>
                         {!usuario ? (

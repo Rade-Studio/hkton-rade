@@ -97,7 +97,7 @@ function Subir({ c, setC, subir }: { c: Carga; setC: (c: Carga) => void; subir: 
                     </label>
                 </p>
                 <p className="et">
-                    CSV con coma y UTF-8, y GeoJSON en WGS84, con las mismas columnas que los archivos del reto. Los
+                    CSV con coma y UTF-8, y GeoJSON en WGS84, con las mismas columnas que los archivos de muestra. Los
                     opcionales que no subas se mantienen de la versión actual.
                 </p>
             </div>
@@ -151,7 +151,7 @@ function Subir({ c, setC, subir }: { c: Carga; setC: (c: Carga) => void; subir: 
             </table>
             <p className="acciones">
                 <button className="btn" onClick={() => setC(conSample(c))}>
-                    Probar con los archivos del reto
+                    Probar con los archivos de muestra
                 </button>
                 <button className="btn prim" disabled={!listos || c.ocupado} onClick={() => correr(c, setC, revisar)}>
                     Revisar →
@@ -463,7 +463,7 @@ export function CargarHoja() {
             })}
             <div className="pl-botones regla" style={{ paddingTop: 12 }}>
                 <button type="button" className="sec" onClick={() => setC(conSample(c))}>
-                    Probar con el reto
+                    Probar con la muestra
                 </button>
                 <button
                     type="button"

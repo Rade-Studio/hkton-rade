@@ -600,7 +600,7 @@ function BarraPlancha({ m, cod, nom, panel }: { m: Mapa | null; cod: string; nom
             </div>
             <div className="pl-barra-fuente">
                 <span>Base: OpenStreetMap</span>
-                <span>Datos sintéticos del reto</span>
+                <span>Datos sintéticos</span>
             </div>
         </div>
     );

@@ -46,9 +46,7 @@ export default function Calidad() {
                     {c.reglas.map((r) => (
                         <article key={r.regla} className={'cal' + (r.conteo ? '' : ' cero')}>
                             <p className="g num">{r.conteo}</p>
-                            <h3>
-                                {r.titulo} {r.nueva && <span className="pastilla nueva">No anunciado</span>}
-                            </h3>
+                            <h3>{r.titulo}</h3>
                             <p>{r.descripcion}</p>
                             <p className="et">{r.accion}</p>
                             {r.ids.length > 0 && (
@@ -103,7 +101,6 @@ export function CalidadHoja({ elegirInm }: { elegirInm: (k: number) => void }) {
                             onClick={() => setAbierta(ab ? null : r.regla)}
                         >
                             <span>{r.titulo}</span>
-                            {r.nueva && <span className="marca">No anunciado</span>}
                             <b>{r.conteo}</b>
                         </button>
                         {ab && (

@@ -543,7 +543,7 @@ fn verificar_amenaza_geometrica(datos: &mut Datos) -> ReglaCalidad {
     }
     regla(
         "amenaza_inconsistente_con_poligono",
-        "nivel_amenaza declarado distinto del polígono del GeoJSON donde cae el punto (no anunciado por el organizador).",
+        "nivel_amenaza declarado distinto del polígono del GeoJSON donde cae el punto.",
         "Se conserva el nivel declarado, se registra el geométrico y se marca para verificación en campo.",
         ids,
     )
@@ -569,7 +569,7 @@ fn marcar_multiamenaza(datos: &mut Datos) -> ReglaCalidad {
     }
     regla(
         "multiamenaza",
-        "El inmueble cae dentro del polígono de otra zona con un tipo de amenaza distinto (no anunciado por el organizador).",
+        "El inmueble cae dentro del polígono de otra zona con un tipo de amenaza distinto.",
         "Se conserva su zona y su amenaza; se marca para revisar las dos amenazas en campo.",
         ids,
     )
@@ -639,13 +639,13 @@ fn marcar_eventos_posteriores_al_corte(datos: &mut Datos) -> ReglaCalidad {
     }
     regla(
         "evento_posterior_al_corte",
-        "Evento histórico con fecha posterior al corte de los datos (no anunciado por el organizador).",
-        "Se conserva en el historial de la zona y se marca para verificar la fecha con el organizador.",
+        "Evento histórico con fecha posterior al corte de los datos.",
+        "Se conserva en el historial de la zona y se marca para verificar la fecha en la fuente.",
         ids,
     )
 }
 
-/// Visitas y eventos con año anterior al de construcción (no anunciado por el organizador).
+/// Visitas y eventos con año anterior al de construcción.
 fn marcar_fechas_antes_de_construccion(inmuebles: &mut [Inmueble]) -> [ReglaCalidad; 2] {
     let (mut visitas, mut eventos) = (Vec::new(), Vec::new());
     for i in inmuebles.iter_mut() {
@@ -665,13 +665,13 @@ fn marcar_fechas_antes_de_construccion(inmuebles: &mut [Inmueble]) -> [ReglaCali
     [
         regla(
             "visita_anterior_a_construccion",
-            "Última visita técnica con año anterior al año de construcción (no anunciado por el organizador).",
+            "Última visita técnica con año anterior al año de construcción.",
             "Se conserva el dato y se marca para verificar la fecha o el año de construcción.",
             visitas,
         ),
         regla(
             "evento_anterior_a_construccion",
-            "Último evento con año anterior al año de construcción (no anunciado por el organizador).",
+            "Último evento con año anterior al año de construcción.",
             "Se conserva el dato y se marca para verificar la fecha o el año de construcción.",
             eventos,
         ),
@@ -688,7 +688,7 @@ fn marcar_jefe_mayor_sin_adultos_mayores(datos: &Datos) -> ReglaCalidad {
         .count();
     regla_solo_conteo(
         "jefe_mayor_sin_adultos_mayores",
-        "Hogares cuyo jefe está en el rango de 60 o más años y que registran 0 adultos mayores (no anunciado por el organizador).",
+        "Hogares cuyo jefe está en el rango de 60 o más años y que registran 0 adultos mayores.",
         "Se reporta solo el total, sin identificar hogares; no se corrige porque el rango incluye 60 años exactos.",
         conteo,
     )
@@ -723,7 +723,7 @@ fn marcar_direccion_repetida(inmuebles: &mut [Inmueble]) -> ReglaCalidad {
     }
     regla(
         "direccion_repetida",
-        "La misma dirección aparece en inmuebles de barrios distintos (no anunciado por el organizador).",
+        "La misma dirección aparece en inmuebles de barrios distintos.",
         "Se conservan los inmuebles y se marcan para verificar la dirección en campo.",
         ids,
     )
