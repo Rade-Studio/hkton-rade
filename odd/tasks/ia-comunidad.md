@@ -16,7 +16,7 @@ Pruebas: `DB_CONNECTION=sqlite cargo test` y `cargo clippy --all-targets -- -D w
 
 | ID | Specs | Ruta | Commit |
 |---|---|---|---|
-| T1 | S1 (RF-C1, RF-C2; secciones 7 y 9.8) | Bloque C: última opinión guardada, servidor e interfaz | pendiente |
+| T1 | S1 (RF-C1, RF-C2; secciones 7 y 9.8) | Bloque C: última opinión guardada, servidor e interfaz | 53b86ca |
 | T2 | S1 (sección 5), S5 | Base de guías verificadas con fuente | pendiente |
 | T3 | S1 (regla 8), S6 | Módulo común de IA: cliente, reintentos, límites y verificación | pendiente |
 | T4 | S1 (RF-A1 a RF-A7) | Bloque A: boletín por zona | pendiente |
