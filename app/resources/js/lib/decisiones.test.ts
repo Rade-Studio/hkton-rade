@@ -26,6 +26,7 @@ const estrategia: Estrategia = {
         { zona: 'ZD-01', medida: 'obra', costo: 1908200, bajan: 12 },
         { zona: 'ZI-05', medida: 'comunicar', costo: 2873100, bajan: 2 },
     ],
+    criticos_antes: 88,
     criticos_despues: 74,
     personas: 113,
     menores_5: 26,

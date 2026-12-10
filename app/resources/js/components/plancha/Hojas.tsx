@@ -241,9 +241,16 @@ function Prioridad({ elegirInm }: PropsHoja) {
     );
 }
 
+/** La estrategia elegida se recuerda al salir de la hoja Plan y volver, como la consulta a la IA (planes S5). */
+const recordada: { elegida: Criterio } = { elegida: 'criticos' };
+
 function Plan({ elegirZona, plan }: PropsHoja) {
     const { d, pres, setPres, setCort, financ } = useEstado();
-    const [elegida, setElegida] = useState<Criterio>('criticos');
+    const [elegida, setElegidaEstado] = useState<Criterio>(recordada.elegida);
+    const setElegida = (c: Criterio) => {
+        recordada.elegida = c;
+        setElegidaEstado(c);
+    };
     const m = d.meta;
     const fin = financ.fin;
     const paso = 500;

@@ -37,8 +37,11 @@ export function Espera({
             <div className="espera-barra" aria-hidden="true">
                 <span />
             </div>
-            <p className="espera-texto" role="status">
-                {children} <span className="espera-s">{segundos} s</span>
+            <p className="espera-texto">
+                <span role="status">{children}</span>{' '}
+                <span className="espera-s" aria-hidden="true">
+                    {segundos} s
+                </span>
             </p>
             {fondo && (
                 <p className="pl-sub espera-fondo">

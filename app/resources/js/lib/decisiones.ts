@@ -20,6 +20,8 @@ export interface Estrategia {
     motivo: string | null;
     gasto: number;
     zonas: ZonaEstrategia[];
+    /** críticos esperados con los planes vigentes, antes de sumar esta estrategia */
+    criticos_antes: number;
     criticos_despues: number;
     personas: number;
     menores_5: number;

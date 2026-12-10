@@ -241,3 +241,11 @@
         animation: none;
     }
 }
+
+/* En dos columnas, «Aprobar este plan» queda a la vista aunque la lista de estrategias sea más alta que la hoja. */
+.pl-plan-dos.dos .dec-aprobar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    box-shadow: 0 -10px 0 0 var(--papel);
+}

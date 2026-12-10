@@ -80,6 +80,9 @@ function useIntervenciones() {
  * selector arriba. Las tres quedan montadas y solo se ocultan: la segunda opinión, el diálogo de aprobar, un pedido
  * en curso y los avisos siguen vivos al cambiar de parte. Cambiar de ancho solo cambia clases (no desmonta nada).
  */
+/** La parte abierta se recuerda al salir de la hoja Plan y volver. */
+const abierta: { parte: Parte } = { parte: 'planear' };
+
 export default function DecisionesPlan({
     elegida,
     elegir: setElegida,
@@ -106,7 +109,11 @@ export default function DecisionesPlan({
     const [est, setEst] = useState<Estrategias | null | undefined>(undefined);
     const [confirmar, setConfirmar] = useState(false);
     const [hecho, setHecho] = useState<string | null>(null);
-    const [parte, setParte] = useState<Parte>('planear');
+    const [parte, setParteEstado] = useState<Parte>(abierta.parte);
+    const setParte = (p: Parte) => {
+        abierta.parte = p;
+        setParteEstado(p);
+    };
     const [nuevo, setNuevo] = useState<number | null>(null);
     const pestanas = useRef(new Map<Parte, HTMLButtonElement>());
 
@@ -213,7 +220,7 @@ export default function DecisionesPlan({
                                             <Tarjeta
                                                 key={x.criterio}
                                                 e={x}
-                                                antes={est.criticos_antes}
+                                                antes={x.criticos_antes}
                                                 on={x.criterio === elegida}
                                                 elegir={() => setElegida(x.criterio)}
                                             />
@@ -239,7 +246,7 @@ export default function DecisionesPlan({
                                     {confirmar && e && (
                                         <Confirmacion
                                             monto={monto}
-                                            antes={est.criticos_antes}
+                                            antes={e.criticos_antes}
                                             e={e}
                                             cerrar={() => setConfirmar(false)}
                                             listo={aprobada}
