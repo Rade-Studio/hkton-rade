@@ -52,11 +52,13 @@ export function AvisarHogares({ filas, hora, envio }: { filas: FilaEscenario[]; 
         setPaso('confirmar');
     };
     const enviar = async () => {
+        // Si la fuente cambió a historial o a mano con la confirmación abierta, no se envía.
+        if (!envio) return setPaso('cerrado');
         setPaso('enviando');
         const rs: (Aviso | string)[] = [];
         for (const z of alerta)
             rs.push(await enviarAviso(z.id_zona, 'alerta', z.motivo).catch(() => 'No se pudo enviar.'));
-        if (rs.some((r) => typeof r !== 'string'))
+        if (rs.some((r) => typeof r !== 'string' && r.estado !== 'error'))
             enviados.set(
                 clave,
                 new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false }),
@@ -69,7 +71,7 @@ export function AvisarHogares({ filas, hora, envio }: { filas: FilaEscenario[]; 
 
     return (
         <>
-            {paso === 'confirmar' ? (
+            {paso === 'confirmar' && envio ? (
                 <div className="pl-confirma" role="group" aria-label="Confirmar aviso">
                     <p>
                         Llegaría a <b>{fmt(hog)}</b> hogares de {alerta.map((z) => z.id_zona).join(', ')} ·{' '}
