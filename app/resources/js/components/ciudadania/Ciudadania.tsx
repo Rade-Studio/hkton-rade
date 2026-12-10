@@ -1,16 +1,16 @@
 import '../../../css/ciudadania.css';
 
 import { Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import type { Seccion } from '../../lib/panel';
 import type { Usuario } from '../../pages/Panel';
 import { useEstado } from '../panel/estado';
 import { Logo } from '../plancha/Logo';
 import { Ciudad } from './Ciudad';
-import { PASOS } from './comun';
 import { Fin } from './Fin';
 import { Pasos, type EstadoPasos } from './Pasos';
+import { Portada } from './Portada';
 import { Reporte } from './Reporte';
 
 export type Pantalla = 'inicio' | 'pasos' | 'fin' | 'reporte' | 'ciudad';
@@ -64,6 +64,14 @@ export default function Ciudadania({ seccion }: { seccion: Seccion }) {
         verViv: seccion === 'familia',
     });
     const [rBarrio, setRBarrio] = useState('');
+    // «Consultar mi vivienda» abre el formulario del paso 1 y pone el foco en la dirección.
+    const [enfocarViv, setEnfocarViv] = useState(false);
+    useEffect(() => {
+        if (enfocarViv && pant === 'pasos') {
+            document.getElementById('dir')?.focus();
+            setEnfocarViv(false);
+        }
+    }, [enfocarViv, pant]);
 
     const ir = (p: Pantalla) => {
         setDesde((x) => (pant === 'reporte' || pant === 'ciudad' ? x : pant));
@@ -94,45 +102,23 @@ export default function Ciudadania({ seccion }: { seccion: Seccion }) {
                 </a>
             </header>
 
-            <main className="civ-hoja">
+            <main className={pant === 'inicio' ? 'civ-hoja ini-hoja' : 'civ-hoja'}>
                 {pant === 'inicio' && (
-                    <section className="civ-pant" aria-labelledby="t-inicio">
-                        <h1 id="t-inicio">Tu hogar frente al riesgo</h1>
-                        <p className="civ-lead">
-                            Averigua si tu barrio está en riesgo de inundación, deslizamiento o incendio forestal, y qué
-                            hacer. Son cinco pasos cortos.
-                        </p>
-                        <ol className="civ-lista5">
-                            {PASOS.map((t, i) => (
-                                <li key={t}>
-                                    <span className="civ-n" aria-hidden="true">
-                                        {i + 1}
-                                    </span>
-                                    {t}
-                                </li>
-                            ))}
-                        </ol>
-                        <div className="civ-acciones">
-                            <button
-                                className="civ-prim"
-                                onClick={() => {
-                                    setPs((s) => ({ ...s, paso: s.visto >= 5 ? 1 : Math.max(1, s.paso) }));
-                                    ir('pasos');
-                                }}
-                            >
-                                {ps.visto > 0 ? 'Seguir donde ibas' : 'Empezar'}
-                            </button>
-                            <button className="civ-sec" onClick={irReporte}>
-                                Reportar un riesgo
-                            </button>
-                        </div>
-                        <p className="civ-otra">
-                            ¿Solo quieres saber cómo está la ciudad?{' '}
-                            <button className="civ-enlace" onClick={() => ir('ciudad')}>
-                                Ver la ciudad hoy
-                            </button>
-                        </p>
-                    </section>
+                    <Portada
+                        seguir={ps.visto > 0}
+                        barrio={() => {
+                            setPs((s) => ({ ...s, paso: s.visto >= 5 ? 1 : Math.max(1, s.paso) }));
+                            ir('pasos');
+                        }}
+                        vivienda={() => {
+                            setPs((s) => ({ ...s, paso: 1, verViv: true }));
+                            setEnfocarViv(true);
+                            ir('pasos');
+                        }}
+                        reportar={irReporte}
+                        ciudad={() => ir('ciudad')}
+                        ingreso={!usuario}
+                    />
                 )}
                 {pant === 'pasos' && (
                     <Pasos d={d} s={ps} set={setPs} inicio={() => ir('inicio')} fin={() => ir('fin')} arriba={arriba} />
