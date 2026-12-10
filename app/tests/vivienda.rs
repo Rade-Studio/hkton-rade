@@ -604,3 +604,125 @@ async fn la_app_firma_las_claves_con_clave_visita_secreto(app: Application) -> l
 
     Ok(())
 }
+
+/// Lo que escribe el constructor (lib/direccion.ts, `formatear`) y el texto que pegó la familia
+/// se comparan igual en el servidor: el sentido y la letra de la placa quedan al final.
+#[test]
+fn la_direccion_del_constructor_conserva_el_sentido_y_la_letra_de_la_placa() {
+    for (original, constructor) in [
+        ("Carrera 72 # 48-15 Sur", "Carrera 72 # 48-15 Sur"),
+        ("Cra 72 No. 48-15 sur", "Carrera 72 # 48-15 Sur"),
+        ("Calle 60 # 28-12A", "Calle 60 # 28-12A"),
+        ("cl 60 28 12 a", "Calle 60 # 28-12A"),
+        ("Calle 5 # 3-2 N", "Calle 5 # 3-2 Norte"),
+        ("Calle 5 # 3-2 Norte", "Calle 5 # 3-2 Norte"),
+        ("Cra 28 No. 60-12", "Carrera 28 # 60-12"),
+        ("cl 60 28 12", "Calle 60 # 28-12"),
+        ("Calle 60A Bis Sur # 28B-12", "Calle 60A Bis Sur # 28B-12"),
+        ("Calle 60 # 28-12 Este 2", "Calle 60 # 28-12 Este 2"),
+    ] {
+        assert_eq!(
+            normalizar_direccion(constructor),
+            normalizar_direccion(original),
+            "{original}"
+        );
+    }
+    assert_ne!(
+        normalizar_direccion("Carrera 72 # 48-15 Sur"),
+        normalizar_direccion("Carrera 72 Sur # 48-15")
+    );
+    assert_ne!(
+        normalizar_direccion("Calle 60 # 28-12A"),
+        normalizar_direccion("Calle 60 # 28-12")
+    );
+}
+
+// Barrio + dirección + clave: la clave decide la vivienda, no la zona del barrio.
+
+const CLAVE_CASA: &str = "ABCD2345";
+
+fn panel_barrio_y_clave() -> Panel {
+    Panel::desde(json!({
+        "zonas": {
+            "ZT-01": { "nom": "Cañada", "tipo": "inundacion", "loc": "Norte", "pca": 10 },
+            "ZT-02": { "nom": "Ladera", "tipo": "deslizamiento", "loc": "Norte", "pca": 20 },
+        },
+        "barrios": [
+            { "b": "Centro", "z": ["ZT-01"], "n": 10 },
+            { "b": "Vacío", "z": ["ZX-99"], "n": 10 },
+        ],
+        "inm": [
+            { "id": "INM-1", "dir": "Calle 60 # 28-12A", "cl": CLAVE_CASA, "z": "ZT-02", "b": "Centro",
+              "n": "critico", "p": 80, "me": "reubicar", "mo": "Ladera" },
+            { "id": "INM-2", "dir": "Carrera 72 # 48-15 Sur", "cl": "WXYZ6789", "z": "ZT-01", "b": "Centro",
+              "n": "bajo", "p": 10, "me": "comunicar", "mo": "Cañada" },
+        ],
+    }))
+}
+
+#[laravel::test]
+async fn con_barrio_direccion_y_clave_se_ve_la_casa_de_su_zona(app: Application) {
+    app.swap(panel_barrio_y_clave());
+
+    let r: Value = serde_json::from_str(
+        &consultar(
+            &app,
+            json!({ "barrio": "centro", "direccion": "cl 60 28 12 a", "clave": CLAVE_CASA }),
+        )
+        .await,
+    )
+    .unwrap();
+    assert_eq!(r["estado"], "vivienda");
+    assert_eq!(r["vivienda"]["id"], "INM-1");
+    assert_eq!(r["zona"]["id"], "ZT-02");
+
+    let con_zona: Value = serde_json::from_str(
+        &consultar(
+            &app,
+            json!({ "barrio": "Centro", "direccion": "Calle 60 # 28-12A", "clave": CLAVE_CASA, "zona": "ZT-01" }),
+        )
+        .await,
+    )
+    .unwrap();
+    assert_eq!(con_zona["vivienda"]["id"], "INM-1");
+    assert_eq!(con_zona["zona"]["id"], "ZT-02");
+}
+
+#[laravel::test]
+async fn una_clave_correcta_con_la_direccion_de_otra_casa_no_revela_nada(app: Application) {
+    app.swap(panel_barrio_y_clave());
+
+    let otra = consultar(
+        &app,
+        json!({ "barrio": "Centro", "direccion": "Carrera 72 # 48-15 Sur", "clave": CLAVE_CASA }),
+    )
+    .await;
+    let inventada = consultar(
+        &app,
+        json!({ "barrio": "Centro", "direccion": "Carrera 72 # 999-99", "clave": CLAVE_CASA }),
+    )
+    .await;
+    assert_eq!(otra, inventada);
+    assert!(!otra.contains("INM-"), "{otra}");
+    let r: Value = serde_json::from_str(&otra).unwrap();
+    assert_eq!(r["estado"], "zona");
+    assert_eq!(r["zona"]["id"], "ZT-01");
+    assert_eq!(r["message"], "La clave no coincide.");
+}
+
+#[laravel::test]
+async fn un_barrio_sin_zonas_publicas_ofrece_todas_las_zonas(app: Application) {
+    app.swap(panel_barrio_y_clave());
+
+    let r: Value = serde_json::from_str(&consultar(&app, json!({ "barrio": "Vacío" })).await).unwrap();
+    assert_eq!(r["estado"], "elige_zona");
+    assert_eq!(r["message"], "Elige la zona donde está tu vivienda.");
+    let mut ids: Vec<&str> = r["zonas"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|z| z["id"].as_str().unwrap())
+        .collect();
+    ids.sort_unstable();
+    assert_eq!(ids, ["ZT-01", "ZT-02"]);
+}
