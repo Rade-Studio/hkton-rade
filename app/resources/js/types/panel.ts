@@ -98,6 +98,8 @@ export interface Zona {
     /** en viviendas críticas: menores de 5, adultos mayores y personas con discapacidad */
     vc?: { m5: number | null; ma: number | null; di: number | null };
     plan?: PlanPublico | null;
+    /** estado de la última intervención no cancelada de la zona (S10.9); ausente si no hay */
+    estado?: 'aprobada' | 'en_ejecucion' | 'verificada';
 }
 
 /** Plan público de la zona, sin costos. */
