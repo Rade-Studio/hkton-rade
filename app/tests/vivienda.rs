@@ -433,6 +433,18 @@ async fn un_barrio_que_no_esta_en_la_lista_publica_se_rechaza(app: Application) 
     assert_eq!(response.json()["message"], "Elige tu barrio de la lista.");
 }
 
+// La pantalla manda null en los campos vacíos: solo barrio, sin dirección ni clave, debe mostrar la zona.
+#[laravel::test]
+async fn con_solo_el_barrio_y_campos_vacios_en_null_se_ve_la_zona(app: Application) {
+    let barrios = barrios_publicos(&app).await;
+    let b = barrios.iter().find(|b| zonas_del(b).len() == 1).unwrap();
+    let cuerpo = json!({ "barrio": b["b"], "direccion": null, "clave": null, "zona": null });
+
+    let r: Value = serde_json::from_str(&consultar(&app, cuerpo).await).unwrap();
+    assert_eq!(r["estado"], "zona");
+    assert_eq!(r["zona"]["id"], zonas_del(b)[0]);
+}
+
 #[laravel::test]
 async fn sin_barrio_ni_direccion_se_ofrecen_todas_las_zonas(app: Application) {
     let r: Value = serde_json::from_str(&consultar(&app, json!({})).await).unwrap();
