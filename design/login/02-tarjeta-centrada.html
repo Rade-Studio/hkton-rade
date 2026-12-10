@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tarjeta centrada — Ingresar — Territorio Previene</title>
+<style>
+:root{--color-riesgo-critico:#991b1b;--color-cauce:#0284c7;--color-foco:#2563eb;--fondo:#f8fafc;--superficie:#ffffff;--borde:#e2e8f0;--neutro-300:#cbd5e1;--texto:#0f172a;--texto-suave:#64748b;--hover:#f1f5f9;--mapa-fondo:#eef2f6;--z-alta-f:#dc26262e;--z-alta-b:#dc262699;--z-media-f:#fb923c24;--z-media-b:#fb923c99;--t-critico:#7f1d1d;--t-comunicar:#047857;--radio:8px;--sombra-sm:0 1px 2px 0 rgb(0 0 0 / .05);--sombra-panel:0 4px 16px -4px rgb(15 23 42 / .12);--duracion-rapida:150ms;--duracion-media:250ms;--curva:cubic-bezier(.2,0,0,1);--font-sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;--fondo-oscuro:#020617;--superficie-oscura:#0f172a;--oscuro-borde:#1e293b;--oscuro-borde-fuerte:#334155;--oscuro-texto:#e2e8f0;--oscuro-texto-suave:#94a3b8;--oscuro-foco:#60a5fa;--estacion:#0ea5e9}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{font-family:var(--font-sans);color:var(--texto);background:var(--fondo);font-size:14px;line-height:1.45}
+h1,h2,p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--color-foco);outline-offset:2px}
+.marca{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;white-space:nowrap}
+.marca .esc{fill:var(--texto)}.marca .chk{stroke:var(--superficie)}
+.marca.inv .esc{fill:var(--oscuro-texto)}.marca.inv .chk{stroke:var(--fondo-oscuro)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* formulario */
+.form{display:grid;gap:18px}
+.form-cab{display:grid;gap:6px}
+.form-cab h1{font-size:24px;line-height:1.2}
+.form-cab p{color:var(--texto-suave);font-size:15px}
+.campo{display:grid;gap:6px}
+.campo>label{font-size:13px;font-weight:600}
+.in{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--neutro-300);border-radius:var(--radio);background:var(--superficie);font-size:16px;transition:border-color var(--duracion-rapida)}
+.in:hover{border-color:var(--texto-suave)}
+.in:focus-visible{outline:2px solid var(--color-foco);outline-offset:0;border-color:var(--color-foco)}
+.in[aria-invalid=true]{border-color:var(--color-riesgo-critico)}
+.clave{position:relative}
+.clave .in{padding-right:92px}
+.ver{position:absolute;top:4px;right:4px;bottom:4px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--texto-suave);font-size:13px;font-weight:600}
+.ver:hover{background:var(--hover);color:var(--texto)}
+.ver svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ver[aria-pressed=true] .ojo-a,.ver[aria-pressed=false] .ojo-c{display:none}
+.err{display:none;gap:6px;align-items:flex-start;color:var(--t-critico);font-size:13px;font-weight:500}
+.err svg{flex:none;width:16px;height:16px;margin-top:1px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+[data-estado=error] .err{display:flex}
+.enviar{min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:10px;border:1px solid var(--texto);border-radius:var(--radio);background:var(--texto);color:var(--superficie);font-weight:600;font-size:15px;transition:background var(--duracion-rapida)}
+.enviar:hover{background:#1e293b}
+.enviar:disabled{cursor:progress}
+.giro{display:none;width:16px;height:16px;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:g .8s linear infinite}
+[data-estado=cargando] .giro{display:inline-block}
+[data-estado=cargando] .enviar{background:#334155;border-color:#334155}
+@keyframes g{to{transform:rotate(360deg)}}
+.publica{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;padding-top:18px;border-top:1px solid var(--borde);color:var(--texto-suave);font-size:14px}
+.publica a{color:var(--color-foco);font-weight:600;text-decoration:none;padding:4px 2px;border-radius:4px}
+.publica a:hover{text-decoration:underline}
+.legal{color:var(--texto-suave);font-size:12.5px}
+/* control de la maqueta */
+.maq{position:fixed;left:16px;bottom:16px;z-index:50;display:flex;gap:8px;align-items:center;padding:6px 6px 6px 12px;background:var(--superficie);border:1px dashed var(--neutro-300);border-radius:999px;box-shadow:var(--sombra-panel);font-size:12px;color:var(--texto-suave)}
+.maq div{display:inline-flex;gap:2px}
+.maq button{border:0;background:none;border-radius:999px;padding:5px 10px;font-weight:600;font-size:12px;color:var(--texto-suave)}
+.maq button[aria-pressed=true]{background:var(--texto);color:var(--superficie)}
+@media (max-width:480px){.maq{left:8px;right:8px;bottom:8px;justify-content:space-between}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.giro{border-top-color:#fff;opacity:.8}}
+.ley{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--texto-suave)}.ley li{display:flex;gap:6px;align-items:center}.ley i{width:14px;height:10px;border-radius:2px;display:inline-block}.l-a{background:var(--z-alta-f);border:1px solid var(--z-alta-b)}.l-m{background:var(--z-media-f);border:1px solid var(--z-media-b)}.l-c{height:3px!important;background:var(--color-cauce)}.ley.osc{color:var(--oscuro-texto-suave)}.ley.osc .l-a{background:#dc262633;border-color:#f8717199}.ley.osc .l-m{background:#fb923c26;border-color:#fdba7499}.ley.osc .l-c{background:var(--estacion)}
+.fondo{min-height:100vh;display:grid;grid-template-rows:auto 1fr auto;position:relative;overflow:hidden;background:var(--fondo)}
+.patron{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cab,.pie{position:relative;display:flex;justify-content:center;padding:28px 20px}
+.pie{padding:20px;color:var(--texto-suave);font-size:12.5px;text-align:center}
+main{position:relative;display:grid;place-items:start center;padding:12px 20px 24px}
+.tarjeta{width:100%;max-width:420px;display:grid;gap:24px;padding:36px 36px 28px;background:var(--superficie);border:1px solid var(--borde);border-top:3px solid var(--texto);border-radius:12px;box-shadow:var(--sombra-panel)}
+.form-cab{text-align:center}
+@media (max-width:480px){.tarjeta{padding:28px 20px 22px;border-radius:10px}.cab{padding:20px}}
+</style></head><body>
+<div class="fondo">
+<svg class="patron" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+<g fill="none" stroke="#0284c7" stroke-opacity=".14" stroke-width="1.5">
+<path d="M-20 640 C200 560 360 620 560 560 S900 470 1100 520 S1340 470 1460 430"/>
+<path d="M-20 680 C200 600 360 660 560 600 S900 510 1100 560 S1340 510 1460 470"/>
+<path d="M-20 720 C200 640 360 700 560 640 S900 550 1100 600 S1340 550 1460 510"/>
+<path d="M-20 180 C180 240 380 160 600 210 S980 300 1200 240 S1400 200 1460 220"/>
+<path d="M-20 220 C180 280 380 200 600 250 S980 340 1200 280 S1400 240 1460 260"/>
+</g>
+<g stroke-width="1.2" stroke-dasharray="4 4">
+<path d="M80 760 L260 720 L330 820 L200 890 L60 860Z" fill="#dc26260d" stroke="#dc262640"/>
+<path d="M1180 90 L1330 60 L1400 160 L1300 230 L1170 190Z" fill="#fb923c12" stroke="#fb923c55"/>
+<path d="M1220 700 L1360 670 L1420 780 L1300 850 L1200 800Z" fill="#fb923c12" stroke="#fb923c55"/>
+</g></svg>
+<header class="cab"><div class="marca "><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path class="esc" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path class="chk" d="M8 12.5l2.6 2.6L16 9.8" stroke-width="2" fill="none"/></svg><span>Territorio Previene</span></div></header>
+<main>
+  <div class="tarjeta">
+    
+<form class="form" id="f" action="/login" method="post" novalidate data-estado="normal" aria-labelledby="t-ingreso">
+  <div class="form-cab"><h1 id="t-ingreso">Ingresar</h1><p>Equipos de Planeación y Campo de la Gestión del Riesgo.</p></div>
+  
+  <div class="campo">
+    <label for="email">Correo</label>
+    <input class="in" id="email" name="email" type="email" autocomplete="username" required aria-describedby="email-err">
+    <p class="err" id="email-err" role="alert"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg><span>Estas credenciales no coinciden con nuestros registros.</span></p>
+  </div>
+  <div class="campo">
+    <label for="password">Contraseña</label>
+    <div class="clave">
+      <input class="in" id="password" name="password" type="password" autocomplete="current-password" required>
+      <button type="button" class="ver" aria-pressed="false" aria-controls="password"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="ojo-a"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><g class="ojo-c"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></svg><span>Mostrar</span></button>
+    </div>
+  </div>
+  <button type="submit" class="enviar"><span class="giro" aria-hidden="true"></span><span class="enviar-t">Ingresar</span></button>
+  <p class="sr" aria-live="polite" id="vivo"></p>
+</form>
+    <p class="publica">¿Eres ciudadano? <a href="/">Consulta pública sin ingresar →</a></p>
+  </div>
+</main>
+<footer class="pie">Herramienta de planeación de la prevención del riesgo · Ley 1523 de 2012 · Datos tratados según la Ley 1581 de 2012</footer>
+</div>
+<aside class="maq" aria-label="Control de la maqueta (no es parte de la pantalla)"><span>Estado de la maqueta</span><div><button type="button" data-e="normal" aria-pressed="true">Normal</button><button type="button" data-e="error" aria-pressed="false">Error</button><button type="button" data-e="cargando" aria-pressed="false">Cargando</button></div></aside>
+<script>
+(()=>{const f=document.getElementById('f'),em=document.getElementById('email'),b=f.querySelector('.enviar'),t=f.querySelector('.enviar-t'),v=f.querySelector('.ver'),pw=document.getElementById('password'),vivo=document.getElementById('vivo');
+function poner(e){f.dataset.estado=e;const err=e==='error',c=e==='cargando';
+em.setAttribute('aria-invalid',err);pw.setAttribute('aria-invalid',err);
+b.disabled=c;b.setAttribute('aria-busy',c);t.textContent=c?'Ingresando…':'Ingresar';
+vivo.textContent=c?'Verificando tus datos':'';
+document.querySelectorAll('.maq button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.e===e));}
+document.querySelectorAll('.maq button').forEach(x=>x.addEventListener('click',()=>poner(x.dataset.e)));
+v.addEventListener('click',()=>{const on=v.getAttribute('aria-pressed')!=='true';v.setAttribute('aria-pressed',on);pw.type=on?'text':'password';v.querySelector('span').textContent=on?'Ocultar':'Mostrar';});
+f.addEventListener('submit',ev=>{ev.preventDefault();poner('cargando');});
+})();
+</script>
+</body></html>

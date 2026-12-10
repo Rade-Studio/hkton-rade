@@ -1,18 +1,18 @@
 # Sistema de diseño — Territorio Previene
 
-Sincronizado el 2026-12-09 desde las fuentes del proyecto.
+Sincronizado de nuevo el 2026-12-09 (rama design/login) desde `app/resources/css/app.css` (Tailwind v4 `@theme static` y `:root`).
 
-- **Encontrado en el proyecto**: solo `app/resources/css/app.css` (Tailwind v4 `@theme`), que declara las familias tipográficas. No hay colores, espaciado ni componentes propios todavía.
-- **Propuesta inicial (pendiente de aceptar)**: el resto de tokens viene de `docs/diseno.md` (PR #1). No son tokens del proyecto hasta que se aprueben y se copien a `app.css`.
+- **Encontrado en el proyecto**: `app/resources/css/app.css` ya declara la tipografía y los tokens claros de este documento (riesgo, mapa, medida, neutros, tonos de apoyo, radio, sombras y movimiento) con los mismos valores; las secciones marcadas «(propuesta)» que coinciden con `app.css` ya son tokens del proyecto. Alias del lienzo en `:root`: `--fondo`, `--superficie`, `--borde`, `--texto`, `--texto-suave`, `--hover`, `--mapa-fondo`, `--t-critico`…`--t-comunicar`, `--radio`, `--sombra-sm`, `--sombra-panel`, `--duracion-rapida`, `--duracion-media`, `--curva`.
+- **Solo en el lienzo**: el tema oscuro de alertas (salvo `--serie-EST-0x`) y la escala `--espacio-*` no están en `app.css`; siguen siendo propuesta de `docs/diseno.md` / `design/panel-funcionario`.
 
 ## Tipografía (encontrado)
 
 | Token | Valor | Fuente |
 |---|---|---|
-| `--font-sans` | `'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'` | `app/resources/css/app.css` |
+| `--font-sans` | `ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif` | `app/resources/css/app.css` |
 | `--font-serif` | `'Instrument Serif', ui-serif, Georgia, serif` | `app/resources/css/app.css` |
 
-Las artboards no cargan fuentes externas: usan la pila de sistema (`ui-sans-serif, system-ui, …`), que es el respaldo de `--font-sans`. Cifras siempre con `font-variant-numeric: tabular-nums`.
+`--font-sans` es la pila de sistema (ya no Instrument Sans): las artboards y la app usan la misma. Cifras siempre con `font-variant-numeric: tabular-nums`.
 
 ## Colores de nivel de riesgo (propuesta)
 
@@ -132,7 +132,7 @@ Textos oscuros de las pastillas (contraste AA sobre su fondo tenue), barras de c
 
 | Token | Valor | Fuente |
 |---|---|---|
-| `--duracion-rapida` | `150ms` | `docs/diseno.md` |
+| `--duracion-rapida` | `150ms` | `app/resources/css/app.css` (`:root`) |
 | `--duracion-media` | `250ms` | `docs/diseno.md` |
 | `--curva` | `cubic-bezier(0.2, 0, 0, 1)` | `docs/diseno.md` |
 
@@ -145,4 +145,6 @@ Con `prefers-reduced-motion: reduce`: sin pulsos ni transiciones de cortina; los
 - **Pastilla de medida**: igual, con los colores de medida.
 - **Barra de aporte**: etiqueta en texto, barra con el color del componente (amenaza rojo, física naranja, social violeta, exposición slate) y los puntos al final.
 - **Panel lateral**: superficie blanca, borde slate-200, radio 8 px; en el mapa, flotante con `--sombra-panel`.
-- **Foco visible**: anillo de 2 px `--color-foco` con 2 px de separación en todo control.
+- **Foco visible**: anillo de 2 px `--color-foco` con 2 px de separación en todo control (`:focus-visible` en `app.css`).
+- **Botón**: `.btn` borde `--borde`, radio 6 px, peso 600; `.btn.prim` fondo `--texto` y texto `--superficie`; deshabilitado al 45 % (`app.css`).
+- **Marca**: escudo (`M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z`) relleno `--texto` con chulo en `--superficie`, y «Territorio Previene» en 700 / 16 px (`.marca` en `app.css`).
