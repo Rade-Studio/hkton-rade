@@ -221,16 +221,26 @@ async fn borrar_no_publicadas(base: &Path, nueva: &Path) -> laravel::Result<()> 
         return Ok(());
     };
     // Rutas canónicas: la versión sigue protegida si PANEL_CARGAS cambió de relativa a absoluta...
-    let publicadas: Vec<PathBuf> = VersionDatos::query()
+    // Ante cualquier duda se conserva: si una ruta no se puede canonicalizar, se compara también tal cual
+    // y la carpeta que no se puede resolver no se borra.
+    let carpetas: Vec<PathBuf> = VersionDatos::query()
         .get()
         .await?
         .into_iter()
-        .filter_map(|f| std::fs::canonicalize(f.carpeta).ok())
+        .map(|f| PathBuf::from(f.carpeta))
+        .collect();
+    let publicadas: Vec<PathBuf> = carpetas
+        .iter()
+        .map(|c| std::fs::canonicalize(c).unwrap_or_else(|_| c.clone()))
         .collect();
     while let Some(e) = entradas.next_entry().await? {
         let es_carga = e.file_name().to_str().is_some_and(|s| s.parse::<u64>().is_ok());
         let ruta = base.join(e.file_name());
-        let publicada = std::fs::canonicalize(&ruta).is_ok_and(|r| publicadas.contains(&r));
+        let publicada = carpetas.contains(&ruta)
+            || match std::fs::canonicalize(&ruta) {
+                Ok(r) => publicadas.contains(&r),
+                Err(_) => true,
+            };
         if es_carga && ruta != nueva && !publicada {
             borrar_carpeta(&ruta).await?;
         }
