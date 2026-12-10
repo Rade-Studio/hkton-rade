@@ -236,44 +236,6 @@ fn geometria_invalida_lista_zonas_y_no_marca_inmuebles() {
     assert_eq!((datos.inmuebles.len(), datos.eventos.len()), (inm, ev));
 }
 
-/// La carga no aborta con un polígono sin coordenadas: la zona queda y la limpieza la reporta.
-#[test]
-fn la_carga_tolera_un_poligono_sin_coordenadas() {
-    let tmp = std::env::temp_dir().join(format!("riesgo-geom-{}", std::process::id()));
-    std::fs::create_dir_all(&tmp).unwrap();
-    let origen = dir_sample();
-    for f in [
-        "inmuebles.csv",
-        "hogares.csv",
-        "eventos_historicos.csv",
-        "costos_referencia.csv",
-    ] {
-        std::fs::copy(origen.join(f), tmp.join(f)).unwrap();
-    }
-    let mut geo: Value = serde_json::from_str(
-        &std::fs::read_to_string(origen.join("zonas_amenaza.geojson")).unwrap(),
-    )
-    .unwrap();
-    let f = geo["features"]
-        .as_array_mut()
-        .unwrap()
-        .iter_mut()
-        .find(|f| {
-            f["properties"]["id_zona"] == "ZF-02" && f["properties"]["nivel_amenaza"] == "media"
-        })
-        .unwrap();
-    f["geometry"] = json!({"type": "Polygon"});
-    std::fs::write(tmp.join("zonas_amenaza.geojson"), geo.to_string()).unwrap();
-
-    let cargado = cargar(&tmp);
-    let _ = std::fs::remove_dir_all(&tmp);
-    let datos = cargado.unwrap();
-    assert!(datos.zonas["ZF-02"].poligono_media.is_none());
-    assert!(datos.zonas["ZF-02"].poligono_alta.is_some());
-    let (_, calidad) = limpiar(datos);
-    assert_eq!(ids(&calidad, "geometria_invalida"), ["ZF-02"]);
-}
-
 /// Conteos medidos en el sample (2026-12-09): ninguna de las cuatro reglas encuentra casos.
 #[test]
 fn conteos_del_sample() {

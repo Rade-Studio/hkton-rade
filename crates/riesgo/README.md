@@ -40,7 +40,7 @@ cargo test --manifest-path crates/riesgo/Cargo.toml
 | Evento posterior al corte 2026-12-09 (no anunciado) | 1 | Se conserva y se marca |
 | Visita anterior al año de construcción (no anunciado) | 27 | Se marca para verificar |
 | Último evento anterior al año de construcción (no anunciado) | 85 | Se marca para verificar |
-| Jefe de hogar 60+ con 0 adultos mayores (no anunciado) | 148 | Solo el total, sin ids ni marcas (privacidad) |
+| Jefe de hogar de 60 años o más con 0 adultos mayores (no anunciado) | 148 | Solo el total, sin ids ni marcas (privacidad) |
 | Misma dirección en dos barrios (`direccion_repetida`, no anunciado) | 2 | Se marcan para verificar |
 | Inmuebles sin población (comerciales) | 23 | Exposición de bienes (0,3) |
 | Hogares huérfanos / descuadres inmueble–hogares | 0 / 0 | Verificado |

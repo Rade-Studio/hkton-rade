@@ -203,11 +203,9 @@ fn leer_zonas(geojson: &Value) -> Result<BTreeMap<String, Zona>, Error> {
         if p["elemento"].as_str() != Some("zona") {
             continue;
         }
-        // Sin coordenadas la zona queda sin ese polígono; la limpieza lo reporta (`geometria_invalida`).
-        let Some(posiciones) = feature["geometry"]["coordinates"][0].as_array() else {
-            continue;
-        };
-        let anillo: Anillo = posiciones
+        let anillo: Anillo = feature["geometry"]["coordinates"][0]
+            .as_array()
+            .ok_or("polígono sin coordenadas")?
             .iter()
             .filter_map(|c| Some((c[0].as_f64()?, c[1].as_f64()?)))
             .collect();

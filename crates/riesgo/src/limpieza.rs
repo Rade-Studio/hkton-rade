@@ -698,7 +698,11 @@ fn marcar_jefe_mayor_sin_adultos_mayores(datos: &Datos) -> ReglaCalidad {
 /// de quitar duplicados y de normalizar barrios.
 fn marcar_direccion_repetida(inmuebles: &mut [Inmueble]) -> ReglaCalidad {
     let mut barrios: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
-    for i in inmuebles.iter() {
+    // Una dirección vacía no identifica nada: nunca cuenta como repetida.
+    for i in inmuebles
+        .iter()
+        .filter(|i| !i.direccion_aprox.trim().is_empty())
+    {
         barrios
             .entry(i.direccion_aprox.trim())
             .or_default()

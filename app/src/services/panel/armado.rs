@@ -427,7 +427,7 @@ fn titulo_regla(regla: &str) -> &str {
         "descuadre_inmueble_hogares" => "Conteos que no cuadran con hogares",
         "visita_anterior_a_construccion" => "Visita antes de la construcción",
         "evento_anterior_a_construccion" => "Evento antes de la construcción",
-        "jefe_mayor_sin_adultos_mayores" => "Jefe de 60+ sin adultos mayores",
+        "jefe_mayor_sin_adultos_mayores" => "Jefe de 60 años o más sin adultos mayores",
         "direccion_repetida" => "Dirección repetida en dos barrios",
         "zona_inexistente" => "Zona que no está en el mapa",
         "fuera_del_territorio" => "Fuera del territorio",

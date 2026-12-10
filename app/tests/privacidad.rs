@@ -315,6 +315,27 @@ async fn planeacion_recibe_lon_lat_de_cada_vivienda(app: Application) -> laravel
     Ok(())
 }
 
+#[laravel::test]
+async fn calidad_publica_el_total_del_jefe_mayor_sin_ids_ni_60_mas(app: Application) -> laravel::Result<()> {
+    let user = User::factory().con_rol(Rol::Planeacion).create().await?;
+
+    let response = app.get("/api/panel").acting_as(&user).await;
+    response.assert_ok();
+    let datos = response.json();
+
+    let regla = datos["cal"]["reglas"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["regla"] == "jefe_mayor_sin_adultos_mayores")
+        .expect("falta la regla jefe_mayor_sin_adultos_mayores");
+    assert_eq!(regla["conteo"], 148);
+    assert_eq!(regla["ids"].as_array().map(Vec::len), Some(0));
+    assert!(!datos.to_string().contains("60+"), "el panel publica «60+»");
+
+    Ok(())
+}
+
 fn en_la_ciudad(lon: f64, lat: f64) -> bool {
     (-75.0..=-74.6).contains(&lon) && (10.8..=11.2).contains(&lat)
 }
