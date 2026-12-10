@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Vista ciudadana en celular</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Semi+Condensed:ital,wght@0,500;0,600;1,500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Barlow',system-ui,sans-serif;color:#15191e;background:#fff;font-variant-numeric:tabular-nums}
+a{color:#15191e;text-underline-offset:3px}a:hover{color:#3a414b}
+::selection{background:#15191e;color:#fff}
+::placeholder{color:#59616c;opacity:1}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,label.archivo:focus-within{outline:2px solid #1f5fbf;outline-offset:2px}
+
+.barra{position:sticky;top:0;z-index:5;display:flex;align-items:stretch;height:56px;background:#fff;border-bottom:1px solid #15191e}
+.marca{display:flex;align-items:center;gap:10px;padding:0 20px;border:0;background:none;font:inherit;color:#15191e;cursor:pointer}
+.marca span{font-size:17px;font-weight:700;letter-spacing:-0.01em;white-space:nowrap}
+.celda{display:flex;align-items:center;padding:0 18px;border-left:1px solid #d6d8db;font-size:14px;font-weight:600;color:#59616c}
+.l123{display:flex;align-items:center;gap:8px;margin-left:auto;padding:0 20px;border-left:1px solid #d6d8db;font-size:14px;font-weight:600;color:#a61b1b;text-decoration:none;white-space:nowrap}
+.l123 b{font-size:17px}.l123:hover{background:#f9eeee;color:#8d1717}
+
+.hoja{max-width:700px;margin:0 auto;box-sizing:border-box;padding:56px 24px 0}
+.pant{animation:entra 240ms cubic-bezier(.2,0,0,1)}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h1{margin:0;font-size:44px;font-weight:700;line-height:1.05;letter-spacing:-0.025em;text-wrap:balance}
+h1.paso-t{font-size:34px;line-height:1.1;letter-spacing:-0.02em}
+h2{margin:0;font-size:24px;font-weight:700;line-height:1.2;letter-spacing:-0.01em}
+.lead{margin:16px 0 0;max-width:34em;font-size:20px;line-height:1.5;color:#3a414b}
+.cuerpo{font-size:17px;line-height:1.55}
+.cuerpo p{margin:14px 0 0}
+.suave{color:#3a414b}
+.nota{margin:10px 0 0;font-size:14px;line-height:1.45;color:#59616c}
+.error{margin:10px 0 0;font-size:15px;color:#a61b1b}
+
+.lista5{margin:32px 0 0;padding:0;list-style:none;border-top:1px solid #15191e}
+.lista5 li{display:flex;align-items:center;gap:16px;min-height:50px;border-bottom:1px solid #ececE7;font-size:17px}
+.lista5 .n{width:28px;height:28px;box-sizing:border-box;border:1.5px solid #15191e;border-radius:2px;display:flex;align-items:center;justify-content:center;font-family:'Barlow Semi Condensed',sans-serif;font-size:15px;font-weight:600}
+.acciones{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.otra{margin:22px 0 0;font-size:16px;color:#3a414b}
+
+.prim{min-height:52px;padding:0 24px;border:1px solid #15191e;border-radius:2px;background:#15191e;color:#fff;font:inherit;font-size:17px;font-weight:600;cursor:pointer;white-space:nowrap}
+.prim:hover{background:#2c333c}.prim:disabled{background:#c9ccd1;border-color:#c9ccd1;color:#3a414b;cursor:not-allowed}
+.sec{min-height:52px;padding:0 22px;border:1px solid #15191e;border-radius:2px;background:#fff;color:#15191e;font:inherit;font-size:17px;font-weight:600;cursor:pointer;white-space:nowrap}
+.sec:hover{background:#f1f1ec}
+.sec.chico{min-height:44px;font-size:15px;padding:0 16px}
+.enlace{padding:0;border:0;background:none;font:inherit;font-size:inherit;font-weight:600;color:#15191e;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.enlace:hover{color:#3a414b}
+.volver{display:inline-flex;align-items:center;gap:6px;margin-bottom:20px;padding:6px 0;border:0;background:none;font:inherit;font-size:15px;font-weight:600;color:#15191e;cursor:pointer}
+.volver:hover{text-decoration:underline;text-underline-offset:3px}
+
+.avance{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.avance .txt{flex:none;font-size:15px;font-weight:600;color:#3a414b}
+.barras{flex:1;display:flex;gap:4px}
+.barras span{flex:1;height:6px;border-radius:1px;background:#e4e4de}
+.barras span.ok{background:#15191e}
+.barras span.aqui{background:#15191e;opacity:.45}
+
+.navpasos{position:sticky;bottom:0;z-index:4;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:40px -24px 0;padding:14px 24px;background:#fff;border-top:1px solid #15191e}
+.navpasos .falta{font-size:14px;color:#59616c;text-align:right}
+.navpasos .der{display:flex;align-items:center;gap:14px}
+
+.in{width:100%;box-sizing:border-box;min-height:52px;padding:0 14px;border:1px solid #8a9099;border-radius:2px;background:#fff;font:inherit;font-size:18px;color:#15191e}
+textarea.in{min-height:110px;padding:12px 14px;line-height:1.45;resize:vertical}
+.et{display:block;margin:20px 0 6px;font-size:15px;font-weight:600;color:#3a414b}
+.et i{font-style:normal;font-weight:400;color:#59616c}
+.buscar{display:flex;margin-top:18px}
+.buscar .in{border-radius:2px 0 0 2px}.buscar .prim{border-radius:0 2px 2px 0}
+
+.franja{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-top:24px;padding:16px 20px;border-radius:2px 2px 0 0}
+.franja b{font-size:26px;font-weight:700;letter-spacing:-0.01em}
+.franja span{font-size:16px;font-weight:600}
+.ficha{padding:16px 20px 18px;border:1px solid #15191e;border-top:0;border-radius:0 0 2px 2px}
+.ficha .nom{margin:0;font-size:19px;font-weight:700;line-height:1.3}
+.ficha .dat{margin:4px 0 0;font-size:15px;color:#3a414b}
+.hoy{display:flex;gap:10px;align-items:baseline;margin:14px 0 0;padding-top:12px;border-top:1px solid #ececE7;font-size:15px;line-height:1.45}
+.pastilla{flex:none;padding:3px 10px;border-radius:2px;font-size:14px;font-weight:600;white-space:nowrap}
+.casa{margin-top:16px;padding:14px 16px;border:1px solid #15191e;border-radius:2px}
+.plegable{margin-top:28px;padding-top:18px;border-top:1px solid #ececE7}
+
+.ingred{margin:16px 0 0;padding:0;list-style:none;border-top:1px solid #15191e}
+.ingred li{display:grid;grid-template-columns:150px 1fr;gap:16px;padding:12px 0;border-bottom:1px solid #ececE7;font-size:16px;line-height:1.45}
+.ingred b{font-weight:600}
+.tabla{margin-top:18px;font-size:16px}
+.tabla .fila{display:grid;grid-template-columns:1fr 110px 110px;gap:12px;align-items:center;min-height:42px;border-bottom:1px solid #ececE7}
+.tabla .cab{min-height:34px;border-bottom:1px solid #15191e;font-size:14px;font-weight:600;color:#59616c}
+.tabla .r{text-align:right}
+.punto{display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:5px}
+
+.segs{display:flex;margin-top:18px;border:1px solid #15191e;border-radius:2px;max-width:440px}
+.seg{flex:1;min-height:44px;padding:0 10px;border:0;border-left:1px solid #15191e;background:#fff;font:inherit;font-size:15px;font-weight:600;color:#15191e;cursor:pointer}
+.seg:first-child{border-left:0}.seg:hover{background:#f1f1ec}.seg.on{background:#15191e;color:#fff}
+.h3{margin:22px 0 0;font-size:18px;font-weight:700}
+.lista{margin:8px 0 0;padding-left:22px}
+.lista li{margin-top:6px;padding-left:4px;line-height:1.5}
+.linea{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;margin-top:22px;padding:0 20px;border-radius:2px;background:#a61b1b;color:#fff;text-decoration:none}
+.linea:hover{background:#8d1717;color:#fff}
+.linea span{font-size:16px;font-weight:600;line-height:1.3}.linea b{font-size:28px;font-weight:700;letter-spacing:-0.01em;white-space:nowrap}
+
+.orden{display:flex;align-items:baseline;gap:12px;margin-top:16px}
+.orden b{font-size:56px;font-weight:600;line-height:1;letter-spacing:-0.03em}
+.orden span{font-size:17px;color:#3a414b}
+.medida{margin:12px 0 0;font-size:19px;font-weight:700}
+.mez{margin-top:14px;border-top:1px solid #15191e}
+.mez div{display:flex;justify-content:space-between;align-items:center;min-height:42px;border-bottom:1px solid #ececE7;font-size:16px}
+
+.check{display:flex;gap:12px;align-items:flex-start;margin:20px 0 0;font-size:16px;line-height:1.45;color:#3a414b;cursor:pointer}
+.check input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:#15191e}
+.listo{margin-top:20px;padding:16px 18px;border:1px solid #2f7d4a;border-radius:2px}
+.listo b{display:block;font-size:20px;color:#2f7d4a}
+
+.opciones{margin:8px 0 0;padding:0;border:0}
+.opciones legend{padding:0;margin:24px 0 8px;font-size:15px;font-weight:600;color:#3a414b}
+.op{display:flex;align-items:center;gap:14px;min-height:54px;padding:0 14px;border:1px solid #c9ccd1;border-top:0;font-size:17px;cursor:pointer}
+.op:first-of-type{border-top:1px solid #c9ccd1;border-radius:2px 2px 0 0}
+.op:last-of-type{border-radius:0 0 2px 2px}
+.op:hover{background:#f6f6f3}
+.op.on{background:#15191e;border-color:#15191e;color:#fff}
+.op input{width:20px;height:20px;margin:0;flex:none;accent-color:#fff}
+.peligro{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:22px;padding:14px 18px;border:2px solid #a61b1b;border-radius:2px;font-size:16px;line-height:1.4}
+.peligro a{flex:none;font-size:20px;font-weight:700;color:#a61b1b;text-decoration:none;white-space:nowrap}
+.peligro a:hover{text-decoration:underline}
+label.archivo{position:relative;display:inline-flex;align-items:center;gap:10px}
+label.archivo input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.radicado{margin-top:22px;padding:20px;border:1px solid #15191e;border-radius:2px}
+.radicado span{display:block;font-size:15px;color:#3a414b}
+.radicado b{display:block;margin-top:4px;font-family:'Barlow Semi Condensed',sans-serif;font-size:40px;font-weight:600;letter-spacing:0.01em}
+.pasos-sig{margin:14px 0 0;padding-left:22px;font-size:17px;line-height:1.5}
+.pasos-sig li{margin-top:8px;padding-left:4px}
+
+.resumen{margin-top:28px}
+.ir{margin-top:32px;border-top:1px solid #15191e}
+.ir button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:68px;padding:0 4px;border:0;border-bottom:1px solid #ececE7;background:none;font:inherit;font-size:18px;font-weight:600;color:#15191e;text-align:left;cursor:pointer}
+.ir button:hover{background:#f6f6f3}
+.ir small{display:block;font-size:15px;font-weight:400;color:#59616c}
+
+.aviso{display:flex;align-items:stretch;margin-top:20px;border:2px solid;border-radius:2px}
+.aviso .e{display:flex;align-items:center;padding:0 14px;color:#fff;font-size:15px;font-weight:700}
+.aviso p{margin:0;padding:12px 16px;font-size:16px;line-height:1.45}
+.ciudad{margin-top:20px;border-top:1px solid #15191e}
+.fz{display:grid;grid-template-columns:minmax(0,1fr) 100px 120px;gap:12px;align-items:center;min-height:56px;padding:6px 8px;border-bottom:1px solid #ececE7}
+.fz.cab{min-height:36px;border-bottom:1px solid #15191e;font-size:14px;font-weight:600;color:#59616c}
+.fz.tuya{background:#ebebe4}
+.fz .zn{font-size:16px;font-weight:600;line-height:1.3}
+.fz .zl{display:block;font-size:14px;font-weight:400;color:#59616c}
+.fz .tu{margin-left:8px;font-size:13px;font-weight:700}
+.borde{padding:2px 8px;border:1px solid;border-radius:2px;font-size:14px;font-weight:600;white-space:nowrap;justify-self:start}
+
+.plano{position:relative;height:540px;margin:20px -100px 0;overflow:hidden;background:#f3f3f0;border:1px solid #15191e;border-radius:2px}
+.mapa{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform 480ms cubic-bezier(.2,0,0,1)}
+.mapa.vivo{transition:none}.nav .mapa{cursor:grab}.nav.agarra .mapa{cursor:grabbing}
+.zona{cursor:pointer}
+.zoom{position:absolute;left:16px;bottom:16px;display:flex;background:#fff;border:1px solid #15191e;border-radius:2px}
+.zoom button{width:44px;height:44px;padding:0;border:0;border-left:1px solid #d6d8db;background:#fff;color:#15191e;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.zoom button:first-child{border-left:0}.zoom button:hover{background:#f1f1ec}
+.leyenda{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:16px 0 0;font-size:14px;color:#3a414b}
+.leyenda span{display:flex;align-items:center;gap:8px}
+.pie{margin:64px 0 0;padding:22px 0 40px;border-top:1px solid #d6d8db;font-size:14px;line-height:1.5;color:#59616c}
+.pie p{margin:0}
+
+@media (max-width:700px){
+  .barra{height:52px}
+  .marca{gap:8px;padding:0 14px}.marca span{font-size:16px}
+  .celda{display:none}
+  .l123{padding:0 14px;font-size:13px}.l123 b{font-size:16px}
+  .hoja{padding:28px 20px 0}
+  h1{font-size:34px}h1.paso-t{font-size:28px}
+  .lead{font-size:18px}
+  .cuerpo{font-size:16px}
+  .acciones{flex-direction:column}.acciones button{width:100%}
+  .buscar{flex-direction:column;gap:8px}
+  .buscar .in,.buscar .prim{border-radius:2px}
+  .navpasos{margin:32px -20px 0;padding:12px 20px}
+  .navpasos .falta{display:none}
+  .franja b{font-size:22px}
+  .ingred li{grid-template-columns:1fr;gap:2px}
+  .tabla .fila{grid-template-columns:1fr 72px 72px;gap:8px}
+  .orden b{font-size:44px}
+  .linea{padding:0 16px}.linea span{font-size:14px}.linea b{font-size:24px}
+  .peligro{flex-direction:column;align-items:flex-start;gap:6px}
+  .fz{grid-template-columns:minmax(0,1fr) auto;row-gap:6px;padding:10px 4px}
+  .fz.cab{display:none}
+  .fz .cl{grid-column:2}
+  .plano{height:400px;margin:16px -20px 0;border-left:0;border-right:0;border-radius:0}
+  .pie{margin-top:40px;padding:20px 0 32px}
+}
+@media (prefers-reduced-motion:reduce){.pant{animation:none}.mapa{transition:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh">
+
+<header class="barra">
+<button class="marca" aria-label="Ir al inicio" onClick="{{ir.inicio}}">
+<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" fill="none" stroke="#15191e" stroke-width="1.5"></rect><path d="M1 13L13 1M1 21L21 1M9 21L21 9" stroke="#a61b1b" stroke-width="1.5"></path></svg>
+<span>Territorio Previene</span>
+</button>
+<div class="celda">Ciudadanía</div>
+<a class="l123" href="tel:123">Emergencias <b>123</b></a>
+</header>
+
+<main class="hoja">
+
+<sc-if value="{{v.inicio}}" hint-placeholder-val="{{ true }}">
+<section class="pant" aria-labelledby="t-inicio">
+<h1 id="t-inicio">Tu hogar frente al riesgo</h1>
+<p class="lead">Averigua si tu barrio está en riesgo de inundación, deslizamiento o incendio forestal, y qué hacer. Son cinco pasos cortos.</p>
+<ol class="lista5">
+<sc-for list="{{pasos}}" as="p" hint-placeholder-count="5"><li><span class="n" aria-hidden="true">{{p.n}}</span>{{p.t}}</li></sc-for>
+</ol>
+<div class="acciones">
+<button class="prim" onClick="{{ir.empezar}}">{{inicio.boton}}</button>
+<button class="sec" onClick="{{ir.reporte}}">Reportar un riesgo</button>
+</div>
+<p class="otra">¿Solo quieres saber cómo está la ciudad? <button class="enlace" onClick="{{ir.ciudad}}">Ver la ciudad hoy</button></p>
+</section>
+</sc-if>
+
+<sc-if value="{{v.pasos}}" hint-placeholder-val="{{ false }}">
+<section class="pant" aria-labelledby="t-paso">
+<div class="avance">
+<span class="txt">Paso {{paso.n}} de 5</span>
+<div class="barras" aria-hidden="true"><sc-for list="{{pasos}}" as="p" hint-placeholder-count="5"><span class="{{p.barra}}"></span></sc-for></div>
+</div>
+<h1 class="paso-t" id="t-paso">{{paso.t}}</h1>
+
+<sc-if value="{{paso.es1}}" hint-placeholder-val="{{ true }}">
+<div class="cuerpo">
+<p class="suave">Escribe el nombre de tu barrio. Te mostramos el riesgo de la zona donde está.</p>
+<div class="buscar">
+<input id="barrio" class="in" list="barrios" placeholder="Ej.: El Porvenir" aria-label="Barrio" value="{{barrioTxt}}" onChange="{{setBarrio}}">
+<datalist id="barrios"><sc-for list="{{barrios}}" as="b" hint-placeholder-count="5"><option value="{{b}}"></option></sc-for></datalist>
+<button class="prim" onClick="{{buscar}}">Buscar</button>
+</div>
+<sc-if value="{{noBarrio}}" hint-placeholder-val="{{ false }}">
+<p class="error">No encontramos ese barrio. Revisa cómo se escribe o elige tu zona en la lista.</p>
+<label class="et" for="zona-lista">Zona</label>
+<select id="zona-lista" class="in" value="{{zonaSel}}" onChange="{{elegirLista}}"><option value="">Elige tu zona</option><sc-for list="{{opZonas}}" as="o" hint-placeholder-count="5"><option value="{{o.id}}">{{o.nom}}</option></sc-for></select>
+</sc-if>
+<sc-if value="{{hayZona}}" hint-placeholder-val="{{ false }}">
+<div class="franja" style="background: {{zn.color}}; color: {{zn.tinta}}"><b>Riesgo {{zn.nivel}}</b><span>{{zn.tipo}}</span></div>
+<div class="ficha">
+<p class="nom">{{zn.nom}}</p>
+<p class="dat">{{zn.loc}} · Barrios: {{zn.bar}}</p>
+<p class="hoy"><span class="pastilla" style="border: 1px solid {{zn.climaColor}}; color: {{zn.climaColor}}">Hoy: {{zn.climaEtq}}</span><span class="suave">{{zn.climaRes}}</span></p>
+</div>
+</sc-if>
+<div class="plegable">
+<button class="enlace" aria-expanded="{{viv.abierto}}" onClick="{{viv.alternar}}">¿Te visitó un funcionario? Consulta tu vivienda</button>
+<sc-if value="{{viv.abierto}}" hint-placeholder-val="{{ false }}">
+<p class="nota">Usa la dirección completa y la clave de 4 dígitos que te dejaron en la visita. Sin la clave solo ves tu zona.</p>
+<label class="et" for="dir">Dirección</label>
+<input id="dir" class="in" placeholder="Ej.: Calle 24 # 1-97" value="{{viv.dir}}" onChange="{{viv.setDir}}">
+<label class="et" for="clave">Clave de la visita</label>
+<input id="clave" class="in" inputmode="numeric" maxlength="4" placeholder="4 dígitos" style="max-width: 180px" value="{{viv.clave}}" onChange="{{viv.setClave}}">
+<div style="margin-top: 16px"><button class="sec chico" onClick="{{viv.consultar}}">Consultar mi vivienda</button></div>
+<sc-if value="{{viv.noEsta}}" hint-placeholder-val="{{ false }}"><p class="error">No encontramos esa dirección. Revísala como aparece en tu recibo de predial.</p></sc-if>
+<sc-if value="{{viv.soloZona}}" hint-placeholder-val="{{ false }}"><p class="nota">La clave no coincide, así que te mostramos solo tu zona. La clave está en la hoja que te dejó el funcionario.</p></sc-if>
+<sc-if value="{{viv.casa}}" hint-placeholder-val="{{ false }}">
+<div class="casa">
+<p style="margin: 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap"><span class="pastilla" style="background: {{viv.color}}; color: {{viv.tinta}}">Tu vivienda: riesgo {{viv.nivel}}</span><span class="suave" style="font-size: 15px">{{viv.barrio}}</span></p>
+<p style="margin: 10px 0 0; font-size: 18px; font-weight: 700">{{viv.medida}}</p>
+<p class="nota" style="margin-top: 4px">Es la medida que el plan propone para tu vivienda. Un funcionario te contactará antes de cualquier obra o traslado.</p>
+</div>
+</sc-if>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{paso.es2}}" hint-placeholder-val="{{ false }}">
+<div class="cuerpo">
+<p>El riesgo de cada vivienda junta tres cosas y da un puntaje de 0 a 100. Según el puntaje, el nivel es crítico, alto, medio o bajo.</p>
+<ul class="ingred">
+<li><b>La amenaza</b><span class="suave">Qué tan expuesto está el sitio a inundación, deslizamiento o incendio forestal.</span></li>
+<li><b>La vivienda</b><span class="suave">De qué material es y en qué estado está.</span></li>
+<li><b>El hogar</b><span class="suave">Quiénes viven ahí: niños pequeños, personas mayores o con discapacidad.</span></li>
+</ul>
+<p>En <b>{{zn.nom}}</b> las viviendas se reparten así:</p>
+<div class="tabla" role="table" aria-label="Viviendas y personas por nivel de riesgo">
+<div class="fila cab" role="row"><span role="columnheader">Nivel</span><span class="r" role="columnheader">Viviendas</span><span class="r" role="columnheader">Personas</span></div>
+<sc-for list="{{zn.filas}}" as="r" hint-placeholder-count="4">
+<div class="fila" role="row"><span role="cell"><span class="punto" style="background: {{r.color}}"></span>{{r.nom}}</span><b class="r" role="cell">{{r.inm}}</b><span class="r" role="cell">{{r.per}}</span></div>
+</sc-for>
+</div>
+<p>En nivel crítico viven <b>{{zn.m5}}</b> menores de 5 años, <b>{{zn.ma}}</b> personas mayores y <b>{{zn.di}}</b> con discapacidad.</p>
+<p class="nota">La zona en conjunto queda en riesgo {{zn.nivel}}, pero cada vivienda tiene su propio nivel. Los conteos de 1 a 4 personas aparecen como «&lt;5» para que nadie pueda identificar a un hogar.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{paso.es3}}" hint-placeholder-val="{{ false }}">
+<div class="cuerpo">
+<p class="suave">{{qh.intro}}</p>
+<div class="segs" role="group" aria-label="Tipo de amenaza">
+<button class="{{qh.segI}}" aria-pressed="{{qh.esI}}" onClick="{{qh.verI}}">Inundación</button>
+<button class="{{qh.segD}}" aria-pressed="{{qh.esD}}" onClick="{{qh.verD}}">Deslizamiento</button>
+<button class="{{qh.segF}}" aria-pressed="{{qh.esF}}" onClick="{{qh.verF}}">Incendio</button>
+</div>
+<p class="h3">Antes</p>
+<ol class="lista"><sc-for list="{{qh.antes}}" as="t" hint-placeholder-count="3"><li>{{t}}</li></sc-for></ol>
+<p class="h3">Durante</p>
+<ol class="lista"><sc-for list="{{qh.durante}}" as="t" hint-placeholder-count="3"><li>{{t}}</li></sc-for></ol>
+<a class="linea" href="tel:123"><span>Emergencias, a cualquier hora</span><b>Línea 123</b></a>
+</div>
+</sc-if>
+
+<sc-if value="{{paso.es4}}" hint-placeholder-val="{{ false }}">
+<div class="cuerpo">
+<p class="suave">La alcaldía atiende las 14 zonas en orden, empezando por las de mayor riesgo. Tu zona va así:</p>
+<div class="orden"><b>{{zn.orden}}.ª</b><span>de 14 zonas en el orden de atención</span></div>
+<p class="medida">{{zn.med}}</p>
+<sc-if value="{{zn.hayObra}}" hint-placeholder-val="{{ false }}"><p class="suave" style="margin-top: 2px">{{zn.obra}}</p></sc-if>
+<p>Medidas previstas para las viviendas de tu zona:</p>
+<div class="mez"><sc-for list="{{zn.mez}}" as="m" hint-placeholder-count="4"><div><span>{{m.nom}}</span><b>{{m.n}}</b></div></sc-for></div>
+</div>
+</sc-if>
+
+<sc-if value="{{paso.es5}}" hint-placeholder-val="{{ false }}">
+<div class="cuerpo">
+<sc-if value="{{al.pendiente}}" hint-placeholder-val="{{ true }}">
+<p class="suave">Te mandamos un mensaje de texto (SMS) cuando la lluvia en tu zona supera el límite que puede causar una emergencia. Es opcional.</p>
+<label class="et" for="contacto">Número de celular</label>
+<input id="contacto" class="in" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="12" placeholder="Ej.: 300 123 4567" style="max-width: 280px" aria-describedby="cel-ayuda" value="{{al.contacto}}" onChange="{{al.setContacto}}">
+<p id="cel-ayuda" class="nota" style="margin-top: 6px">10 dígitos, sin el +57.</p>
+<sc-if value="{{al.celMal}}" hint-placeholder-val="{{ false }}"><p class="error" style="margin-top: 6px">Revisa el número: un celular en Colombia tiene 10 dígitos y empieza por 3.</p></sc-if>
+<label class="et" for="zona-al">Zona</label>
+<select id="zona-al" class="in" value="{{al.zonaId}}" onChange="{{al.setZona}}"><option value="">Elige tu zona</option><sc-for list="{{opZonas}}" as="o" hint-placeholder-count="5"><option value="{{o.id}}">{{o.nom}}</option></sc-for></select>
+<label class="check"><input type="checkbox" checked="{{al.acepta}}" onChange="{{al.setAcepta}}">Acepto recibir avisos de mi zona por SMS. Mi número solo se usa para avisarme y puedo darme de baja respondiendo BAJA.</label>
+<div style="margin-top: 20px"><button class="prim" disabled="{{al.noListo}}" onClick="{{al.inscribir}}">Recibir avisos</button></div>
+</sc-if>
+<sc-if value="{{al.listo}}" hint-placeholder-val="{{ false }}">
+<div class="listo"><b>Listo</b><p style="margin: 6px 0 0">Te mandaremos un SMS al {{al.celVisible}} si {{al.zona}} entra en alerta.</p></div>
+</sc-if>
+</div>
+</sc-if>
+
+<nav class="navpasos" aria-label="Pasos">
+<button class="sec chico" onClick="{{paso.atras}}">{{paso.atrasTxt}}</button>
+<div class="der">
+<sc-if value="{{paso.bloqueado}}" hint-placeholder-val="{{ true }}"><span class="falta">Busca tu barrio para seguir</span></sc-if>
+<button class="prim" disabled="{{paso.bloqueado}}" onClick="{{paso.sigue}}">{{paso.sigueTxt}}</button>
+</div>
+</nav>
+</section>
+</sc-if>
+
+<sc-if value="{{v.fin}}" hint-placeholder-val="{{ false }}">
+<section class="pant" aria-labelledby="t-fin">
+<h1 id="t-fin">Ya sabes qué hacer</h1>
+<p class="lead">Guarda la Línea 123 en tu celular y repasa con tu familia qué hacer si llueve fuerte.</p>
+<div class="resumen">
+<div class="franja" style="background: {{zn.color}}; color: {{zn.tinta}}"><b>Riesgo {{zn.nivel}}</b><span>{{zn.tipo}}</span></div>
+<div class="ficha">
+<p class="nom">{{zn.nom}}</p>
+<p class="dat">{{zn.orden}}.ª de 14 zonas en el orden de atención · {{zn.med}}</p>
+<p class="hoy"><span class="pastilla" style="border: 1px solid {{fin.avColor}}; color: {{fin.avColor}}">{{fin.avEtq}}</span><span class="suave">{{fin.avTxt}}</span></p>
+</div>
+</div>
+<div class="ir">
+<button onClick="{{ir.ciudad}}"><span>La ciudad hoy<small>El clima de hoy y el mapa de las 14 zonas</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+<button onClick="{{ir.reporte}}"><span>Reportar un riesgo<small>Agua que sube, grietas, fuego o construcciones en zonas de riesgo</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+<button onClick="{{ir.repasar}}"><span>Repasar los pasos<small>Vuelve al paso 1</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{v.reporte}}" hint-placeholder-val="{{ false }}">
+<section class="pant" aria-labelledby="t-rep">
+<button class="volver" onClick="{{ir.atras}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>{{ir.atrasTxt}}</button>
+<h1 id="t-rep">Reporta un riesgo</h1>
+<p class="lead">Cuéntanos qué ves. Un funcionario lo revisa y, si dejas tu número, te escribe.</p>
+<div class="peligro"><span>¿Hay peligro ahora mismo? No esperes: llama.</span><a href="tel:123">Línea 123</a></div>
+<div class="cuerpo">
+<fieldset class="opciones">
+<legend>¿Qué pasa?</legend>
+<sc-for list="{{rep.tipos}}" as="o" hint-placeholder-count="5">
+<label class="{{o.cls}}"><input type="radio" name="rtipo" checked="{{o.on}}" onChange="{{o.pick}}">{{o.t}}</label>
+</sc-for>
+</fieldset>
+<label class="et" for="rbarrio">Barrio</label>
+<input id="rbarrio" class="in" list="barrios-r" placeholder="Ej.: El Porvenir" value="{{rep.barrio}}" onChange="{{rep.setBarrio}}">
+<datalist id="barrios-r"><sc-for list="{{barrios}}" as="b" hint-placeholder-count="5"><option value="{{b}}"></option></sc-for></datalist>
+<label class="et" for="rref">Dirección o punto de referencia <i>(opcional)</i></label>
+<input id="rref" class="in" placeholder="Ej.: frente al parque, junto al caño" value="{{rep.ref}}" onChange="{{rep.setRef}}">
+<label class="et" for="rtxt">Cuéntanos más <i>(opcional)</i></label>
+<textarea id="rtxt" class="in" placeholder="Qué viste y desde cuándo" value="{{rep.txt}}" onChange="{{rep.setTxt}}"></textarea>
+<span class="et">Foto <i>(opcional)</i></span>
+<label class="sec chico archivo"><input type="file" accept="image/*" capture="environment" aria-label="Agregar una foto" onChange="{{rep.setFoto}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>{{rep.fotoTxt}}</label>
+<p class="nota">Evita que salgan rostros o placas de vehículos.</p>
+<label class="et" for="rcel">Tu celular <i>(opcional)</i></label>
+<input id="rcel" class="in" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="12" placeholder="Ej.: 300 123 4567" style="max-width: 280px" value="{{rep.cel}}" onChange="{{rep.setCel}}">
+<p class="nota" style="margin-top: 6px">Solo para escribirte sobre este reporte. No se publica.</p>
+<sc-if value="{{rep.celMal}}" hint-placeholder-val="{{ false }}"><p class="error" style="margin-top: 6px">Revisa el número: un celular en Colombia tiene 10 dígitos y empieza por 3.</p></sc-if>
+<div style="margin-top: 26px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap"><button class="prim" disabled="{{rep.noListo}}" onClick="{{rep.enviar}}">Enviar reporte</button><sc-if value="{{rep.noListo}}" hint-placeholder-val="{{ true }}"><span class="nota" style="margin: 0">Elige qué pasa y escribe el barrio.</span></sc-if></div>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{v.reporteListo}}" hint-placeholder-val="{{ false }}">
+<section class="pant" aria-labelledby="t-repok">
+<h1 id="t-repok">Recibimos tu reporte</h1>
+<div class="radicado"><span>Número de reporte</span><b>{{rep.num}}</b><span style="margin-top: 6px">{{rep.resumen}}</span></div>
+<div class="cuerpo">
+<p class="h3">Qué pasa ahora</p>
+<ol class="pasos-sig">
+<li>Un funcionario de gestión del riesgo lo revisa en las próximas 48 horas.</li>
+<li>Si es urgente, lo pasa a bomberos o a la entidad que corresponda.</li>
+<li>{{rep.siguiente}}</li>
+</ol>
+</div>
+<div class="acciones">
+<button class="prim" onClick="{{ir.inicio}}">Volver al inicio</button>
+<button class="sec" onClick="{{rep.otro}}">Enviar otro reporte</button>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{v.ciudad}}" hint-placeholder-val="{{ false }}">
+<section class="pant" aria-labelledby="t-ciudad">
+<button class="volver" onClick="{{ir.atras}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>{{ir.atrasTxt}}</button>
+<h1 id="t-ciudad">La ciudad hoy</h1>
+<p class="lead">{{ciudad.resumen}}</p>
+<sc-if value="{{hayAviso}}" hint-placeholder-val="{{ true }}">
+<div class="aviso" style="border-color: {{aviso.color}}"><div class="e" style="background: {{aviso.color}}">{{aviso.etq}}</div><p><b>{{aviso.zona}}.</b> {{aviso.res}}</p></div>
+</sc-if>
+<div class="ciudad" role="table" aria-label="Riesgo y clima de hoy por zona">
+<div class="fz cab" role="row"><span role="columnheader">Zona, en orden de atención</span><span role="columnheader">Riesgo</span><span role="columnheader">Clima hoy</span></div>
+<sc-for list="{{ciudad.filas}}" as="f" hint-placeholder-count="14">
+<div class="{{f.cls}}" role="row">
+<span class="zn" role="cell">{{f.orden}}. {{f.nom}}<sc-if value="{{f.tuya}}" hint-placeholder-val="{{ false }}"><span class="tu">Tu zona</span></sc-if><span class="zl">{{f.loc}}</span></span>
+<span class="pastilla" role="cell" style="justify-self: start; background: {{f.nivColor}}; color: {{f.nivTinta}}">{{f.nivel}}</span>
+<span class="borde cl" role="cell" style="border-color: {{f.climaColor}}; color: {{f.climaColor}}">{{f.clima}}</span>
+</div>
+</sc-for>
+</div>
+
+<h2 style="margin-top: 56px">El mapa</h2>
+<p class="suave" style="margin: 10px 0 0; max-width: 36em; font-size: 17px; line-height: 1.55">Las 14 zonas sobre el plano de Barranquilla. Arrastra para moverte y usa la rueda o los botones para acercarte.</p>
+<div class="segs" role="group" aria-label="Qué mostrar en el mapa" style="max-width: 300px">
+<button class="{{segRiesgo}}" aria-pressed="{{esRiesgo}}" onClick="{{verRiesgo}}">Riesgo</button>
+<button class="{{segClima}}" aria-pressed="{{esClima}}" onClick="{{verClima}}">Clima hoy</button>
+</div>
+<div class="plano">
+<div class="{{nav.cls}}" style="position: absolute; left: 50%; top: 50%; width: 0; height: 0; touch-action: none" onPointerDown="{{nav.down}}" onPointerMove="{{nav.move}}" onPointerUp="{{nav.up}}" onPointerCancel="{{nav.up}}" onWheel="{{nav.rueda}}" onDoubleClick="{{nav.doble}}">
+<div class="{{nav.mapa}}" style="transform: {{vista.tr}}">
+<img src="/_blob/37adb3ffd2b61d1f523b9b394d5ad3cd" alt="" style="position: absolute; left: -1346px; top: -786px; width: 3882px; height: 3017px; max-width: none">
+<svg viewBox="-1346 -786 3882 3017" style="position: absolute; left: -1346px; top: -786px; width: 3882px; height: 3017px; overflow: visible" role="img" aria-label="Plano de Barranquilla con las 14 zonas">
+<defs>
+<filter id="calor" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="30"></feGaussianBlur></filter>
+<pattern id="h-alta" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#a61b1b" stroke-width="1.5"></line></pattern>
+<pattern id="h-media" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="9" stroke="#dd5a12" stroke-width="1.2"></line></pattern>
+</defs>
+<g filter="url(#calor)" opacity="0.9" style="mix-blend-mode: multiply">
+<polygon points="{{casco}}" fill="#5ea86a" stroke="#5ea86a" stroke-width="60" stroke-linejoin="round" opacity="0.4"></polygon>
+<sc-for list="{{zonas}}" as="z" hint-placeholder-count="14">
+<polygon points="{{z.media}}" fill="{{z.color}}" stroke="{{z.color}}" stroke-width="28" stroke-linejoin="round" opacity="0.8"></polygon>
+<polygon points="{{z.alta}}" fill="{{z.color}}" stroke="{{z.color}}" stroke-width="16" stroke-linejoin="round"></polygon>
+</sc-for>
+</g>
+<sc-for list="{{zonas}}" as="z" hint-placeholder-count="14">
+<polygon class="zona" points="{{z.media}}" fill="{{z.fMedia}}" stroke="{{z.sMedia}}" stroke-width="{{z.wMedia}}" stroke-dasharray="{{z.dash}}" vector-effect="non-scaling-stroke" onClick="{{z.pick}}"></polygon>
+<polygon class="zona" points="{{z.alta}}" fill="{{z.fAlta}}" stroke="{{z.sAlta}}" stroke-width="1" vector-effect="non-scaling-stroke" onClick="{{z.pick}}"></polygon>
+<polyline points="{{z.cauce}}" fill="none" stroke="#2b6f8e" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"></polyline>
+</sc-for>
+<sc-for list="{{agua}}" as="n" hint-placeholder-count="4">
+<text x="{{n.x}}" y="{{n.y}}" text-anchor="middle" font-family="Barlow Semi Condensed, sans-serif" font-style="italic" font-weight="500" font-size="{{vista.fs}}" fill="#4a7387" stroke="#f3f3f0" stroke-width="{{vista.halo}}" paint-order="stroke">{{n.t}}</text>
+</sc-for>
+<sc-for list="{{rotulo}}" as="r" hint-placeholder-count="0">
+<text x="{{r.x}}" y="{{r.y}}" text-anchor="middle" font-family="Barlow Semi Condensed, sans-serif" font-weight="600" font-size="{{vista.fz}}" fill="#15191e" stroke="#fff" stroke-width="{{vista.halo}}" paint-order="stroke" style="pointer-events: none">{{r.t}}</text>
+</sc-for>
+</svg>
+</div>
+</div>
+<div class="zoom">
+<button aria-label="Alejar" onClick="{{vista.menos}}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" stroke="currentColor" stroke-width="1.8"></path></svg></button>
+<button aria-label="Acercar" onClick="{{vista.mas}}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10" stroke="currentColor" stroke-width="1.8"></path></svg></button>
+<button aria-label="Ver toda la ciudad" onClick="{{vista.todo}}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"></path></svg></button>
+</div>
+</div>
+<sc-if value="{{esRiesgo}}" hint-placeholder-val="{{ true }}">
+<div class="leyenda">
+<span><svg width="28" height="16" aria-hidden="true"><defs><pattern id="l-alta" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#a61b1b" stroke-width="1.4"></line></pattern></defs><rect x="0.5" y="0.5" width="27" height="15" fill="url(#l-alta)" stroke="#a61b1b"></rect></svg>Amenaza alta</span>
+<span><svg width="28" height="16" aria-hidden="true"><defs><pattern id="l-media" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#dd5a12" stroke-width="1.1"></line></pattern></defs><rect x="0.5" y="0.5" width="27" height="15" fill="url(#l-media)" stroke="#dd5a12" stroke-dasharray="3 2"></rect></svg>Amenaza media</span>
+<span><svg width="28" height="16" aria-hidden="true"><path d="M1 12C8 4 18 14 27 5" fill="none" stroke="#2b6f8e" stroke-width="2"></path></svg>Cauce</span>
+<span>Riesgo de la zona: menor<span style="width: 90px; height: 8px; background: linear-gradient(90deg,#5ea86a,#e2c45c,#ec8a3c,#cf342e)"></span>mayor</span>
+</div>
+</sc-if>
+<sc-if value="{{esClima}}" hint-placeholder-val="{{ false }}">
+<div class="leyenda">
+<span><span style="width: 16px; height: 10px; border: 2px solid #3d7f4f"></span>Normal</span>
+<span><span style="width: 16px; height: 10px; border: 2px solid #9a6f0b"></span>Atención</span>
+<span><span style="width: 16px; height: 10px; border: 2px solid #c62f2f"></span>Alerta</span>
+</div>
+</sc-if>
+</section>
+</sc-if>
+
+<footer class="pie">
+<p>Esta página solo muestra datos agregados por zona o barrio (Ley 1581 de 2012). Ningún hogar se puede identificar. Datos sintéticos del reto; plano base © colaboradores de OpenStreetMap.</p>
+<p style="margin-top: 10px">¿Trabajas en la alcaldía? <a href="Login.dc.html">Ingresa como funcionario</a>.</p>
+</footer>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const DATOS = '/_blob/6557acb45fe1dd522d725a3be18f7efc';
+const NIV = { critico: '#a61b1b', alto: '#dd5a12', medio: '#e3a008', bajo: '#2a8c80' };
+const TINTA = { critico: '#fff', alto: '#fff', medio: '#2b1d00', bajo: '#fff' };
+const NOMN = { critico: 'crítico', alto: 'alto', medio: 'medio', bajo: 'bajo' };
+const NOMF = { critico: 'Crítico', alto: 'Alto', medio: 'Medio', bajo: 'Bajo' };
+const MED = { reubicar: 'Reubicación de la vivienda', obra: 'Obra de mitigación en tu zona', mejoramiento: 'Mejoramiento de la vivienda', vigilar: 'Vigilancia y control de la ocupación', comunicar: 'Información y preparación' };
+const MEDZ = { reubicar: 'Reubicación', obra: 'Obra de mitigación', mejoramiento: 'Mejoramiento de vivienda', vigilar: 'Vigilancia de la ocupación', comunicar: 'Información y preparación' };
+const TIPO = { inundacion: 'Inundación', deslizamiento: 'Deslizamiento', incendio_forestal: 'Incendio forestal' };
+const INTRO = {
+  inundacion: 'Tu zona tiene amenaza de inundación. Esto es lo que conviene hacer antes y durante una lluvia fuerte.',
+  deslizamiento: 'Tu zona tiene amenaza de deslizamiento. Esto es lo que conviene hacer antes y durante una lluvia fuerte.',
+  incendio_forestal: 'Tu zona tiene amenaza de incendio forestal. Esto es lo que conviene hacer antes y durante un incendio.',
+};
+const CLIMA = { normal: '#3d7f4f', atencion: '#9a6f0b', alerta: '#c62f2f', sin_datos: '#59616c' };
+const CLN = { normal: 'Normal', atencion: 'Atención', alerta: 'Alerta', sin_datos: 'Sin datos' };
+const PASOS = ['Busca tu barrio', 'Entiende por qué', 'Prepárate y sabe qué hacer', 'Conoce qué hará la alcaldía', 'Recibe avisos si llueve fuerte'];
+const REPORTES = [
+  ['agua', 'Agua que sube, inundación o caño desbordado'],
+  ['tierra', 'Grietas, muros que se inclinan o tierra que se mueve'],
+  ['fuego', 'Humo o fuego en vegetación'],
+  ['obra', 'Construcción nueva en una zona de riesgo'],
+  ['otro', 'Otra situación de riesgo'],
+];
+const AGUA = [['Mar Caribe', 40, -200], ['Río Magdalena', 1150, 820], ['Ciénaga de Mallorquín', 150, 40], ['Ciénaga La Bahía', 1110, 1610]];
+const S0 = 0.34, CX0 = 540, CY0 = 690, S_FOCO = 0.9;
+const S_MIN = S0 * 0.8, S_MAX = S0 * 9;
+const limS = (v) => Math.max(S_MIN, Math.min(S_MAX, v));
+const limX = (v) => Math.max(-300, Math.min(1500, v));
+const limY = (v) => Math.max(-250, Math.min(1700, v));
+function acercar(st, f, px, py, vivo) {
+  const s2 = limS(st.s * f);
+  return { s: s2, cx: limX(st.cx + px / st.s - px / s2), cy: limY(st.cy + py / st.s - py / s2), vivo };
+}
+const RAMPA = [[94, 168, 106], [226, 196, 92], [236, 138, 60], [207, 52, 46]];
+function calor(p) {
+  const t = Math.max(0, Math.min(1, (p - 48) / 15)) * (RAMPA.length - 1);
+  const i = Math.min(RAMPA.length - 2, Math.floor(t)), f = t - i;
+  return 'rgb(' + RAMPA[i].map((v, k) => Math.round(v + (RAMPA[i + 1][k] - v) * f)).join(',') + ')';
+}
+function casco(zs) {
+  const p = [];
+  for (const z of zs) for (const q of z.media.split(' ')) { const [a, b] = q.split(',').map(Number); p.push([a, b]); }
+  p.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], hi = [];
+  for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of p.slice().reverse()) { while (hi.length >= 2 && cr(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
+  const h = lo.slice(0, -1).concat(hi.slice(0, -1));
+  const cx = h.reduce((a, q) => a + q[0], 0) / h.length, cy = h.reduce((a, q) => a + q[1], 0) / h.length;
+  return h.map((q) => (cx + (q[0] - cx) * 1.08).toFixed(1) + ',' + (cy + (q[1] - cy) * 1.08).toFixed(1)).join(' ');
+}
+const nivelDe = (p) => (p >= 70 ? 'critico' : p >= 56 ? 'alto' : p >= 42 ? 'medio' : 'bajo');
+const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+const seg = (on) => 'seg' + (on ? ' on' : '');
+const num = (v) => (typeof v === 'number' ? v.toLocaleString('es-CO') : v);
+const soloCel = (t) => t.replace(/[^\d ]/g, '');
+const celOk = (t) => /^3\d{9}$/.test(t.replace(/\D/g, ''));
+const celMal = (t) => t.replace(/\D/g, '').length >= 10 && !celOk(t);
+const arriba = () => { try { window.scrollTo({ top: 0 }); } catch (e) { /* sin ventana */ } };
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { d: null, pant: 'inicio', desde: 'inicio', paso: 1, visto: 0,
+      zona: null, barrioTxt: '', noBarrio: false, verViv: false, dir: '', clave: '', res: null, tipo: 'inundacion',
+      contacto: '', zonaAl: '', acepta: false, inscrito: false,
+      rTipo: '', rBarrio: '', rRef: '', rTxt: '', rFoto: '', rCel: '', rNum: '',
+      modo: 'riesgo', s: S0, vivo: false, agarra: false, cx: CX0, cy: CY0 };
+  }
+  componentDidMount() {
+    fetch(DATOS).then((r) => r.json()).then((d) => {
+      d.zid = Object.fromEntries(d.zonas.map((z) => [z.id, z]));
+      d.casco = casco(d.zonas);
+      this.setState({ d });
+    });
+  }
+  elegir(z, extra) {
+    this.setState((st) => ({ zona: z.id, tipo: z.tipo, zonaAl: st.zonaAl || z.id, s: Math.max(st.s, S_FOCO), cx: Number(z.cx), cy: Number(z.cy), vivo: false, noBarrio: false, ...(extra || {}) }));
+  }
+  ir(pant, extra) {
+    this.setState((st) => ({ pant, desde: st.pant === 'reporte' || st.pant === 'ciudad' || st.pant === 'reporteListo' ? st.desde : st.pant, ...(extra || {}) }));
+    arriba();
+  }
+  renderVals() {
+    const s = this.state, d = s.d;
+    const zonas0 = d ? d.zonas : [];
+    const S = s.s;
+    const riesgo = s.modo === 'riesgo';
+    const z = d && s.zona ? d.zid[s.zona] : null;
+
+    const ok = [!!z, s.visto >= 2, s.visto >= 3, s.visto >= 4, s.inscrito];
+    const pasos = PASOS.map((t, i) => ({ n: i + 1, t, barra: ok[i] ? 'ok' : i + 1 === s.paso ? 'aqui' : '' }));
+    const paso = {
+      n: s.paso, t: PASOS[s.paso - 1],
+      es1: s.paso === 1, es2: s.paso === 2, es3: s.paso === 3, es4: s.paso === 4, es5: s.paso === 5,
+      bloqueado: s.paso === 1 && !z,
+      atrasTxt: s.paso === 1 ? 'Inicio' : 'Anterior',
+      sigueTxt: s.paso === 5 ? (s.inscrito ? 'Terminar' : 'Terminar sin avisos') : 'Siguiente',
+      atras: () => { if (this.state.paso === 1) this.ir('inicio'); else { this.setState((st) => ({ paso: st.paso - 1 })); arriba(); } },
+      sigue: () => {
+        if (this.state.paso === 5) return this.ir('fin');
+        this.setState((st) => ({ paso: st.paso + 1, visto: Math.max(st.visto, st.paso + 1) }));
+        arriba();
+      },
+    };
+
+    const nz = z ? nivelDe(z.mp) : 'bajo';
+    const zn = z ? {
+      nom: z.nom, tipo: TIPO[z.tipo], loc: z.loc, bar: z.bar, nivel: NOMN[nz], color: NIV[nz], tinta: TINTA[nz],
+      climaColor: CLIMA[z.clima.n], climaEtq: CLN[z.clima.n].toLowerCase(), climaRes: z.clima.r,
+      filas: ['critico', 'alto', 'medio', 'bajo'].map((n) => ({ nom: NOMF[n], color: NIV[n], inm: num(z.inm[n]), per: num(z.personas[n]) })),
+      m5: num(z.m5.critico), ma: num(z.ma.critico), di: num(z.di.critico),
+      orden: z.plan.orden, med: MEDZ[z.plan.med], obra: z.plan.obra || '', hayObra: !!z.plan.obra,
+      mez: Object.entries(z.plan.mez).filter(([, n]) => n > 0).map(([k, n]) => ({ nom: MEDZ[k], n: num(n) + (n === 1 ? ' vivienda' : ' viviendas') })),
+    } : {};
+
+    const casa = s.res && s.res.casa;
+    const viv = {
+      abierto: s.verViv, alternar: () => this.setState((st) => ({ verViv: !st.verViv })),
+      dir: s.dir, clave: s.clave,
+      setDir: (e) => this.setState({ dir: e.target.value, res: null }),
+      setClave: (e) => this.setState({ clave: e.target.value.replace(/\D/g, '').slice(0, 4), res: null }),
+      consultar: () => {
+        const v = d ? d.viv.find((x) => norm(x[0]) === norm(this.state.dir)) : null;
+        if (!v) return this.setState({ res: { no: true } });
+        this.elegir(d.zid[v[1]], { res: { casa: v[2] === this.state.clave ? { n: v[3], me: v[4], b: v[6] } : null } });
+      },
+      noEsta: !!(s.res && s.res.no), soloZona: !!(s.res && !s.res.no && !casa), casa: !!casa,
+      nivel: casa ? NOMN[casa.n] : '', color: casa ? NIV[casa.n] : '#59616c', tinta: casa ? TINTA[casa.n] : '#fff',
+      medida: casa ? MED[casa.me] : '', barrio: casa ? 'Barrio ' + casa.b : '',
+    };
+
+    const fichas = d ? d.fichas[s.tipo] : { antes: [], durante: [] };
+    const qh = {
+      intro: z ? INTRO[z.tipo] : 'Elige el tipo de amenaza.',
+      antes: fichas.antes, durante: fichas.durante,
+      esI: s.tipo === 'inundacion', esD: s.tipo === 'deslizamiento', esF: s.tipo === 'incendio_forestal',
+      segI: seg(s.tipo === 'inundacion'), segD: seg(s.tipo === 'deslizamiento'), segF: seg(s.tipo === 'incendio_forestal'),
+      verI: () => this.setState({ tipo: 'inundacion' }), verD: () => this.setState({ tipo: 'deslizamiento' }), verF: () => this.setState({ tipo: 'incendio_forestal' }),
+    };
+
+    const cel = s.contacto.replace(/\D/g, '');
+    const al = {
+      pendiente: !s.inscrito, listo: s.inscrito, contacto: s.contacto, zonaId: s.zonaAl, zona: s.zonaAl && d ? d.zid[s.zonaAl].nom : '', acepta: s.acepta,
+      setContacto: (e) => this.setState({ contacto: soloCel(e.target.value) }), setZona: (e) => this.setState({ zonaAl: e.target.value }),
+      setAcepta: (e) => this.setState({ acepta: e.target.checked }),
+      celMal: celMal(s.contacto), celVisible: celOk(s.contacto) ? '··· ' + cel.slice(-4) : '',
+      noListo: !(s.acepta && s.zonaAl && celOk(s.contacto)), inscribir: () => this.setState({ inscrito: true }),
+    };
+
+    const aviso = zonas0.filter((x) => x.clima.n !== 'normal')[0];
+    const enAlerta = zonas0.filter((x) => x.clima.n === 'alerta').length, enAtencion = zonas0.filter((x) => x.clima.n === 'atencion').length;
+    const ciudad = {
+      resumen: !d ? '' : enAlerta + enAtencion === 0
+        ? 'Hoy las 14 zonas están en condición normal. La tabla sigue el orden en que la alcaldía las atiende.'
+        : 'Hoy ' + (enAlerta ? enAlerta + (enAlerta === 1 ? ' zona está' : ' zonas están') + ' en alerta' : '') + (enAlerta && enAtencion ? ' y ' : '') + (enAtencion ? enAtencion + (enAtencion === 1 ? ' zona está' : ' zonas están') + ' en atención' : '') + '; las demás están en condición normal. La tabla sigue el orden en que la alcaldía las atiende.',
+      filas: zonas0.slice().sort((a, b) => a.plan.orden - b.plan.orden).map((x) => {
+        const n = nivelDe(x.mp);
+        return { orden: x.plan.orden, nom: x.nom, loc: x.loc, nivel: NOMF[n], nivColor: NIV[n], nivTinta: TINTA[n], clima: CLN[x.clima.n], climaColor: CLIMA[x.clima.n], tuya: x.id === s.zona, cls: 'fz' + (x.id === s.zona ? ' tuya' : '') };
+      }),
+    };
+
+    const fin = s.inscrito
+      ? { avColor: '#2f7d4a', avEtq: 'Avisos activos', avTxt: 'Te mandaremos un SMS si tu zona entra en alerta.' }
+      : { avColor: '#59616c', avEtq: 'Sin avisos', avTxt: 'Puedes activarlos en el paso 5.' };
+
+    const rCelOk = !s.rCel.trim() || celOk(s.rCel);
+    const rTipo = REPORTES.find(([k]) => k === s.rTipo);
+    const rep = {
+      tipos: REPORTES.map(([k, t]) => ({ t, on: s.rTipo === k, cls: 'op' + (s.rTipo === k ? ' on' : ''), pick: () => this.setState({ rTipo: k }) })),
+      barrio: s.rBarrio, ref: s.rRef, txt: s.rTxt, cel: s.rCel,
+      fotoTxt: s.rFoto ? 'Foto: ' + s.rFoto : 'Agregar una foto',
+      setBarrio: (e) => this.setState({ rBarrio: e.target.value }), setRef: (e) => this.setState({ rRef: e.target.value }),
+      setTxt: (e) => this.setState({ rTxt: e.target.value }), setCel: (e) => this.setState({ rCel: soloCel(e.target.value) }),
+      setFoto: (e) => this.setState({ rFoto: e.target.files && e.target.files[0] ? e.target.files[0].name : '' }),
+      celMal: celMal(s.rCel),
+      noListo: !(s.rTipo && s.rBarrio.trim() && rCelOk),
+      enviar: () => this.ir('reporteListo', { rNum: 'R-' + String(Date.now() % 10000).padStart(4, '0') }),
+      num: s.rNum, resumen: (rTipo ? rTipo[1] : '') + (s.rBarrio ? ' · ' + s.rBarrio : ''),
+      siguiente: s.rCel && celOk(s.rCel)
+        ? 'Te escribiremos por SMS al ··· ' + s.rCel.replace(/\D/g, '').slice(-4) + ' cuando tengamos novedades.'
+        : 'Como no dejaste número, guarda el número de reporte para preguntar por él en la Línea 123.',
+      otro: () => this.ir('reporte', { rTipo: '', rRef: '', rTxt: '', rFoto: '', rNum: '' }),
+    };
+
+    const irA = {
+      inicio: () => this.ir('inicio'),
+      empezar: () => this.ir('pasos', { paso: this.state.visto >= 5 ? 1 : Math.max(1, this.state.paso) }),
+      repasar: () => this.ir('pasos', { paso: 1 }),
+      reporte: () => this.ir('reporte', { rBarrio: this.state.rBarrio || this.state.barrioTxt }),
+      ciudad: () => this.ir('ciudad'),
+      atras: () => { this.setState((st) => ({ pant: st.desde || 'inicio' })); arriba(); },
+      atrasTxt: s.desde === 'fin' ? 'Volver al resumen' : s.desde === 'pasos' ? 'Volver al paso ' + s.paso : 'Volver al inicio',
+    };
+
+    const zonas = zonas0.map((x) => {
+      const sel = x.id === s.zona, cc = CLIMA[x.clima.n];
+      return { ...x, color: riesgo ? calor(x.mp) : cc,
+        fMedia: riesgo ? 'url(#h-media)' : 'transparent', fAlta: riesgo ? 'url(#h-alta)' : 'transparent',
+        sMedia: sel ? '#15191e' : riesgo ? '#dd5a12' : cc, wMedia: sel ? 2.5 : riesgo ? 1 : 2, dash: sel || !riesgo ? 'none' : '4 3',
+        sAlta: riesgo ? '#a61b1b' : 'none', pick: () => this.elegir(x) };
+    });
+
+    const navegar = {
+      cls: 'nav' + (s.agarra ? ' agarra' : ''),
+      mapa: 'mapa' + (s.vivo ? ' vivo' : ''),
+      down: (e) => {
+        if (e.button !== 0) return;
+        this.arr = { x: e.clientX, y: e.clientY, cx: this.state.cx, cy: this.state.cy, id: e.pointerId, mov: false };
+      },
+      move: (e) => {
+        const a = this.arr;
+        if (!a) return;
+        const dx = e.clientX - a.x, dy = e.clientY - a.y;
+        if (!a.mov) {
+          if (Math.hypot(dx, dy) < 5) return;
+          a.mov = true;
+          e.currentTarget.setPointerCapture(a.id);
+        }
+        const k = this.state.s;
+        this.setState({ cx: limX(a.cx - dx / k), cy: limY(a.cy - dy / k), vivo: true, agarra: true });
+      },
+      up: () => {
+        const a = this.arr;
+        this.arr = null;
+        if (a && a.mov) this.setState({ agarra: false });
+      },
+      rueda: (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        const px = e.clientX - r.left, py = e.clientY - r.top;
+        const dy = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+        this.setState((st) => acercar(st, Math.exp(-dy * 0.0018), px, py, true));
+      },
+      doble: (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        const px = e.clientX - r.left, py = e.clientY - r.top;
+        this.setState((st) => acercar(st, 2, px, py, false));
+      },
+    };
+    const zoomA = (f) => this.setState((st) => ({ s: limS(st.s * f), vivo: false }));
+    const vista = {
+      tr: 'translate(' + (-s.cx * S).toFixed(1) + 'px, ' + (-s.cy * S).toFixed(1) + 'px) scale(' + S.toFixed(4) + ')',
+      fs: (14 / S).toFixed(2), fz: (13 / S).toFixed(2), halo: (3 / S).toFixed(2),
+      mas: () => zoomA(1.6), menos: () => zoomA(1 / 1.6), todo: () => this.setState({ s: S0, cx: CX0, cy: CY0, vivo: false }),
+    };
+
+    return {
+      v: { inicio: s.pant === 'inicio', pasos: s.pant === 'pasos', fin: s.pant === 'fin', reporte: s.pant === 'reporte', reporteListo: s.pant === 'reporteListo', ciudad: s.pant === 'ciudad' },
+      inicio: { boton: s.visto > 0 ? 'Seguir donde ibas' : 'Empezar' },
+      ir: irA, pasos, paso, zn, viv, qh, al, fin, rep, ciudad, zonas, vista, nav: navegar,
+      hayZona: !!z, noBarrio: s.noBarrio, zonaSel: s.zona || '',
+      barrioTxt: s.barrioTxt, barrios: d ? d.barrios.map((b) => b.b) : [],
+      setBarrio: (e) => {
+        const t = e.target.value, b = d ? d.barrios.find((x) => norm(x.b) === norm(t)) : null;
+        if (b) this.elegir(d.zid[b.z[0]], { barrioTxt: t });
+        else this.setState({ barrioTxt: t, noBarrio: false });
+      },
+      buscar: () => {
+        const t = this.state.barrioTxt, b = d ? d.barrios.find((x) => norm(x.b) === norm(t)) : null;
+        if (b) this.elegir(d.zid[b.z[0]]);
+        else this.setState({ noBarrio: true });
+      },
+      elegirLista: (e) => { const id = e.target.value; if (id && d) this.elegir(d.zid[id], { noBarrio: true }); },
+      opZonas: zonas0.map((x) => ({ id: x.id, nom: x.nom })),
+      hayAviso: !!aviso, aviso: aviso ? { zona: aviso.nom, etq: CLN[aviso.clima.n], res: aviso.clima.r, color: CLIMA[aviso.clima.n] } : {},
+      casco: d ? d.casco : '',
+      agua: AGUA.map(([t, ax, ay]) => ({ t, x: ax, y: ay })),
+      rotulo: z ? [{ t: z.nom, x: z.cx, y: Number(z.cy) + 5 / S }] : [],
+      esRiesgo: riesgo, esClima: !riesgo, segRiesgo: seg(riesgo), segClima: seg(!riesgo),
+      verRiesgo: () => this.setState({ modo: 'riesgo' }), verClima: () => this.setState({ modo: 'clima' }),
+    };
+  }
+}
+</script>
+</body>
+</html>
