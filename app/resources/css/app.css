@@ -2596,3 +2596,303 @@ button {
     font-size: 12px;
     transform: translateY(18px);
 }
+
+/* Login (design/login/01-pantalla-dividida.html) */
+.ing-split {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+.ing-vis {
+    position: relative;
+    overflow: hidden;
+    background: var(--mapa-fondo);
+    border-right: 1px solid var(--borde);
+}
+.ing-mapa {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+.ing-vis-cab {
+    position: absolute;
+    top: 32px;
+    left: 40px;
+}
+.ing-vis-cab .marca svg {
+    width: 28px;
+    height: 28px;
+}
+.ing-vis-txt {
+    position: absolute;
+    left: 40px;
+    right: 40px;
+    bottom: 40px;
+    max-width: 520px;
+    display: grid;
+    gap: 12px;
+    padding: 24px 28px;
+    background: #ffffffeb;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    box-shadow: var(--sombra-panel);
+}
+.ing-vis-txt h2 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 1.3;
+}
+.ing-vis-txt p {
+    color: var(--texto-suave);
+    font-size: 15px;
+}
+.ing-ley {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    font-size: 12.5px;
+    color: var(--texto-suave);
+}
+.ing-ley li {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+.ing-ley i {
+    width: 14px;
+    height: 10px;
+    border-radius: 2px;
+    display: inline-block;
+}
+.ing-ley .l-a {
+    background: var(--z-alta-f);
+    border: 1px solid var(--z-alta-b);
+}
+.ing-ley .l-m {
+    background: var(--z-media-f);
+    border: 1px solid var(--z-media-b);
+}
+.ing-ley .l-c {
+    height: 3px;
+    background: var(--color-cauce);
+}
+.ing-lado {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    padding: 40px;
+}
+.ing-lado-in {
+    align-self: center;
+    justify-self: center;
+    width: 100%;
+    max-width: 400px;
+    display: grid;
+    gap: 28px;
+}
+.ing-form {
+    display: grid;
+    gap: 18px;
+}
+.ing-cab {
+    display: grid;
+    gap: 6px;
+}
+.ing-cab h1 {
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.2;
+}
+.ing-cab p {
+    color: var(--texto-suave);
+    font-size: 15px;
+}
+.ing-campo {
+    display: grid;
+    gap: 6px;
+}
+.ing-campo > label {
+    font-size: 13px;
+    font-weight: 600;
+}
+.ing-in {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-neutro-300);
+    border-radius: var(--radio);
+    background: var(--superficie);
+    font-size: 16px;
+    transition: border-color var(--duracion-rapida);
+}
+.ing-in:hover {
+    border-color: var(--texto-suave);
+}
+.ing-in:focus-visible {
+    outline: 2px solid var(--color-foco);
+    outline-offset: 0;
+    border-color: var(--color-foco);
+}
+.ing-in[aria-invalid='true'] {
+    border-color: var(--color-riesgo-critico);
+}
+.ing-clave {
+    position: relative;
+}
+.ing-clave .ing-in {
+    padding-right: 92px;
+}
+.ing-ver {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    bottom: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--texto-suave);
+    font-size: 13px;
+    font-weight: 600;
+}
+.ing-ver:hover {
+    background: var(--hover);
+    color: var(--texto);
+}
+.ing-ver svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.ing-err {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+    color: var(--t-critico);
+    font-size: 13px;
+    font-weight: 500;
+}
+.ing-err svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 1px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+.ing-enviar {
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border: 1px solid var(--texto);
+    border-radius: var(--radio);
+    background: var(--texto);
+    color: var(--superficie);
+    font-weight: 600;
+    font-size: 15px;
+    transition: background var(--duracion-rapida);
+}
+.ing-enviar:hover {
+    background: #1e293b;
+}
+.ing-enviar:disabled {
+    cursor: progress;
+    background: #334155;
+    border-color: #334155;
+}
+.ing-giro {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid #ffffff55;
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: ing-giro 0.8s linear infinite;
+}
+@keyframes ing-giro {
+    to {
+        transform: rotate(360deg);
+    }
+}
+.ing-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+.ing-publica {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+    justify-content: center;
+    padding-top: 18px;
+    border-top: 1px solid var(--borde);
+    color: var(--texto-suave);
+    font-size: 14px;
+}
+.ing-publica a {
+    color: var(--color-foco);
+    font-weight: 600;
+    text-decoration: none;
+    padding: 4px 2px;
+    border-radius: 4px;
+}
+.ing-publica a:hover {
+    text-decoration: underline;
+}
+.ing-legal {
+    color: var(--texto-suave);
+    font-size: 12.5px;
+    text-align: center;
+}
+@media (max-width: 960px) {
+    .ing-split {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+    }
+    .ing-vis {
+        height: 200px;
+        border-right: 0;
+        border-bottom: 1px solid var(--borde);
+    }
+    .ing-vis-txt {
+        display: none;
+    }
+    .ing-vis-cab {
+        top: 20px;
+        left: 20px;
+        padding: 8px 12px;
+        background: #ffffffeb;
+        border-radius: var(--radio);
+    }
+    .ing-lado {
+        padding: 28px 20px;
+    }
+}
+@media (max-width: 480px) {
+    .ing-vis {
+        height: 140px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ing-giro {
+        opacity: 0.8;
+    }
+}
