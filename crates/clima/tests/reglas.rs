@@ -491,3 +491,18 @@ fn calendario_de_lluvias_con_la_climatologia_real() {
     assert!((5..=11).all(|m| tipo(m) == "lluvias"));
     assert_eq!(t[9].nombre, "oct");
 }
+
+#[test]
+fn dias_secos_con_serie_diaria_vacia_no_entra_en_panico() {
+    let mut s = serie_seca();
+    s.lluvia_d.clear();
+    let p = Parametros::default();
+    let c = incendio(&punto("incendio"), Some(&s), None, TODAS, &p);
+    assert!(
+        c.motivos
+            .iter()
+            .any(|m| m.texto.starts_with("0 días seguidos sin lluvia") && !m.cumple),
+        "sin serie diaria se cuentan 0 días secos: {:?}",
+        c.motivos
+    );
+}
