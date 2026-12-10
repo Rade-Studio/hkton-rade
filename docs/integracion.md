@@ -31,7 +31,7 @@ Fuentes de los sistemas: `docs/investigacion-contexto.md`, sección 2 (UNGRD, SG
 |---|---|
 | Entrada de datos | CSV con coma, UTF-8, mismas columnas del reto; el Excel no se procesa |
 | Geometrías | GeoJSON en EPSG:4326 (WGS84) |
-| Salidas del motor (`salidas/`) | `resultados.csv`, `plan.json`, `indicadores.json`, `calidad.json`, `inmuebles.json`, `pesos.json`, `zonas.geojson` |
+| Salidas del motor (`salidas/`) | `resultados.csv`, `plan.json`, `indicadores.json`, `calidad.json`, `inmuebles.json`, `pesos.json`, `robustez.json`, `zonas.geojson` |
 | Servicio web | JSON por HTTP; sesión con roles `planeacion`, `campo` y `publico` |
 | Clima (`crates/clima`) | Open-Meteo y NASA POWER (fuentes y licencias en `docs/integracion-clima.md`) |
 

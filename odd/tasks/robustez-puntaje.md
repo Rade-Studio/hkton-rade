@@ -47,8 +47,8 @@ Pruebas: `cargo test` y `cargo clippy --all-targets` del motor y de la app.
 
 | ID | Specs | Ruta | Commit |
 |---|---|---|---|
-| T1 | S2–S6 | Módulo de robustez en el motor, `salidas/robustez.json` desde la CLI y pruebas | pendiente |
-| T2 | S7, S8 | Sección de robustez y nota del historial en `crates/riesgo/README.md` | pendiente |
+| T1 | S2–S6 | Módulo de robustez en el motor, `salidas/robustez.json` desde la CLI y pruebas | 50cb678 |
+| T2 | S7, S8 | Sección de robustez y nota del historial en `crates/riesgo/README.md` | 594224b |
 
 ## Log
 
@@ -56,3 +56,5 @@ Pruebas: `cargo test` y `cargo clippy --all-targets` del motor y de la app.
 - **L2** Referencia ya medida, sin código nuevo: de los 88 críticos de `main`, 64 siguen críticos con la receta de la rama `Ntest` y 24 quedan altos; ninguno baja de alto. Es sensibilidad a la estructura del modelo y no entra en estas corridas.
 
 - 2026-12-10 (T1, T2, sin commit): módulo `src/robustez.rs` (`analizar`, `perturbar`, `puntajes`, `Imputados`, `Generador` SplitMix64, `Rangos`), escrito por `salidas::escribir_robustez` solo desde el CLI; `calcular` y `escribir_todo` sin cambios. Semilla 20261209, 200 corridas. Sample: crítico 88 (68 firmes), alto 245 (133), medio 311 (193), bajo 266 (224); los 88 críticos nunca bajan de alto; estabilidad mínima de un crítico 0,42. `git status -- salidas` solo muestra `robustez.json`; dos corridas dan el archivo idéntico byte a byte. CLI: ~0,01 s antes, ~0,05 s después. Interpretaciones: «firme» se cuenta para todos los niveles base (S2 lo define para críticos); el nivel por corrida sale del puntaje redondeado a 1 decimal, como en `puntuar`; un campo es imputado si está en `material_vacio`/`estado_estructural_vacio` y quedó con valor; mejor/peor categoría = mínimo/máximo de `valor_material`/`valor_estado`. README: «Pendiente» decía plan, meta y costeo, ya hechos en `src/plan.rs`; se reemplazó.
+- **Verificación** (2026-12-10): motor 35 de 35 y `clippy` sin advertencias; regenerar `salidas/` deja como único archivo nuevo `robustez.json`, y dos corridas seguidas dan el mismo archivo. App con 4 hilos de prueba: 111 de 112; cayó una prueba de `visitas.rs` por el bloqueo de SQLite al arrancar, y ese archivo pasó 9 de 9 en serie. `clippy` de la app sin advertencias.
+- **Tamaño**: unas 450 líneas escritas a mano entre el módulo, las pruebas y el README; el resto del diff es `salidas/robustez.json`, que es generado (910 inmuebles). La cifra de críticos firmes se llevó al guion (`docs/demo.md`), al README y a `docs/integracion.md` en el mismo PR.
