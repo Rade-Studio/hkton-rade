@@ -47,7 +47,8 @@ pub async fn store(consulta: ValidRequest<Consulta>) -> laravel::Result<Response
     let panel = laravel::resolve::<Panel>().await?;
     let zonas_barrio = match consulta.barrio.as_deref() {
         Some(barrio) => match zonas_del_barrio(&panel.vista(Rol::Publico), barrio) {
-            Some(zonas) => Some(zonas),
+            // Un barrio sin zonas públicas ofrece todas, no una lista vacía.
+            Some(zonas) => (!zonas.is_empty()).then_some(zonas),
             None => {
                 let errores = json!({ "message": BARRIO_DESCONOCIDO, "errors": { "barrio": [BARRIO_DESCONOCIDO] } });
                 return Ok((StatusCode::UNPROCESSABLE_ENTITY, Json(errores)).into_response());

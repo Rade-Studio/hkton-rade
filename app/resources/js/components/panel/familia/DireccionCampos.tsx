@@ -1,8 +1,6 @@
-import { useRef, type ClipboardEvent, type InputHTMLAttributes, type KeyboardEvent } from 'react';
+import { useRef, type ClipboardEvent, type InputHTMLAttributes } from 'react';
 
-import { VIAS, formatear, leerDireccion, type Direccion } from '../../../lib/direccion';
-
-type Campo = 'num' | 'letra' | 'cruce' | 'letraCruce' | 'placa';
+import { VIAS, escribir, formatear, type Campo, type Direccion } from '../../../lib/direccion';
 
 /**
  * Dirección por partes: vía, número # cruce - placa. «#» salta al cruce y «-» a la placa; al pegar o escribir
@@ -12,27 +10,17 @@ export function DireccionCampos({ valor, onCambio }: { valor: Direccion; onCambi
     const refs = useRef<Partial<Record<Campo, HTMLInputElement | null>>>({});
     const texto = formatear(valor);
 
-    const repartir = (crudo: string) => {
-        const d = leerDireccion(crudo);
-        if (!d.num) return false;
-        onCambio(d);
-        refs.current[d.placa ? 'placa' : d.cruce ? 'cruce' : 'num']?.focus();
-        return true;
+    const cambiar = (c: Campo, crudo: string) => {
+        const { dir, foco } = escribir(valor, c, crudo);
+        onCambio(dir);
+        if (foco) refs.current[foco]?.focus();
     };
-    const alPegar = (e: ClipboardEvent<HTMLInputElement>) => {
+    // Al pegar se lee solo lo pegado, no lo que ya tenía la casilla.
+    const alPegar = (c: Campo) => (e: ClipboardEvent<HTMLInputElement>) => {
         const crudo = e.clipboardData.getData('text');
-        if (/[\s#-]/.test(crudo.trim()) && repartir(crudo)) e.preventDefault();
-    };
-    const saltar = (e: KeyboardEvent<HTMLInputElement>, tecla: string, destino: Campo) => {
-        if (e.key !== tecla) return;
+        if (c === 'placa' || !/[\s#-]/.test(crudo.trim())) return;
         e.preventDefault();
-        refs.current[destino]?.focus();
-    };
-    const numero = (campo: 'num' | 'cruce', letra: 'letra' | 'letraCruce', crudo: string) => {
-        if (/[a-z]{2,}.*\d|#/i.test(crudo) && repartir(crudo)) return;
-        const [, digitos = '', resto = ''] = crudo.match(/^(\d*)\s*(.*)$/) ?? [];
-        onCambio({ ...valor, [campo]: digitos, ...(resto ? { [letra]: resto.toUpperCase() } : {}) });
-        if (resto) refs.current[letra]?.focus();
+        cambiar(c, crudo);
     };
     const campo = (c: Campo, etiqueta: string, extra: InputHTMLAttributes<HTMLInputElement>) => (
         <label>
@@ -43,12 +31,8 @@ export function DireccionCampos({ valor, onCambio }: { valor: Direccion; onCambi
                 }}
                 className="fam-in"
                 value={valor[c]}
-                onChange={(e) =>
-                    c === 'num' || c === 'cruce'
-                        ? numero(c, c === 'num' ? 'letra' : 'letraCruce', e.target.value)
-                        : onCambio({ ...valor, [c]: e.target.value })
-                }
-                onPaste={alPegar}
+                onChange={(e) => cambiar(c, e.target.value)}
+                onPaste={alPegar(c)}
                 autoComplete="off"
                 spellCheck={false}
                 {...extra}
@@ -78,13 +62,11 @@ export function DireccionCampos({ valor, onCambio }: { valor: Direccion; onCambi
                     inputMode: 'numeric',
                     placeholder: '60',
                     'aria-label': 'Número de la vía',
-                    onKeyDown: (e) => saltar(e, '#', 'cruce'),
                 })}
                 {campo('letra', 'Letra', {
                     placeholder: 'A',
                     'aria-label': 'Letra, Bis o sentido de la vía',
                     autoCapitalize: 'characters',
-                    onKeyDown: (e) => saltar(e, '#', 'cruce'),
                 })}
                 <span className="dir-s" aria-hidden="true">
                     #
@@ -93,13 +75,11 @@ export function DireccionCampos({ valor, onCambio }: { valor: Direccion; onCambi
                     inputMode: 'numeric',
                     placeholder: '28',
                     'aria-label': 'Número del cruce',
-                    onKeyDown: (e) => saltar(e, '-', 'placa'),
                 })}
                 {campo('letraCruce', 'Letra', {
                     placeholder: 'B',
                     'aria-label': 'Letra del cruce',
                     autoCapitalize: 'characters',
-                    onKeyDown: (e) => saltar(e, '-', 'placa'),
                 })}
                 <span className="dir-s" aria-hidden="true">
                     -
