@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { Fragment } from 'react';
 
-import { AMZ, NIVC, RANK, fDia, fecha } from '../../../lib/clima';
+import { AMZ, NIVC, RANK, consultado, fDia } from '../../../lib/clima';
 import type { CondicionZona, Fuente, NivelClima } from '../../../types/panel';
 import { EnviarAviso } from '../avisos/EnviarAviso';
 import { LeyendaClima, PC } from '../clima/PC';
@@ -62,7 +62,7 @@ function Cabecera() {
                         {on.map((f, i) => (
                             <Fragment key={f}>
                                 {i ? ' ' : ''}
-                                <Origen f={f} extra={'consultado ' + fecha(consulta(f) ?? '')} />
+                                <Origen f={f} extra={consultado(consulta(f))} />
                             </Fragment>
                         ))}
                     </>
