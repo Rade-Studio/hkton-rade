@@ -122,3 +122,41 @@ async fn los_reportes_tienen_limite(app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+#[laravel::test]
+async fn la_zona_se_recorta_y_una_desconocida_se_rechaza(app: Application) -> laravel::Result<()> {
+    let mut recortada = reporte();
+    recortada["zona"] = json!(" ZI-06 ");
+    app.post("/api/reportes").json(recortada).await.assert_created();
+    assert_eq!(Reporte::query().first_or_fail().await?.zona.as_deref(), Some("ZI-06"));
+
+    let mut desconocida = reporte();
+    desconocida["zona"] = json!("ZZ-99");
+    let mut barrio_vacio = reporte();
+    barrio_vacio["barrio"] = json!("   ");
+    for (cuerpo, campo) in [(desconocida, "zona"), (barrio_vacio, "barrio")] {
+        let response = app.post("/api/reportes").json(cuerpo).await;
+        response.assert_status(422);
+        response.assert_invalid(&[campo]);
+        if campo == "zona" {
+            assert_eq!(response.json()["errors"]["zona"][0], "Elige tu zona.");
+        }
+    }
+
+    app.assert_database_count("reportes", 1).await;
+    app.assert_database_count("consentimientos", 1).await;
+    Ok(())
+}
+
+#[laravel::test]
+async fn la_lista_no_muestra_reportes_sin_numero(app: Application) -> laravel::Result<()> {
+    app.post("/api/reportes").json(reporte()).await.assert_created();
+    laravel::db::query!("UPDATE reportes SET numero = ''").update().await?;
+    let planeacion = User::factory().con_rol(Rol::Planeacion).create().await?;
+
+    let lista = app.get("/api/reportes").acting_as(&planeacion).await;
+
+    lista.assert_ok();
+    assert_eq!(lista.json()["reportes"].as_array().unwrap().len(), 0);
+    Ok(())
+}

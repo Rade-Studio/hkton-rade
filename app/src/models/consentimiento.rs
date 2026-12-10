@@ -16,7 +16,7 @@ pub const POLITICA_VERSION: &str = "2026-12-10";
 pub const SIN_ACEPTAR: &str = "Para seguir, acepta la política de tratamiento de datos.";
 
 /// Una aceptación de la política (Ley 1581): qué se aceptó, qué versión y cuándo. `marcador` es un
-/// resumen recortado de la IP con la llave de la app, nunca la IP.
+/// resumen recortado de la IP con una llave derivada de la de la app, nunca la IP.
 #[model(table = "consentimientos")]
 pub struct Consentimiento {
     pub id: u64,
@@ -47,11 +47,15 @@ impl Consentimiento {
     }
 }
 
-/// 12 caracteres de un HMAC de la IP: distingue abusos sin guardar la IP.
+/// 12 caracteres de un HMAC de la IP: distingue abusos sin guardar la IP. La llave es propia,
+/// derivada de la llave de la app, que así no se usa directamente sobre la IP.
 fn marcador(ip: &str) -> String {
-    let llave = laravel::config().section::<LlaveApp>().key.clone();
-    let mut mac = Hmac::<Sha256>::new_from_slice(llave.as_bytes()).expect("HMAC acepta llaves de cualquier largo");
-    mac.update(b"territorio-previene/consentimiento/v1\0");
+    let llave_app = laravel::config().section::<LlaveApp>().key.clone();
+    let mut derivada =
+        Hmac::<Sha256>::new_from_slice(llave_app.as_bytes()).expect("HMAC acepta llaves de cualquier largo");
+    derivada.update(b"consentimiento-marcador");
+    let llave = derivada.finalize().into_bytes();
+    let mut mac = Hmac::<Sha256>::new_from_slice(&llave).expect("HMAC acepta llaves de cualquier largo");
     mac.update(ip.as_bytes());
     mac.finalize().into_bytes()[..6].iter().fold(String::new(), |mut s, b| {
         let _ = write!(s, "{b:02x}");

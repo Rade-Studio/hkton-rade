@@ -85,6 +85,11 @@ async fn sin_aceptar_o_con_datos_errados_no_se_inscribe(app: Application) -> lar
             "zona",
             "Elige tu zona.",
         ),
+        (
+            json!({ "celular": "3001234567", "barrio": "Barrio Inventado", "acepta": true }),
+            "barrio",
+            "Elige tu barrio de la lista.",
+        ),
     ];
     for (i, (cuerpo, campo, mensaje)) in casos.into_iter().enumerate() {
         let response = app
@@ -154,9 +159,62 @@ async fn la_inscripcion_y_la_baja_tienen_limite(app: Application) -> laravel::Re
     for ruta in ["/api/inscripciones", "/api/inscripciones/baja"] {
         let cuerpo = json!({ "celular": "3001234567", "zona": "ZI-06", "acepta": true });
         for _ in 0..5 {
-            assert_ne!(app.post(ruta).json(cuerpo.clone()).await.status(), 429);
+            let status = app.post(ruta).json(cuerpo.clone()).await.status();
+            if ruta == "/api/inscripciones" {
+                assert_eq!(status, 201);
+            } else {
+                assert_ne!(status, 429);
+            }
         }
         app.post(ruta).json(cuerpo).await.assert_status(429);
     }
+    Ok(())
+}
+
+async fn un_barrio_publico(app: &Application) -> String {
+    let panel = app.get("/api/panel").await.json();
+    panel["barrios"][0]["b"].as_str().unwrap().to_owned()
+}
+
+#[laravel::test]
+async fn se_puede_inscribir_solo_con_el_barrio(app: Application) -> laravel::Result<()> {
+    let barrio = un_barrio_publico(&app).await;
+
+    app.post("/api/inscripciones")
+        .json(json!({ "celular": "3001234567", "barrio": format!("  {barrio} "), "zona": "  ", "acepta": true }))
+        .await
+        .assert_created();
+
+    let i = Inscripcion::query().first_or_fail().await?;
+    assert_eq!(i.barrio.as_deref(), Some(barrio.as_str()));
+    assert!(i.zona.is_none());
+    Ok(())
+}
+
+#[laravel::test]
+async fn la_zona_se_recorta(app: Application) -> laravel::Result<()> {
+    app.post("/api/inscripciones")
+        .json(json!({ "celular": "3001234567", "zona": " ZI-06 ", "acepta": true }))
+        .await
+        .assert_created();
+
+    assert_eq!(
+        Inscripcion::query().first_or_fail().await?.zona.as_deref(),
+        Some("ZI-06")
+    );
+    Ok(())
+}
+
+#[laravel::test]
+async fn inscribirse_dos_veces_no_duplica(app: Application) -> laravel::Result<()> {
+    let cuerpo = json!({ "celular": "300 123 4567", "zona": "ZI-06", "acepta": true });
+    let primera = app.post("/api/inscripciones").json(cuerpo.clone()).await;
+    let segunda = app.post("/api/inscripciones").json(cuerpo).await;
+
+    primera.assert_created();
+    segunda.assert_created();
+    assert_eq!(primera.text(), segunda.text());
+    app.assert_database_count("inscripciones", 1).await;
+    app.assert_database_count("consentimientos", 1).await;
     Ok(())
 }

@@ -62,7 +62,7 @@ export default function Politica({ version }: { version: string }) {
                             <li>Tipo de riesgo, barrio, referencia, descripción y celular opcional (reportes).</li>
                             <li>
                                 Qué aceptaste, la versión de esta política y la fecha. No guardamos tu dirección IP:
-                                solo un código recortado que no permite saber cuál es.
+                                guardamos un código derivado de ella, que no guarda la IP.
                             </li>
                         </ul>
                         <p>

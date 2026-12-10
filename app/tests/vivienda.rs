@@ -438,6 +438,16 @@ async fn un_barrio_que_no_esta_en_la_lista_publica_se_rechaza(app: Application) 
     response.assert_unprocessable();
     response.assert_invalid(&["barrio"]);
     assert_eq!(response.json()["message"], "Elige tu barrio de la lista.");
+    app.assert_database_count("consentimientos", 0).await;
+}
+
+#[laravel::test]
+async fn una_clave_errada_no_anota_la_aceptacion(app: Application) {
+    app.post("/api/vivienda")
+        .json(json!({ "acepta": true, "direccion": "Calle 1 # 2-3", "clave": "ZZZZZZZZ" }))
+        .await
+        .assert_ok();
+    app.assert_database_count("consentimientos", 0).await;
 }
 
 // La pantalla manda null en los campos vacíos: solo barrio, sin dirección ni clave, debe mostrar la zona.

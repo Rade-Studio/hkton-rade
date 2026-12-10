@@ -1,4 +1,5 @@
 use laravel::auth::Auth;
+use laravel::db;
 use laravel::http::Created;
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -42,6 +43,7 @@ pub async fn index(auth: Auth<User>) -> laravel::Result<Response> {
     auth.authorize(PanelPolicy::reportes, ()).await?;
 
     let reportes: Vec<Value> = Reporte::query()
+        .filter(Reporte::numero.ne(String::new()))
         .latest(Reporte::creado_en)
         .order_by(Reporte::id.desc())
         .limit(LISTA)
@@ -74,7 +76,11 @@ pub async fn store(nuevo: ValidRequest<NuevoReporte>) -> laravel::Result<Respons
         },
         None => None,
     };
-    let zona = match nuevo.zona.as_deref().filter(|z| !z.is_empty()) {
+    let barrio = nuevo.barrio.trim();
+    if barrio.is_empty() {
+        invalid!(barrio => "Escribe el barrio.");
+    }
+    let zona = match nuevo.zona.as_deref().map(str::trim).filter(|z| !z.is_empty()) {
         Some(zona) => {
             let panel = laravel::resolve::<Panel>().await?;
             if panel.vista(Rol::Publico)["zonas"].get(zona).is_none() {
@@ -86,23 +92,30 @@ pub async fn store(nuevo: ValidRequest<NuevoReporte>) -> laravel::Result<Respons
     };
     let limpio = |t: &Option<String>| t.as_deref().map(str::trim).filter(|t| !t.is_empty()).map(String::from);
 
-    let consentimiento = Consentimiento::registrar(Finalidad::Reporte, nuevo.request().ip()).await?;
-    let ahora = laravel::now();
-    let mut reporte = create!(Reporte {
-        numero: String::new(),
-        tipo: nuevo.tipo,
-        zona: zona,
-        barrio: Some(nuevo.barrio.trim().to_owned()),
-        referencia: limpio(&nuevo.referencia),
-        descripcion: limpio(&nuevo.descripcion),
-        contacto: contacto,
-        consentimiento_id: consentimiento.id,
-        estado: EstadoReporte::Nuevo,
-        creado_en: ahora.clone(),
+    let ip = nuevo.request().ip();
+    let (referencia, descripcion) = (limpio(&nuevo.referencia), limpio(&nuevo.descripcion));
+    // El número sale del id: se crea y se numera en la misma transacción, así nadie ve uno vacío.
+    let reporte = db::transaction(async |_| {
+        let consentimiento = Consentimiento::registrar(Finalidad::Reporte, ip).await?;
+        let ahora = laravel::now();
+        let mut reporte = create!(Reporte {
+            numero: String::new(),
+            tipo: nuevo.tipo,
+            zona: zona,
+            barrio: Some(barrio.to_owned()),
+            referencia: referencia,
+            descripcion: descripcion,
+            contacto: contacto,
+            consentimiento_id: consentimiento.id,
+            estado: EstadoReporte::Nuevo,
+            creado_en: ahora.clone(),
+        })
+        .await?;
+        let numero = numero_reporte(ahora.year(), reporte.id);
+        update!(reporte { numero: numero }).await?;
+        Ok(reporte)
     })
     .await?;
-    let numero = numero_reporte(ahora.year(), reporte.id);
-    update!(reporte { numero: numero }).await?;
 
     Ok(Created(json!({ "numero": reporte.numero, "estado": reporte.estado })).into_response())
 }
