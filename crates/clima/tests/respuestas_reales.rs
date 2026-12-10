@@ -41,11 +41,29 @@ fn las_respuestas_reales_dan_condicion_y_entrada_api_para_las_zonas() {
     let zonas = evaluar(
         &pts,
         Some(&om),
-        Some((&diario, &clima)),
+        Some(&diario),
+        Some(&clima),
         Encendidas::default(),
         &Parametros::default().con_eventos(&datos),
     );
     assert_eq!(zonas.len(), 14, "inundación, ladera e incendio");
+
+    // Si falla la climatología, la ladera sigue usando la serie diaria de NASA POWER.
+    let sin_clima = evaluar(
+        &pts,
+        None,
+        Some(&diario),
+        None,
+        Encendidas::default(),
+        &Parametros::default().con_eventos(&datos),
+    );
+    assert!(
+        sin_clima
+            .iter()
+            .filter(|z| z.amenaza == "ladera")
+            .all(|z| z.fuentes_usadas.contains(&IdFuente::NasaPower)),
+        "la serie diaria no se descarta"
+    );
     let seco = clima::escenario::mes_seco(&diario, &clima, &Parametros::default());
     assert_eq!(
         seco,

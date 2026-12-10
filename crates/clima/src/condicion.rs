@@ -375,10 +375,12 @@ pub fn nivel_fuego(puntos: u32) -> (Nivel, &'static str) {
 }
 
 /// Evalúa todas las zonas. `om` va alineado con `puntos`; `None` si Open-Meteo está apagada o falló.
+/// De NASA POWER se usa lo que llegó: la serie diaria sirve a la ladera aunque falte la climatología.
 pub fn evaluar(
     puntos: &[Punto],
     om: Option<&[SerieOpenMeteo]>,
-    nasa: Option<(&SerieNasa, &[f64; 12])>,
+    nasa: Option<&SerieNasa>,
+    clima_nasa: Option<&[f64; 12]>,
     encendidas: Encendidas,
     p: &Parametros,
 ) -> Vec<CondicionZona> {
@@ -388,8 +390,8 @@ pub fn evaluar(
         .filter_map(|(k, punto)| {
             let serie = om.and_then(|s| s.get(k));
             match punto.amenaza {
-                "ladera" => Some(ladera(punto, serie, nasa.map(|n| n.0), encendidas, p)),
-                "incendio" => Some(incendio(punto, serie, nasa, encendidas, p)),
+                "ladera" => Some(ladera(punto, serie, nasa, encendidas, p)),
+                "incendio" => Some(incendio(punto, serie, nasa.zip(clima_nasa), encendidas, p)),
                 "inundacion" => Some(inundacion(punto, serie, encendidas, p)),
                 _ => None,
             }
@@ -557,7 +559,7 @@ pub fn ladera(
 
 /// Días seguidos sin lluvia que terminan en `hasta`.
 fn dias_secos(lluvia: &[Option<f64>], hasta: usize, limite: f64) -> u32 {
-    lluvia[..=hasta.min(lluvia.len().saturating_sub(1))]
+    lluvia[..(hasta + 1).min(lluvia.len())]
         .iter()
         .rev()
         .take_while(|v| v.is_some_and(|x| x < limite))

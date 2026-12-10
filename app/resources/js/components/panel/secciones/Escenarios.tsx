@@ -5,8 +5,8 @@ import {
     MANUAL_INICIAL,
     PRESETS,
     RANK,
+    consultado,
     cuerpoManual,
-    fecha,
     fh,
     xsrf,
     type Entrada,
@@ -55,7 +55,7 @@ export default function Escenarios() {
         setEnt(e);
     };
 
-    const filas = ent === 'manual' ? manual : serie?.por_hora[pos[ent]];
+    const filas = ent === 'manual' ? manual.r : serie.s?.por_hora[pos[ent]];
     const r = (filas ?? []).slice().sort((a, b) => RANK[b.nivel] - RANK[a.nivel] || b.personas - a.personas);
 
     return (
@@ -75,7 +75,20 @@ export default function Escenarios() {
             </aside>
             <div className="a-esc-c">
                 <section className="card">
-                    <Resumen ent={ent} k={ent === 'manual' ? 0 : pos[ent]} r={r} serie={serie} />
+                    {ent !== 'manual' && !serie.s ? (
+                        <CargaSerie estado={serie} />
+                    ) : ent === 'manual' && manual.error ? (
+                        <>
+                            <p className="vacio" role="alert">
+                                {manual.error} El resultado de abajo es del escenario anterior.
+                            </p>
+                            <div style={{ opacity: 0.5 }}>
+                                <Resumen ent={ent} k={0} r={r} serie={null} />
+                            </div>
+                        </>
+                    ) : (
+                        <Resumen ent={ent} k={ent === 'manual' ? 0 : pos[ent]} r={r} serie={serie.s} />
+                    )}
                 </section>
                 <section className="card mapa">
                     <MapaEsc ent={ent} r={r} />
@@ -86,35 +99,84 @@ export default function Escenarios() {
     );
 }
 
-/** Resultados de cada hora de la entrada, pedidos una vez por entrada y fuentes encendidas. */
+/** Mensaje del servidor (`message`) o uno genérico si la respuesta no lo trae. */
+async function mensaje(r: Response): Promise<string> {
+    const j = (await r.json().catch(() => null)) as { message?: unknown } | null;
+    return typeof j?.message === 'string' ? j.message : `El servidor respondió ${r.status}.`;
+}
+
+/** Serie de la entrada: el resultado, o si se está pidiendo o falló (nunca se muestra como «0 zonas»). */
+interface EstadoSerie {
+    s: SerieEscenario | null;
+    error: string | null;
+    reintentar: () => void;
+}
+
+/** Resultados de cada hora de la entrada, pedidos una vez por entrada y fuentes encendidas. Los fallos no se guardan. */
 const CACHE: Record<string, SerieEscenario> = {};
-function useSerie(ent: Entrada, fon: Record<'open_meteo' | 'nasa_power', boolean>): SerieEscenario | null {
+function useSerie(ent: Entrada, fon: Record<'open_meteo' | 'nasa_power', boolean>): EstadoSerie {
     const url =
         ent === 'manual'
             ? null
             : `/api/escenarios?entrada=${ENTRADA_API[ent]}&open_meteo=${fon.open_meteo}&nasa_power=${fon.nasa_power}`;
     const [, setListo] = useState(0);
+    const [error, setError] = useState<{ url: string; texto: string } | null>(null);
+    const [intento, setIntento] = useState(0);
     useEffect(() => {
         if (!url || CACHE[url]) return;
         let vivo = true;
+        setError(null);
         fetch(url, { headers: { Accept: 'application/json' } })
-            .then((r) => (r.ok ? (r.json() as Promise<SerieEscenario>) : null))
+            .then(async (r) => {
+                if (!r.ok) throw new Error(await mensaje(r));
+                return r.json() as Promise<SerieEscenario>;
+            })
             .then((s) => {
-                if (!s) return;
                 CACHE[url] = s;
                 if (vivo) setListo((x) => x + 1);
             })
-            .catch(() => undefined);
+            .catch((e: unknown) => {
+                if (vivo) setError({ url, texto: e instanceof Error && e.message ? e.message : 'No hubo conexión.' });
+            });
         return () => {
             vivo = false;
         };
-    }, [url]);
-    return url ? (CACHE[url] ?? null) : null;
+    }, [url, intento]);
+    return {
+        s: url ? (CACHE[url] ?? null) : null,
+        error: error && error.url === url ? error.texto : null,
+        reintentar: () => setIntento((x) => x + 1),
+    };
 }
 
-/** «Lo escribo yo»: el servidor corre la regla con lo escrito; se conserva el último resultado válido. */
-function useManual(man: Manual | null): FilaEscenario[] | null {
+/** Cargando o error de la serie, con el mismo estilo de los avisos vacíos del lienzo. */
+function CargaSerie({ estado }: { estado: EstadoSerie }) {
+    return (
+        <>
+            <h2 className="h">3. ¿Qué pasaría?</h2>
+            {estado.error ? (
+                <p className="vacio" role="alert">
+                    No se pudo calcular el escenario: {estado.error}{' '}
+                    <button className="btn" onClick={estado.reintentar}>
+                        Reintentar
+                    </button>
+                </p>
+            ) : (
+                <p className="vacio" role="status">
+                    Calculando el escenario…
+                </p>
+            )}
+        </>
+    );
+}
+
+/**
+ * «Lo escribo yo»: el servidor corre la regla con lo escrito. Si rechaza lo escrito (422) o falla,
+ * se conserva el último resultado válido y `error` dice que ya no corresponde a lo escrito.
+ */
+function useManual(man: Manual | null): { r: FilaEscenario[] | null; error: string | null } {
     const [r, setR] = useState<FilaEscenario[] | null>(null);
+    const [error, setError] = useState<string | null>(null);
     const cuerpo = man ? JSON.stringify(cuerpoManual(man)) : null;
     useEffect(() => {
         if (!cuerpo) return;
@@ -125,12 +187,21 @@ function useManual(man: Manual | null): FilaEscenario[] | null {
             headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf() },
             body: cuerpo,
         })
-            .then((x) => (x.ok ? (x.json() as Promise<{ zonas: FilaEscenario[] }>) : null))
-            .then((x) => x && setR(x.zonas))
-            .catch(() => undefined);
+            .then(async (x) => {
+                if (!x.ok) throw new Error(await mensaje(x));
+                return x.json() as Promise<{ zonas: FilaEscenario[] }>;
+            })
+            .then((x) => {
+                setR(x.zonas);
+                setError(null);
+            })
+            .catch((e: unknown) => {
+                if (c.signal.aborted) return;
+                setError(e instanceof Error && e.message ? e.message : 'No hubo conexión.');
+            });
         return () => c.abort();
     }, [cuerpo]);
-    return r;
+    return { r, error };
 }
 
 /** Lluvia que se dibuja en la línea de tiempo (tlDatos del lienzo). */
@@ -180,7 +251,7 @@ function EntradaEsc({
         api = fon.open_meteo,
         fs = (x: number) => fh(S.horas[x]);
     const consulta = (f: 'open_meteo' | 'nasa_power') =>
-        fecha(d.cond.fuentes.find((x) => x.id === f)?.ultima_consulta ?? '');
+        consultado(d.cond.fuentes.find((x) => x.id === f)?.ultima_consulta);
     const opciones: [Entrada, string, string][] = [
         [
             'est',
@@ -198,7 +269,7 @@ function EntradaEsc({
         ['manual', 'Lo escribo yo', '«¿Y si caen 60 mm?»'],
     ];
     const nasa = fon.nasa_power ? (
-        <Origen f="nasa_power" extra={'consultado ' + consulta('nasa_power')} />
+        <Origen f="nasa_power" extra={consulta('nasa_power')} />
     ) : (
         <span className="et">NASA POWER apagada: no se compara con la lluvia normal del mes.</span>
     );
@@ -247,7 +318,7 @@ function EntradaEsc({
                             Pronóstico de las próximas 72 horas: en cada hora, qué zonas pasarían a Atención o Alerta.
                         </p>
                         <p style={{ marginTop: 6 }}>
-                            <Origen f="open_meteo" extra={'consultado ' + consulta('open_meteo')} /> {nasa}
+                            <Origen f="open_meteo" extra={consulta('open_meteo')} /> {nasa}
                         </p>
                     </>
                 )}
@@ -389,13 +460,18 @@ function AvisoZona({ r }: { r: FilaEscenario[] }) {
     );
 }
 
-/** Pronóstico: primera hora de las próximas 72 en que cada zona pasa a Atención o Alerta (cuando del lienzo). */
+/**
+ * Pronóstico: primera hora de las próximas 72 en que cada zona llega a Atención o Alerta (cuando del lienzo).
+ * Se toma el nivel de cada hora, no `alerta_general`; si después sube a Alerta, se añade esa primera hora.
+ */
 function Cuando({ serie }: { serie: SerieEscenario }) {
-    const pri: Record<string, { nivel: NivelClima; etq: string; k: number }> = {};
+    const pri: Record<string, { nivel: NivelClima; etq: string; k: number; alerta?: { etq: string; k: number } }> = {};
     serie.por_hora.forEach((filas, k) => {
-        for (const x of filas)
-            if (x.alerta_general && !(pri[x.id_zona] && RANK[pri[x.id_zona].nivel] >= RANK[x.nivel]))
-                pri[x.id_zona] = { nivel: x.nivel, etq: x.etiqueta, k };
+        for (const x of filas) {
+            if (RANK[x.nivel] < RANK.atencion) continue;
+            const p = (pri[x.id_zona] ??= { nivel: x.nivel, etq: x.etiqueta, k });
+            if (x.nivel === 'alerta' && p.nivel !== 'alerta' && !p.alerta) p.alerta = { etq: x.etiqueta, k };
+        }
     });
     const l = Object.entries(pri).sort((a, b) => a[1].k - b[1].k);
     return (
@@ -407,6 +483,12 @@ function Cuando({ serie }: { serie: SerieEscenario }) {
                         <Fragment key={id}>
                             {i ? ' · ' : ''}
                             <b>{id}</b> <PC n={v.nivel} t={v.etq} /> {fh(serie.horas[v.k])}
+                            {v.alerta && (
+                                <>
+                                    {' → '}
+                                    <PC n="alerta" t={v.alerta.etq} /> {fh(serie.horas[v.alerta.k])}
+                                </>
+                            )}
                         </Fragment>
                     ))}
                 </>

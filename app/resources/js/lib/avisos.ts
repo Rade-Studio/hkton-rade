@@ -4,7 +4,7 @@ export type NivelAviso = 'alerta' | 'atencion' | 'normal';
 
 export interface EnvioAviso {
     destino: string;
-    estado: 'enviado' | 'error' | 'entregado' | 'fallido';
+    estado: 'enviado' | 'error' | 'entregado' | 'fallido' | 'incierto';
     error: string | null;
 }
 
@@ -58,7 +58,14 @@ export async function enviarAviso(
     if (!r) return 'No se pudo conectar con el servidor.';
     if (r.status === 429) return 'Demasiados avisos seguidos. Espera un minuto.';
     if (r.status === 403) return 'Solo Planeación puede enviar avisos.';
-    if (r.status === 422) return 'Condición de hoy cambió: recarga la página y vuelve a intentarlo.';
+    if (r.status === 422) return mensaje422(await r.json().catch(() => null));
     if (!r.ok) return 'No se pudo enviar el aviso.';
     return (await r.json()) as Aviso;
+}
+
+/** Solo un `nivel` que ya no coincide con Condición de hoy se arregla recargando. */
+function mensaje422(cuerpo: { errors?: Record<string, string[]> } | null): string {
+    const errores = cuerpo?.errors ?? {};
+    if (errores.nivel) return 'Condición de hoy cambió: recarga la página y vuelve a intentarlo.';
+    return Object.values(errores)[0]?.[0] ?? 'El aviso no es válido.';
 }

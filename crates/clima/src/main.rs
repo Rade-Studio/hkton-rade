@@ -58,13 +58,23 @@ fn aaaammdd(dias_atras: i64) -> String {
 }
 
 /// Consulta una URL y guarda la respuesta cruda junto con la URL y la hora (procedencia).
+/// Si falla, el crudo anterior se reemplaza por una marca de error: así no queda una respuesta
+/// vieja que no corresponde a `condicion.json`.
 fn consultar(url: &str, crudo: &Path) -> Result<Value, Error> {
     let consultado_en = ahora_utc();
-    let respuesta: Value = ureq::get(url)
+    let r = ureq::get(url)
         .set("User-Agent", "territorio-previene/0.1 (hackaton)")
         .timeout(Duration::from_secs(60))
-        .call()?
-        .into_json()?;
+        .call()
+        .map_err(Error::from)
+        .and_then(|r| r.into_json::<Value>().map_err(Error::from));
+    let respuesta = match r {
+        Ok(v) => v,
+        Err(e) => {
+            marcar_crudo(crudo, &format!("error: {e}"), Some(url))?;
+            return Err(e);
+        }
+    };
     std::fs::write(
         crudo,
         serde_json::to_string_pretty(
@@ -72,6 +82,17 @@ fn consultar(url: &str, crudo: &Path) -> Result<Value, Error> {
         )?,
     )?;
     Ok(respuesta)
+}
+
+/// Crudo sin respuesta de esta corrida (fuente apagada o con error).
+fn marcar_crudo(crudo: &Path, estado: &str, url: Option<&str>) -> Result<(), Error> {
+    std::fs::write(
+        crudo,
+        serde_json::to_string_pretty(
+            &json!({ "estado": estado, "url": url, "consultado_en": ahora_utc() }),
+        )?,
+    )?;
+    Ok(())
 }
 
 fn valor<T: std::str::FromStr>(
@@ -144,7 +165,11 @@ fn escenario_cli(mut args: impl Iterator<Item = String>) -> Result<(), Error> {
             let texto = std::fs::read_to_string(salida.join("condicion.json"))
                 .map_err(|e| format!("primero corre `clima` para consultar las APIs ({e})"))?;
             let v: Value = serde_json::from_str(&texto)?;
-            serde_json::from_value(v["entrada_api"].clone())?
+            let c: BTreeMap<String, Clima> = serde_json::from_value(v["entrada_api"].clone())?;
+            if c.is_empty() {
+                return Err("la última consulta no trajo datos de Open-Meteo (apagada o falló): vuelve a correr `clima` con Open-Meteo encendida".into());
+            }
+            c
         }
         "manual" => match &zona {
             Some(z) if !pts.iter().any(|p| p.id_zona == *z) => {
@@ -243,10 +268,11 @@ fn main() -> Result<(), Error> {
             }
         }
     } else {
+        marcar_crudo(&crudos.join("open_meteo.json"), "apagada", None)?;
         None
     };
 
-    let nasa = if enc.nasa_power {
+    let (nasa, clima_nasa) = if enc.nasa_power {
         let (lat, lon) = centro(&pts);
         let diario = consultar(
             &lectura::url_nasa_diario(lat, lon, &aaaammdd(45), &aaaammdd(0)),
@@ -258,35 +284,40 @@ fn main() -> Result<(), Error> {
             &crudos.join("nasa_power_climatologia.json"),
         )
         .and_then(|v| lectura::leer_nasa_climatologia(&v));
-        match (diario, clima) {
-            (Ok(d), Ok(c)) => {
-                marcar(IdFuente::NasaPower, "ok".into());
-                Some((d, c))
-            }
-            (d, c) => {
-                let e = d
-                    .err()
-                    .or(c.err())
-                    .map(|e| e.to_string())
-                    .unwrap_or_default();
-                eprintln!("NASA POWER: {e}");
-                marcar(IdFuente::NasaPower, format!("error: {e}"));
-                None
-            }
+        // Cada consulta vale por sí sola: si falla una, se usa la otra y se informan los errores.
+        let errores: Vec<String> = [
+            ("diario", diario.as_ref().err()),
+            ("climatología", clima.as_ref().err()),
+        ]
+        .into_iter()
+        .filter_map(|(q, e)| e.map(|e| format!("{q}: {e}")))
+        .collect();
+        if errores.is_empty() {
+            marcar(IdFuente::NasaPower, "ok".into());
+        } else {
+            let e = errores.join("; ");
+            eprintln!("NASA POWER: {e}");
+            marcar(IdFuente::NasaPower, format!("error: {e}"));
         }
+        (diario.ok(), clima.ok())
     } else {
-        None
+        for f in ["nasa_power_diario.json", "nasa_power_climatologia.json"] {
+            marcar_crudo(&crudos.join(f), "apagada", None)?;
+        }
+        (None, None)
     };
 
     let zonas = evaluar(
         &pts,
         om.as_deref(),
-        nasa.as_ref().map(|(d, c)| (d, c)),
+        nasa.as_ref(),
+        clima_nasa.as_ref(),
         enc,
         &params,
     );
     let seco = nasa
         .as_ref()
+        .zip(clima_nasa.as_ref())
         .and_then(|(d, c)| escenario::mes_seco(d, c, &params));
     let entrada_api: BTreeMap<String, Clima> = om
         .iter()
@@ -297,9 +328,9 @@ fn main() -> Result<(), Error> {
     let serie_api = om
         .as_deref()
         .and_then(|s| escenario::SerieApi::desde(s, &pts, seco));
-    let temporada = nasa
+    let temporada = clima_nasa
         .as_ref()
-        .map(|(_, c)| clima::temporada(c))
+        .map(clima::temporada)
         .unwrap_or_default();
     let condicion = Condicion {
         generado_en: ahora_utc(),

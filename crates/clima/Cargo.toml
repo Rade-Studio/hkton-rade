@@ -14,6 +14,12 @@ name = "clima"
 path = "src/main.rs"
 required-features = ["red"]
 
+# Corre el binario del CLI, que solo existe con la red.
+[[test]]
+name = "cli_escenario"
+path = "tests/cli_escenario.rs"
+required-features = ["red"]
+
 [features]
 default = ["red"]
 # La biblioteca no usa red: la app le pasa las respuestas. Solo el CLI consulta las APIs.
