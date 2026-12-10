@@ -76,9 +76,9 @@ Pruebas: `cargo test` y `cargo clippy --all-targets` (motor y app), `npm run typ
 
 | ID | Specs | Ruta | Commit |
 |---|---|---|---|
-| T1 | S5–S14 | Servidor: configuración, interruptor, herramientas sobre el motor, consulta con herramientas, verificación de hechos, registro y pruebas con un servidor de IA falso | pendiente |
-| T2 | S3, S6, S15 | Interfaz: interruptor, botón y resultado en la hoja Plan; tipos y helpers con pruebas | pendiente |
-| T3 | S5, S8 | Prueba con el servidor real y documentación (`docs/arquitectura-ia.md`, README) | pendiente |
+| T1 | S5–S14 | Servidor: configuración, interruptor, herramientas sobre el motor, consulta con herramientas, verificación de hechos, registro y pruebas con un servidor de IA falso | 5ed2bfa |
+| T2 | S3, S6, S15 | Interfaz: interruptor, botón y resultado en la hoja Plan; tipos y helpers con pruebas | 5ed2bfa |
+| T3 | S5, S8 | Prueba con el servidor real y documentación (`docs/arquitectura-ia.md`, README) | 5ed2bfa |
 
 Risk: item 2 (credencial de un servicio externo, rutas nuevas con permisos y datos que salen a un servidor que no es del equipo).
 
