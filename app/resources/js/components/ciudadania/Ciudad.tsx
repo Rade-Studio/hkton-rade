@@ -41,12 +41,12 @@ export function Ciudad({
     const zonaSi = (n: number) => n + (n === 1 ? ' zona está' : ' zonas están');
     const resumen =
         alerta + atencion === 0
-            ? `Hoy las ${orden.length} zonas están en condición normal. La tabla va de mayor a menor riesgo.`
+            ? `Hoy las ${orden.length} zonas están en condición normal. La tabla sigue el orden en que la alcaldía las atiende.`
             : 'Hoy ' +
               (alerta ? zonaSi(alerta) + ' en alerta' : '') +
               (alerta && atencion ? ' y ' : '') +
               (atencion ? zonaSi(atencion) + ' en atención' : '') +
-              '; las demás están en condición normal. La tabla va de mayor a menor riesgo.';
+              '; las demás están en condición normal. La tabla sigue el orden en que la alcaldía las atiende.';
 
     useEffect(() => {
         if (zona) setZona(zona);
@@ -90,7 +90,7 @@ export function Ciudad({
             )}
             <div className="civ-ciudad" role="table" aria-label="Riesgo y clima de hoy por zona">
                 <div className="civ-fz civ-cab" role="row">
-                    <span role="columnheader">Zona, de mayor a menor riesgo</span>
+                    <span role="columnheader">Zona, en orden de atención</span>
                     <span role="columnheader">Riesgo</span>
                     <span role="columnheader">Clima hoy</span>
                 </div>

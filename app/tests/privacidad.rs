@@ -400,3 +400,231 @@ fn el_publico_no_recibe_el_puntaje_medio_de_una_zona_con_pocas_viviendas() {
     assert!(publico["zonas"]["ZI-02"]["mp"].is_null());
     assert_eq!(panel.vista(Rol::Planeacion)["zonas"]["ZI-02"]["mp"], 88.0);
 }
+
+fn viviendas(zona: &str, nivel: &str, n: usize, personas: u64) -> Vec<Value> {
+    (0..n)
+        .map(|_| json!({ "z": zona, "n": nivel, "pe": personas, "m5": 1, "ma": 0, "di": 0, "p": 50.0, "pp": 5.0 }))
+        .collect()
+}
+
+fn panel_de_conteos() -> Panel {
+    let inm: Vec<Value> = [
+        viviendas("ZI-01", "critico", 3, 2),
+        viviendas("ZI-01", "alto", 20, 3),
+        viviendas("ZI-01", "medio", 10, 3),
+        viviendas("ZI-01", "bajo", 7, 3),
+        viviendas("ZI-02", "alto", 2, 3),
+        viviendas("ZI-02", "medio", 30, 3),
+        viviendas("ZI-03", "critico", 6, 1),
+        viviendas("ZI-03", "alto", 6, 1),
+        viviendas("ZI-03", "bajo", 8, 1),
+    ]
+    .concat();
+    let plan = |z: &str, orden: u64, mez: Value| json!({ "z": z, "med": "obra", "obra": { "nombre": "Canalización de cauce", "costo": 900.0 }, "costo": 950.0, "creub": 4000.0, "orden": orden, "mez": mez });
+    Panel::desde(json!({
+        "zonas": {
+            "ZI-01": { "nom": "Uno", "inm": 40, "pca": 58, "coro": "x" },
+            "ZI-02": { "nom": "Dos", "inm": 32, "pca": 6, "coro": "x" },
+            "ZI-03": { "nom": "Tres", "inm": 20, "pca": 60, "coro": "x" },
+        },
+        "barrios": [
+            { "b": "A", "n": 40, "pca": 58, "z": ["ZI-01"], "loc": null },
+            { "b": "C", "n": 20, "pca": 60, "z": ["ZI-03"], "loc": null },
+        ],
+        "pca": [6.0, 60.0],
+        "inm": inm,
+        "plan": [
+            plan("ZI-01", 2, json!({ "reubicar": 3, "obra": 30, "mejoramiento": 0, "vigilar": 0, "comunicar": 7 })),
+            plan("ZI-02", 3, json!({ "reubicar": 0, "obra": 32, "mejoramiento": 0, "vigilar": 0, "comunicar": 0 })),
+            plan("ZI-03", 1, json!({ "reubicar": 0, "obra": 12, "mejoramiento": 0, "vigilar": 0, "comunicar": 8 })),
+        ],
+    }))
+}
+
+#[test]
+fn el_publico_recibe_conteos_por_nivel_y_se_suprimen_los_de_1_a_4() {
+    let publico = panel_de_conteos().vista(Rol::Publico);
+    let z = &publico["zonas"];
+
+    // 3 críticos se ocultan y, con el total público, también el menor publicado (bajo, 7).
+    assert_eq!(
+        z["ZI-01"]["niv"],
+        json!({ "critico": null, "alto": 20, "medio": 10, "bajo": null })
+    );
+    assert_eq!(
+        z["ZI-01"]["pniv"],
+        json!({ "critico": null, "alto": 60, "medio": 30, "bajo": null })
+    );
+    assert_eq!(z["ZI-01"]["pt"], 117);
+    assert_eq!(z["ZI-01"]["vc"], json!({ "m5": null, "ma": null, "di": null }));
+    assert_eq!(
+        z["ZI-03"]["niv"],
+        json!({ "critico": 6, "alto": 6, "medio": 0, "bajo": 8 })
+    );
+    assert_eq!(z["ZI-03"]["vc"], json!({ "m5": 6, "ma": 0, "di": 0 }));
+    // 2 viviendas en alto o crítico: no se publica ningún conteo por nivel.
+    assert_eq!(
+        z["ZI-02"]["niv"],
+        json!({ "critico": null, "alto": null, "medio": null, "bajo": null })
+    );
+}
+
+#[test]
+fn el_pca_no_deja_deducir_un_conteo_oculto() {
+    let panel = panel_de_conteos();
+    let publico = panel.vista(Rol::Publico);
+    let z = &publico["zonas"];
+
+    // Con crítico y bajo ocultos, el % y alto darían los críticos.
+    assert!(z["ZI-01"]["pca"].is_null());
+    // 2 viviendas en alto o crítico serían un conteo de 1 a 4.
+    assert!(z["ZI-02"]["pca"].is_null());
+    assert_eq!(z["ZI-03"]["pca"], 60);
+    assert_eq!(publico["pca"], json!([60.0, 60.0]));
+    assert_eq!(z["ZI-01"]["coro"], "rgba(89,97,108,0.12)");
+    assert_eq!(publico["barrios"][0]["pca"], Value::Null);
+    assert_eq!(publico["barrios"][1]["pca"], 60);
+    assert_eq!(panel.vista(Rol::Planeacion)["zonas"]["ZI-01"]["pca"], 58);
+}
+
+#[test]
+fn el_publico_recibe_el_plan_de_cada_zona_sin_costos() {
+    let publico = panel_de_conteos().vista(Rol::Publico);
+    let plan = &publico["zonas"]["ZI-01"]["plan"];
+
+    assert_eq!(
+        *plan,
+        json!({
+            "ord": 2, "med": "obra", "obra": "Canalización de cauce", "np": "bajo",
+            "mez": { "reubicar": null, "obra": 30, "mejoramiento": 0, "vigilar": 0, "comunicar": null },
+        })
+    );
+    assert_eq!(publico["zonas"]["ZI-03"]["plan"]["ord"], 1);
+    assert!(!publico.to_string().contains("costo") && !publico.to_string().contains("creub"));
+}
+
+#[laravel::test]
+async fn en_los_datos_reales_los_conteos_publicos_son_0_o_al_menos_5(app: Application) {
+    let datos = app.get("/api/panel?ver=publico").await.json();
+
+    let mut con_plan = 0;
+    for (id, zona) in datos["zonas"].as_object().unwrap() {
+        let mut conteos: Vec<&Value> = Vec::new();
+        for grupo in ["niv", "pniv", "vc"] {
+            conteos.extend(
+                zona[grupo]
+                    .as_object()
+                    .unwrap_or_else(|| panic!("{id} sin {grupo}"))
+                    .values(),
+            );
+        }
+        conteos.push(&zona["pt"]);
+        conteos.extend(zona["plan"]["mez"].as_object().unwrap().values());
+        for c in conteos {
+            assert!(
+                c.is_null() || c.as_u64().is_some_and(|n| n == 0 || n >= 5),
+                "{id}: conteo {c} expuesto"
+            );
+        }
+        let niv = &zona["niv"];
+        let par = |a: &str, b: &str| !niv[a].is_null() && !niv[b].is_null();
+        if !zona["pca"].is_null() {
+            assert!(
+                par("critico", "alto") || par("medio", "bajo"),
+                "{id}: el pca deja deducir un nivel"
+            );
+        }
+        con_plan += usize::from(zona["plan"]["ord"].is_u64());
+    }
+    assert_eq!(con_plan, datos["zonas"].as_object().unwrap().len());
+}
+
+#[test]
+fn las_personas_de_un_nivel_oculto_no_se_publican_ni_se_deducen_del_total() {
+    let inm: Vec<Value> = [
+        viviendas("ZI-01", "critico", 1, 6),
+        viviendas("ZI-01", "alto", 20, 3),
+        viviendas("ZI-01", "medio", 10, 3),
+        viviendas("ZI-01", "bajo", 9, 3),
+    ]
+    .concat();
+    let publico = Panel::desde(json!({
+        "zonas": { "ZI-01": { "nom": "Uno", "inm": 40, "pca": 52 } },
+        "inm": inm,
+    }))
+    .vista(Rol::Publico);
+    let z = &publico["zonas"]["ZI-01"];
+
+    assert!(z["niv"]["critico"].is_null());
+    assert!(z["pniv"]["critico"].is_null(), "{}", z["pniv"]);
+    assert_eq!(z["vc"], json!({ "m5": null, "ma": null, "di": null }));
+    let ocultos = z["pniv"].as_object().unwrap().values().filter(|v| v.is_null()).count();
+    assert!(z["pt"].is_null() || ocultos >= 2, "{} {}", z["pt"], z["pniv"]);
+}
+
+#[test]
+fn con_una_vivienda_sin_nivel_el_publico_no_recibe_ningun_pca() {
+    let mut inm = viviendas("ZI-01", "critico", 20, 2);
+    inm.extend(viviendas("ZI-01", "bajo", 20, 2));
+    inm.extend(viviendas("ZI-02", "alto", 10, 2));
+    inm.push(json!({ "z": "ZI-02", "pe": 1 }));
+    let publico = Panel::desde(json!({
+        "zonas": {
+            "ZI-01": { "nom": "Uno", "inm": 40, "pca": 50, "coro": "x" },
+            "ZI-02": { "nom": "Dos", "inm": 11, "pca": 90, "coro": "x" },
+        },
+        "barrios": [{ "b": "A", "n": 40, "pca": 50, "z": ["ZI-01"], "loc": null }],
+        "pca": [50.0, 90.0],
+        "inm": inm,
+    }))
+    .vista(Rol::Publico);
+
+    for id in ["ZI-01", "ZI-02"] {
+        let z = &publico["zonas"][id];
+        assert!(z["pca"].is_null(), "{id}");
+        assert_eq!(z["coro"], "rgba(89,97,108,0.12)", "{id}");
+        assert!(z.get("niv").is_none() && z.get("pniv").is_none(), "{id}");
+    }
+    assert_eq!(publico["pca"], json!([0, 0]));
+    assert!(publico["barrios"][0]["pca"].is_null());
+}
+
+#[test]
+fn si_el_inm_publico_no_cuadra_con_las_viviendas_no_se_publican_conteos() {
+    let inm: Vec<Value> = [viviendas("ZI-01", "critico", 10, 2), viviendas("ZI-01", "bajo", 10, 2)].concat();
+    let publico = Panel::desde(json!({
+        "zonas": { "ZI-01": { "nom": "Uno", "inm": 23, "pca": 50 } },
+        "inm": inm,
+    }))
+    .vista(Rol::Publico);
+    let z = &publico["zonas"]["ZI-01"];
+
+    let nulos = json!({ "critico": null, "alto": null, "medio": null, "bajo": null });
+    assert_eq!(z["niv"], nulos);
+    assert_eq!(z["pniv"], nulos);
+    assert_eq!(z["vc"], json!({ "m5": null, "ma": null, "di": null }));
+    assert!(z["pca"].is_null());
+}
+
+#[test]
+fn las_viviendas_sin_puntaje_no_cuentan_en_el_nivel_despues_del_plan() {
+    let plan = json!({ "z": "ZI-01", "med": "obra", "orden": 1, "mez": { "obra": 10 } });
+    let mut con = viviendas("ZI-01", "critico", 5, 2);
+    for i in &mut con {
+        i["pp"] = json!(90.0);
+    }
+    let mut sin = viviendas("ZI-01", "critico", 5, 2);
+    for i in &mut sin {
+        i.as_object_mut().unwrap().retain(|k, _| k != "p" && k != "pp");
+    }
+    let panel = |inm: Vec<Value>| {
+        Panel::desde(json!({ "zonas": { "ZI-01": { "nom": "Uno", "inm": 10 } }, "inm": inm, "plan": [plan.clone()] }))
+            .vista(Rol::Publico)
+    };
+
+    assert_eq!(
+        panel([con, sin.clone()].concat())["zonas"]["ZI-01"]["plan"]["np"],
+        "critico"
+    );
+    assert!(panel([sin.clone(), sin].concat())["zonas"]["ZI-01"]["plan"]["np"].is_null());
+}

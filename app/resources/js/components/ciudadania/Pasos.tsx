@@ -2,9 +2,24 @@ import type { Dispatch, SetStateAction } from 'react';
 
 import { mismoBarrio } from '../../lib/direccion';
 import { buscarVivienda, type RespuestaVivienda } from '../../lib/vivienda';
-import type { PanelDatos, TipoAmenaza } from '../../types/panel';
+import type { Medida, Nivel, PanelDatos, TipoAmenaza } from '../../types/panel';
 import { useClave } from '../panel/estado';
-import { CLIMA, CLN, GRIS, INTRO, NIV, NOMN, PASOS, TINTA, TIPO, conteo, nivelZona, ordenRiesgo } from './comun';
+import {
+    CLIMA,
+    CLN,
+    GRIS,
+    INTRO,
+    MEDIDA,
+    NIV,
+    NOMF,
+    NOMN,
+    PASOS,
+    TINTA,
+    TIPO,
+    conteo,
+    nivelZona,
+    ordenRiesgo,
+} from './comun';
 import { FichaImprimible } from './FichaImprimible';
 
 export interface EstadoPasos {
@@ -354,12 +369,7 @@ function Paso1({ d, s, set }: { d: PanelDatos; s: EstadoPasos; set: Props['set']
 function Paso2({ d, id }: { d: PanelDatos; id: string }) {
     const z = d.zonas[id];
     const n = nivelZona(d, z);
-    // Lo público por zona: viviendas y % en riesgo alto o crítico; no hay conteos por nivel ni de personas.
-    const ac = Math.round((z.inm * z.pca) / 100);
-    const filas: [string, string, number][] = [
-        ['Crítico o alto', NIV.alto, ac],
-        ['Medio o bajo', NIV.bajo, z.inm - ac],
-    ];
+    const niveles: Nivel[] = ['critico', 'alto', 'medio', 'bajo'];
     return (
         <div className="civ-cuerpo">
             <p>
@@ -387,31 +397,39 @@ function Paso2({ d, id }: { d: PanelDatos; id: string }) {
             <p>
                 En <b>{z.nom}</b> las viviendas se reparten así:
             </p>
-            <div className="civ-tabla civ-tabla2" role="table" aria-label="Viviendas por nivel de riesgo">
+            <div className="civ-tabla" role="table" aria-label="Viviendas y personas por nivel de riesgo">
                 <div className="civ-fila civ-cab" role="row">
                     <span role="columnheader">Nivel</span>
                     <span className="civ-r" role="columnheader">
                         Viviendas
                     </span>
+                    <span className="civ-r" role="columnheader">
+                        Personas
+                    </span>
                 </div>
-                {filas.map(([t, c, v]) => (
-                    <div className="civ-fila" role="row" key={t}>
+                {niveles.map((k) => (
+                    <div className="civ-fila" role="row" key={k}>
                         <span role="cell">
-                            <span className="civ-punto" style={{ background: c }} />
-                            {t}
+                            <span className="civ-punto" style={{ background: NIV[k] }} />
+                            {NOMF[k]}
                         </span>
                         <b className="civ-r" role="cell">
-                            {conteo(v)}
+                            {conteo(z.niv?.[k])}
                         </b>
+                        <span className="civ-r" role="cell">
+                            {conteo(z.pniv?.[k])}
+                        </span>
                     </div>
                 ))}
             </div>
             <p>
-                En total, <b>{z.pca} %</b> de las {conteo(z.inm)} viviendas de la zona está en riesgo alto o crítico.
+                En nivel crítico viven <b>{conteo(z.vc?.m5)}</b> menores de 5 años, <b>{conteo(z.vc?.ma)}</b> personas
+                mayores y <b>{conteo(z.vc?.di)}</b> con discapacidad.
             </p>
             <p className="civ-nota">
                 {n ? `La zona en conjunto queda en riesgo ${NOMN[n]}, pero cada vivienda tiene su propio nivel. ` : ''}
-                Los conteos de 1 a 4 aparecen como «&lt;5» para que nadie pueda identificar a un hogar.
+                Los conteos de 1 a 4, y los que permitirían deducirlos, aparecen como «—» para que nadie pueda
+                identificar a un hogar.
             </p>
         </div>
     );
@@ -462,42 +480,52 @@ function Paso4({ d, s }: { d: PanelDatos; s: EstadoPasos }) {
     const orden = ordenRiesgo(d);
     const z = d.zonas[s.zona!];
     const casa = s.res?.estado === 'vivienda' ? s.res.vivienda : null;
+    const plan = z.plan;
+    const medidas = (Object.keys(MEDIDA) as Medida[]).filter((m) => plan?.mez[m] !== 0 && m in (plan?.mez ?? {}));
+    const viviendas = (v: number | null | undefined) =>
+        v == null ? '—' : `${conteo(v)} ${v === 1 ? 'vivienda' : 'viviendas'}`;
     return (
         <div className="civ-cuerpo">
             <p className="civ-suave">
-                La alcaldía atiende las {orden.length} zonas empezando por las de mayor riesgo. Así está tu zona frente
-                a las demás:
+                La alcaldía atiende las {orden.length} zonas en orden, empezando por las de mayor riesgo. Tu zona va
+                así:
             </p>
             <div className="civ-orden">
-                <b>{orden.indexOf(s.zona!) + 1}.ª</b>
-                <span>de {orden.length} zonas con más viviendas en riesgo alto o crítico</span>
+                <b>{(plan?.ord ?? orden.indexOf(s.zona!) + 1) + '.ª'}</b>
+                <span>de {orden.length} zonas en el orden de atención</span>
             </div>
             <p className="civ-medida">
                 {casa
                     ? `${casa.medida}${casa.mo ? ` (${casa.mo.toLowerCase()})` : ''}`
-                    : `Amenaza principal: ${TIPO[z.tipo].toLowerCase()}`}
+                    : plan
+                      ? MEDIDA[plan.med]
+                      : `Amenaza principal: ${TIPO[z.tipo].toLowerCase()}`}
             </p>
             <p className="civ-suave" style={{ marginTop: 2 }}>
                 {casa
                     ? 'Es la medida que el plan propone para tu vivienda.'
-                    : 'Si tu vivienda está priorizada, un funcionario te visitará para explicarte la medida y los pasos.'}
+                    : (plan?.obra ??
+                      'Si tu vivienda está priorizada, un funcionario te visitará para explicarte la medida y los pasos.')}
             </p>
-            <div className="civ-mez">
-                <div>
-                    <span>Viviendas en la zona</span>
-                    <b>{conteo(z.inm)}</b>
-                </div>
-                <div>
-                    <span>En riesgo alto o crítico</span>
-                    <b>{z.pca} %</b>
-                </div>
-                {z.umbral != null && (
-                    <div>
-                        <span>Lluvia que activa la alerta</span>
-                        <b>{z.umbral} mm en una hora</b>
+            {plan && (
+                <>
+                    <p>Medidas previstas para las viviendas de tu zona:</p>
+                    <div className="civ-mez">
+                        {medidas.map((m) => (
+                            <div key={m}>
+                                <span>{MEDIDA[m]}</span>
+                                <b>{viviendas(plan.mez[m])}</b>
+                            </div>
+                        ))}
+                        {plan.np && (
+                            <div>
+                                <span>Nivel de la zona después del plan</span>
+                                <b>{NOMF[plan.np]}</b>
+                            </div>
+                        )}
                     </div>
-                )}
-            </div>
+                </>
+            )}
         </div>
     );
 }
