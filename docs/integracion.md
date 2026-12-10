@@ -54,6 +54,7 @@ Contrato de la API (rutas reales de `app/src/routes/web.rs` y `app/src/routes/ap
 | `POST /api/decisiones` | Planeación; 6 por minuto | Decisión y una intervención `aprobada` por zona (ver `decision-del-plan.md`) |
 | `GET /api/ia`, `POST /api/ia` | Planeación; 60 y 20 por minuto | Estado del interruptor de la IA; encenderla o apagarla |
 | `POST /api/segunda-opinion` | Planeación, con la IA encendida; 6 por minuto | Objeciones y una mejora con cifras del motor (ver `arquitectura-ia.md`) |
+| `GET /api/segunda-opinion/ultima?criterio=&monto=` | Planeación, aun con la IA apagada o sin configurar; 60 por minuto | Última opinión guardada de la versión activa, sin llamar al modelo; 404 si no hay |
 | `GET /api/intervenciones` | Planeación: todo; Campo: zona, medida y estado de las activas | Decisiones, cronología y las tres cifras |
 | `POST /api/intervenciones/{id}/avanzar` | Planeación (en ejecución, cancelada); Campo (verificada, con nota); 20 por minuto | Nuevo estado |
 | `POST /api/vivienda` | Todos, sin sesión; límites por IP | «Mi vivienda»: agregados del barrio o zona, y con clave de visita, la vivienda |

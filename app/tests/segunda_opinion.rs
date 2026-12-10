@@ -1208,3 +1208,196 @@ async fn comparar_estrategias_da_el_numero_de_zonas_tras_la_lista(_app: Applicat
     }
     Ok(())
 }
+
+// ------------------------------------------------------------------ última opinión guardada (ia-comunidad RF-C1, 9.8)
+
+const ULTIMA: &str = "/api/segunda-opinion/ultima";
+
+async fn guardar(version: i64, criterio: Criterio, monto: i64, veredicto: &str) -> laravel::Result<app::models::SegundaOpinion> {
+    let contenido = json!({
+        "veredicto": veredicto,
+        "objeciones": [{ "titulo": "T", "gravedad": "alta", "texto": "De 3 críticos.", "hechos": ["H1"],
+            "partes": [{ "t": "De " }, { "h": "H1", "v": "3" }, { "t": " críticos." }] }],
+        "mejora": null,
+        "hechos": [{ "id": "H1", "texto": "Críticos de ZD-01", "valor": "3", "unidad": "inmuebles",
+            "tipo": "zona", "sujeto": "ZD-01", "medida": "Críticos" }],
+        "consultas": ["robustez_de_zonas"],
+        "descartadas": 0,
+        "modelo": "modelo-de-prueba",
+        "origen": "Servidor del reto",
+        "ms": 1200,
+    });
+    laravel::model::create!(app::models::SegundaOpinion {
+        version,
+        criterio,
+        monto,
+        contenido: laravel::db::Json(contenido),
+        modelo: "modelo-de-prueba".to_string(),
+        origen: "Servidor del reto".to_string(),
+        ms: 1200,
+        user_id: None,
+        created_at: laravel::now(),
+    })
+    .await
+}
+
+fn esperado(guardada: &app::models::SegundaOpinion, coincide: bool) -> Value {
+    let mut cuerpo = guardada.contenido.0.clone();
+    cuerpo["id"] = json!(guardada.id);
+    cuerpo["guardada"] = json!(true);
+    cuerpo["guardada_en"] = json!(guardada.created_at);
+    cuerpo["criterio"] = json!(guardada.criterio.clave());
+    cuerpo["monto"] = json!(guardada.monto);
+    cuerpo["coincide"] = json!(coincide);
+    cuerpo
+}
+
+async fn ultima(app: &Application, user: &User, criterio: &str, monto: i64) -> laravel::testing::TestResponse {
+    app.get(format!("{ULTIMA}?criterio={criterio}&monto={monto}")).acting_as(user).await
+}
+
+#[laravel::test(app = con_ia)]
+async fn la_ultima_guardada_que_coincide_se_devuelve_tal_cual_sin_llamar_al_modelo(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = client::fake().prevent_stray_requests();
+    let v = laravel::resolve::<Panel>().await?.actual().v;
+    let vieja = guardar(v, Criterio::Criticos, MONTO, "revisar").await?;
+    let buena = guardar(v, Criterio::Criticos, MONTO, "aprobar").await?;
+    guardar(v, Criterio::Vulnerables, MONTO, "revisar").await?;
+    assert!(buena.id > vieja.id);
+
+    let response = ultima(&app, &planeacion, "criticos", MONTO).await;
+    response.assert_ok();
+    let cuerpo: Value = response.json();
+    assert_eq!(cuerpo, esperado(&buena, true));
+    assert!(cuerpo["guardada_en"].is_string());
+    http.assert_nothing_sent();
+    app.assert_database_count("segundas_opiniones", 3).await;
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn sin_coincidencia_da_la_ultima_de_la_version_con_coincide_false(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = client::fake().prevent_stray_requests();
+    let v = laravel::resolve::<Panel>().await?.actual().v;
+    guardar(v, Criterio::Criticos, MONTO, "revisar").await?;
+    let ultima_de_la_version = guardar(v, Criterio::Vulnerables, 10_000, "aprobar").await?;
+
+    for (criterio, monto) in [("costo_beneficio", MONTO), ("criticos", 10_000)] {
+        let response = ultima(&app, &planeacion, criterio, monto).await;
+        response.assert_ok();
+        assert_eq!(response.json(), esperado(&ultima_de_la_version, false), "{criterio} {monto}");
+    }
+    http.assert_nothing_sent();
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn nunca_devuelve_una_opinion_de_otra_version_de_datos(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = client::fake().prevent_stray_requests();
+    let v = laravel::resolve::<Panel>().await?.actual().v;
+    let propia = guardar(v, Criterio::Vulnerables, 10_000, "revisar").await?;
+    guardar(v + 1, Criterio::Criticos, MONTO, "aprobar").await?;
+    guardar(v - 1, Criterio::Criticos, MONTO, "aprobar").await?;
+
+    let response = ultima(&app, &planeacion, "criticos", MONTO).await;
+    response.assert_ok();
+    assert_eq!(response.json(), esperado(&propia, false));
+    http.assert_nothing_sent();
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn sin_opinion_guardada_en_la_version_da_404_en_espanol(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = client::fake().prevent_stray_requests();
+    let v = laravel::resolve::<Panel>().await?.actual().v;
+    guardar(v + 1, Criterio::Criticos, MONTO, "aprobar").await?;
+
+    let response = ultima(&app, &planeacion, "criticos", MONTO).await;
+    response.assert_status(404);
+    assert_eq!(response.json()["message"], "Todavía no hay una opinión guardada para esta versión de datos.");
+    http.assert_nothing_sent();
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn la_ultima_guardada_da_403_a_campo_publico_y_sin_sesion(app: Application) -> laravel::Result<()> {
+    let campo = usuario(Rol::Campo).await?;
+    let publico = usuario(Rol::Publico).await?;
+    let http = client::fake().prevent_stray_requests();
+    let v = laravel::resolve::<Panel>().await?.actual().v;
+    guardar(v, Criterio::Criticos, MONTO, "aprobar").await?;
+
+    for user in [Some(&campo), Some(&publico), None] {
+        let pedido = app.get(format!("{ULTIMA}?criterio=criticos&monto={MONTO}"));
+        let pedido = match user {
+            Some(u) => pedido.acting_as(u),
+            None => pedido,
+        };
+        pedido.await.assert_forbidden();
+    }
+    http.assert_nothing_sent();
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn la_ultima_guardada_valida_como_el_post(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = client::fake().prevent_stray_requests();
+    guardar(laravel::resolve::<Panel>().await?.actual().v, Criterio::Criticos, MONTO, "aprobar").await?;
+
+    for (consulta, campo, mensaje) in [
+        ("criterio=criticos&monto=0", "monto", "Escribe un monto entre 1 y 2.000.000.000 miles de pesos."),
+        ("criterio=criticos", "monto", "Escribe un monto entre 1 y 2.000.000.000 miles de pesos."),
+        ("criterio=criticos&monto=abc", "monto", "Escribe un monto entre 1 y 2.000.000.000 miles de pesos."),
+        ("criterio=criticos&monto=2000000001", "monto", "Escribe un monto entre 1 y 2.000.000.000 miles de pesos."),
+        ("criterio=barato&monto=45000000", "criterio", "Elige una estrategia: criticos, vulnerables o costo_beneficio."),
+        ("monto=45000000", "criterio", "Elige una estrategia: criticos, vulnerables o costo_beneficio."),
+    ] {
+        let response = app
+            .get(format!("{ULTIMA}?{consulta}"))
+            .acting_as(&planeacion)
+            .header("Accept", "application/json")
+            .await;
+        response.assert_status(422);
+        assert_eq!(response.json()["errors"][campo][0], mensaje, "{consulta}");
+    }
+    http.assert_nothing_sent();
+    Ok(())
+}
+
+#[laravel::test(app = con_ia)]
+async fn la_ultima_guardada_sirve_con_la_ia_apagada_y_con_el_servidor_caido(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = client::fake().with(URL_CHAT, client::response().status(503)).prevent_stray_requests();
+    let v = laravel::resolve::<Panel>().await?.actual().v;
+    let guardada = guardar(v, Criterio::Criticos, MONTO, "aprobar").await?;
+
+    let apagada = ultima(&app, &planeacion, "criticos", MONTO).await;
+    apagada.assert_ok();
+    assert_eq!(apagada.json(), esperado(&guardada, true));
+
+    encender(&app, &planeacion).await;
+    let caida = ultima(&app, &planeacion, "criticos", MONTO).await;
+    caida.assert_ok();
+    assert_eq!(caida.json(), esperado(&guardada, true));
+    http.assert_nothing_sent();
+    Ok(())
+}
+
+#[laravel::test]
+async fn la_ultima_guardada_sirve_sin_configurar_la_ia(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let http = client::fake().prevent_stray_requests();
+    let v = laravel::resolve::<Panel>().await?.actual().v;
+    let guardada = guardar(v, Criterio::Criticos, MONTO, "aprobar").await?;
+
+    let response = ultima(&app, &planeacion, "criticos", MONTO).await;
+    response.assert_ok();
+    assert_eq!(response.json(), esperado(&guardada, true));
+    http.assert_nothing_sent();
+    Ok(())
+}

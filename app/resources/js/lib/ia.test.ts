@@ -8,6 +8,9 @@ import {
     hechosCitados,
     IA_OCUPADA,
     leerIa,
+    leerUltimaGuardada,
+    SIN_GUARDADA,
+    textoGuardada,
     nombresConsultas,
     type Objecion,
     ordenarObjeciones,
@@ -269,5 +272,72 @@ describe('llamadas', () => {
         };
         responder(200, ok);
         expect(await pedirSegundaOpinion(45000000, 'criticos')).toEqual(ok);
+    });
+});
+
+describe('última opinión guardada', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+    const guardada = {
+        id: 7,
+        veredicto: 'aprobar',
+        objeciones: [],
+        mejora: null,
+        hechos: [],
+        consultas: [],
+        descartadas: 0,
+        modelo: 'm',
+        origen: 'Servidor del reto',
+        ms: 1200,
+        guardada: true,
+        guardada_en: '2026-12-10T14:21:00Z',
+        criterio: 'vulnerables',
+        monto: 10000,
+        coincide: false,
+    };
+
+    test('lee con GET y los parámetros del pedido, sin XSRF', async () => {
+        const f = vi.fn(async () => new Response(JSON.stringify(guardada), { status: 200 }));
+        vi.stubGlobal('fetch', f);
+        expect(await leerUltimaGuardada(45000000, 'criticos')).toEqual(guardada);
+        const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+        expect(url).toBe('/api/segunda-opinion/ultima?criterio=criticos&monto=45000000');
+        expect(init.method ?? 'GET').toBe('GET');
+        expect((init.headers as Record<string, string>).Accept).toBe('application/json');
+    });
+
+    test('404 es SIN_GUARDADA y los fallos dan un mensaje', async () => {
+        const responder = (status: number, cuerpo: unknown) =>
+            vi.stubGlobal(
+                'fetch',
+                vi.fn(async () => new Response(JSON.stringify(cuerpo), { status })),
+            );
+        expect(SIN_GUARDADA).toBe('Todavía no hay una opinión guardada para esta versión de datos.');
+        responder(404, { message: 'otro' });
+        expect(await leerUltimaGuardada(1, 'criticos')).toBe(SIN_GUARDADA);
+        responder(403, {});
+        expect(await leerUltimaGuardada(1, 'criticos')).toBe('Solo Planeación puede ver la última opinión guardada.');
+        responder(422, { errors: { monto: ['Escribe un monto.'] } });
+        expect(await leerUltimaGuardada(0, 'criticos')).toBe('Escribe un monto.');
+        responder(200, { otra: 1 });
+        expect(await leerUltimaGuardada(1, 'criticos')).toBe('La opinión guardada llegó incompleta.');
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => Promise.reject(new Error('red'))),
+        );
+        expect(await leerUltimaGuardada(1, 'criticos')).toBe('No se pudo conectar con el servidor.');
+    });
+
+    test('la banda dice cuándo se guardó y, si no coincide, sobre qué es', () => {
+        const fecha = textoGuardada('2026-12-10T14:21:00Z', true, 'criticos', 45000000);
+        expect(fecha).toMatch(/^Opinión guardada el 10 de diciembre de 2026 a las 9:21/);
+        expect(fecha).not.toContain('Es sobre');
+        const otra = textoGuardada('2026-12-10T14:21:00Z', false, 'vulnerables', 10000);
+        expect(otra).toMatch(/^Opinión guardada el 10 de diciembre de 2026/);
+        expect(otra).toContain('Es sobre Más vulnerables primero con');
+        expect(otra).toContain('no sobre la estrategia y el monto elegidos.');
+        expect(textoGuardada('no es fecha', true, 'criticos', 1)).toBe('Opinión guardada el no es fecha.');
+        expect(fecha).not.toMatch(/\.\./);
     });
 });
