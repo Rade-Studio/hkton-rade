@@ -135,7 +135,7 @@ function Resultado({ r, elegir }: { r: RespuestaVivienda; elegir: (zona: string)
                         Imprimir
                     </button>
                 </div>
-                <p className="et">Territorio Previene · Gestión del Riesgo</p>
+                <p className="et">Jiala · Gestión del Riesgo</p>
                 <h2>Ficha de prevención para tu familia</h2>
                 {v ? (
                     <>

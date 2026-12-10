@@ -1,10 +1,11 @@
 ---
-name: Territorio Previene
+name: Jiala
 description: Cada vista es una plancha de planeación sobre la Barranquilla real, con el riesgo en tramas y calor.
 colors:
-  tinta: "#15191e"
-  tinta-secundaria: "#3a414b"
-  tinta-suave: "#59616c"
+  marca: "#03a79a"
+  tinta: "#033b37"
+  tinta-secundaria: "#2c4f4b"
+  tinta-suave: "#4e6a66"
   trazo-campo: "#8a9099"
   filete: "#d6d8db"
   filete-suave: "#ecece7"
@@ -33,11 +34,11 @@ colors:
   clima-alerta: "#c62f2f"
   medida-reubicar: "#6b3fa0"
   medida-mitigar: "#1f5fbf"
-  medida-vigilar: "#59616c"
+  medida-vigilar: "#4e6a66"
   medida-comunicar: "#2f7d4a"
   aviso-fondo: "#fdf1d6"
   aviso-texto: "#7a4a00"
-  foco: "#1f5fbf"
+  foco: "#02756c"
 typography:
   cifra:
     fontFamily: "'Barlow', system-ui, sans-serif"
@@ -144,7 +145,7 @@ components:
     height: "44px"
 ---
 
-# Design System: Territorio Previene
+# Design System: Jiala
 
 ## Overview
 
@@ -181,9 +182,13 @@ Un plano en grises y agua acero; el color fuerte está reservado para la amenaza
 - **Cauce** (`cauce`): líneas de 2 px que no escalan con el acercamiento.
 - **Aviso** (`aviso-fondo`, `aviso-texto`): marcas de calidad del dato.
 
+### Marca
+- **Verde Jiala** (`marca`): solo en el logo (la diana y el marcador de la «i»). Con 3:1 sobre blanco no sirve para texto ni para datos.
+- **Foco** (`foco`): el verde de la marca oscurecido a 5,6:1, para el anillo de foco y los enlaces de acento.
+
 ### Neutral
-- **Tinta** (`tinta`): texto, filetes de las hojas, botón primario y pestaña abierta.
-- **Tinta secundaria y suave**: texto de apoyo y etiquetas. `tinta-suave` es el gris más claro permitido para texto.
+- **Tinta** (`tinta`): el verde profundo del nombre «jiala». Es el color del texto, de los filetes de las hojas, del botón primario y de la pestaña abierta (12,5:1 sobre blanco).
+- **Tinta secundaria y suave**: texto de apoyo y etiquetas, en la misma familia verde. `tinta-suave` es el tono más claro permitido para texto (5,9:1 sobre blanco).
 - **Papel** (`papel`) y **plano** (`plano`): las hojas y el fondo de tierra del plano.
 - **Filete** (`filete`, `filete-suave`): divisores internos de hojas y tablas.
 - **Agua, parque, calles**: la base cartográfica, siempre por debajo del dato.

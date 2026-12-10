@@ -16,7 +16,7 @@ web
 
 ## Product Purpose
 
-Territorio Previene responde en minutos dos preguntas:
+Jiala responde en minutos dos preguntas:
 
 - «¿Qué zonas atiendo primero, con qué medida y por qué?»
 - «¿Cuántos inmuebles críticos bajarían de nivel si se ejecuta el plan?»
@@ -31,7 +31,7 @@ Con ese puntaje arma un plan por zona y fija una meta de reducción. El éxito e
 
 ## Positioning
 
-El flujo municipal actual es reactivo: la inspección llega después del evento, las fichas no están geocodificadas y no hay un cruce periódico de los datos. Territorio Previene hace ese cruce antes del evento y lo repite cada vez que se cargan datos nuevos. Además:
+El flujo municipal actual es reactivo: la inspección llega después del evento, las fichas no están geocodificadas y no hay un cruce periódico de los datos. Jiala hace ese cruce antes del evento y lo repite cada vez que se cargan datos nuevos. Además:
 
 - **Un solo modelo para las tres amenazas.** Solo cambia la variable de intensidad.
 - **El puntaje se explica.** Cada inmueble muestra qué variables lo subieron.
@@ -84,7 +84,7 @@ El flujo municipal actual es reactivo: la inspección llega después del evento,
 
 ## Brand Commitments
 
-«Territorio Previene» es un nombre provisional. No hay logo, colores institucionales ni manual de marca que respetar.
+La marca es **Jiala**: una diana verde (`#03a79a`) junto al nombre en verde profundo (`#033b37`), con un marcador de mapa sobre la «i». El verde profundo es la tinta de la interfaz; el verde claro queda en el logo. Los colores de riesgo, amenaza, clima y medida no cambian con la marca.
 
 ## Evidence on Hand
 

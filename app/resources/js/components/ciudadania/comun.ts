@@ -21,7 +21,7 @@ export const CLIMA: Record<NivelClima, string> = {
     normal: '#3d7f4f',
     atencion: '#9a6f0b',
     alerta: '#c62f2f',
-    sin_datos: '#59616c',
+    sin_datos: '#4e6a66',
 };
 export const CLN: Record<NivelClima, string> = {
     normal: 'Normal',
@@ -37,7 +37,7 @@ export const PASOS = [
     'Recibe avisos si llueve fuerte',
 ];
 /** Sin dato publicado (zona con menos de 5 viviendas conocidas): gris y sin palabra de nivel. */
-export const GRIS = '#59616c';
+export const GRIS = '#4e6a66';
 
 /** Nivel de la zona con su puntaje medio y los umbrales del motor; nulo si el puntaje no se publica. */
 export function nivelZona(d: PanelDatos, z: Zona): Nivel | null {

@@ -5,23 +5,23 @@
     font-family: 'Barlow', system-ui, sans-serif;
     font-size: 16px;
     line-height: normal;
-    color: #15191e;
+    color: #033b37;
     background: #fff;
     font-variant-numeric: tabular-nums;
 }
 :where(.civ) a {
-    color: #15191e;
+    color: #033b37;
     text-underline-offset: 3px;
 }
 :where(.civ) a:hover {
-    color: #3a414b;
+    color: #2c4f4b;
 }
 .civ ::selection {
-    background: #15191e;
+    background: #033b37;
     color: #fff;
 }
 .civ ::placeholder {
-    color: #59616c;
+    color: #4e6a66;
     opacity: 1;
 }
 .civ button:focus-visible,
@@ -30,7 +30,7 @@
 .civ input:focus-visible,
 .civ textarea:focus-visible,
 .civ label.civ-archivo:focus-within {
-    outline: 2px solid #1f5fbf;
+    outline: 2px solid #02756c;
     outline-offset: 2px;
 }
 
@@ -42,7 +42,7 @@
     align-items: stretch;
     height: 56px;
     background: #fff;
-    border-bottom: 1px solid #15191e;
+    border-bottom: 1px solid #033b37;
 }
 .civ-marca {
     display: flex;
@@ -52,7 +52,7 @@
     border: 0;
     background: none;
     font: inherit;
-    color: #15191e;
+    color: #033b37;
     cursor: pointer;
 }
 .civ-marca span {
@@ -68,7 +68,7 @@
     border-left: 1px solid #d6d8db;
     font-size: 14px;
     font-weight: 600;
-    color: #59616c;
+    color: #4e6a66;
 }
 .civ-l123 {
     display: flex;
@@ -135,7 +135,7 @@
     max-width: 34em;
     font-size: 20px;
     line-height: 1.5;
-    color: #3a414b;
+    color: #2c4f4b;
 }
 .civ-cuerpo {
     font-size: 17px;
@@ -145,13 +145,13 @@
     margin: 14px 0 0;
 }
 .civ-suave {
-    color: #3a414b;
+    color: #2c4f4b;
 }
 .civ-nota {
     margin: 10px 0 0;
     font-size: 14px;
     line-height: 1.45;
-    color: #59616c;
+    color: #4e6a66;
 }
 .civ-error {
     margin: 10px 0 0;
@@ -163,7 +163,7 @@
     margin: 32px 0 0;
     padding: 0;
     list-style: none;
-    border-top: 1px solid #15191e;
+    border-top: 1px solid #033b37;
 }
 .civ-lista5 li {
     display: flex;
@@ -177,7 +177,7 @@
     width: 28px;
     height: 28px;
     box-sizing: border-box;
-    border: 1.5px solid #15191e;
+    border: 1.5px solid #033b37;
     border-radius: 2px;
     display: flex;
     align-items: center;
@@ -195,15 +195,15 @@
 .civ-otra {
     margin: 22px 0 0;
     font-size: 16px;
-    color: #3a414b;
+    color: #2c4f4b;
 }
 
 .civ-prim {
     min-height: 52px;
     padding: 0 24px;
-    border: 1px solid #15191e;
+    border: 1px solid #033b37;
     border-radius: 2px;
-    background: #15191e;
+    background: #033b37;
     color: #fff;
     font: inherit;
     font-size: 17px;
@@ -217,16 +217,16 @@
 .civ-prim:disabled {
     background: #c9ccd1;
     border-color: #c9ccd1;
-    color: #3a414b;
+    color: #2c4f4b;
     cursor: not-allowed;
 }
 .civ-sec {
     min-height: 52px;
     padding: 0 22px;
-    border: 1px solid #15191e;
+    border: 1px solid #033b37;
     border-radius: 2px;
     background: #fff;
-    color: #15191e;
+    color: #033b37;
     font: inherit;
     font-size: 17px;
     font-weight: 600;
@@ -248,13 +248,13 @@
     font: inherit;
     font-size: inherit;
     font-weight: 600;
-    color: #15191e;
+    color: #033b37;
     text-decoration: underline;
     text-underline-offset: 3px;
     cursor: pointer;
 }
 .civ-enlace:hover {
-    color: #3a414b;
+    color: #2c4f4b;
 }
 .civ-volver {
     display: inline-flex;
@@ -267,7 +267,7 @@
     font: inherit;
     font-size: 15px;
     font-weight: 600;
-    color: #15191e;
+    color: #033b37;
     cursor: pointer;
 }
 .civ-volver:hover {
@@ -285,7 +285,7 @@
     flex: none;
     font-size: 15px;
     font-weight: 600;
-    color: #3a414b;
+    color: #2c4f4b;
 }
 .civ-barras {
     flex: 1;
@@ -299,10 +299,10 @@
     background: #e4e4de;
 }
 .civ-barras span.civ-ok {
-    background: #15191e;
+    background: #033b37;
 }
 .civ-barras span.civ-aqui {
-    background: #15191e;
+    background: #033b37;
     opacity: 0.45;
 }
 
@@ -317,11 +317,11 @@
     margin: 40px -24px 0;
     padding: 14px 24px;
     background: #fff;
-    border-top: 1px solid #15191e;
+    border-top: 1px solid #033b37;
 }
 .civ-navpasos .civ-falta {
     font-size: 14px;
-    color: #59616c;
+    color: #4e6a66;
     text-align: right;
 }
 .civ-navpasos .civ-der {
@@ -340,7 +340,7 @@
     background: #fff;
     font: inherit;
     font-size: 18px;
-    color: #15191e;
+    color: #033b37;
 }
 textarea.civ-in {
     min-height: 110px;
@@ -353,12 +353,12 @@ textarea.civ-in {
     margin: 20px 0 6px;
     font-size: 15px;
     font-weight: 600;
-    color: #3a414b;
+    color: #2c4f4b;
 }
 .civ-et i {
     font-style: normal;
     font-weight: 400;
-    color: #59616c;
+    color: #4e6a66;
 }
 .civ-buscar {
     display: flex;
@@ -391,7 +391,7 @@ textarea.civ-in {
 }
 .civ-ficha {
     padding: 16px 20px 18px;
-    border: 1px solid #15191e;
+    border: 1px solid #033b37;
     border-top: 0;
     border-radius: 0 0 2px 2px;
 }
@@ -404,7 +404,7 @@ textarea.civ-in {
 .civ-ficha .civ-dat {
     margin: 4px 0 0;
     font-size: 15px;
-    color: #3a414b;
+    color: #2c4f4b;
 }
 .civ-hoy {
     display: flex;
@@ -427,7 +427,7 @@ textarea.civ-in {
 .civ-casa {
     margin-top: 16px;
     padding: 14px 16px;
-    border: 1px solid #15191e;
+    border: 1px solid #033b37;
     border-radius: 2px;
 }
 .civ-plegable {
@@ -440,7 +440,7 @@ textarea.civ-in {
     margin: 16px 0 0;
     padding: 0;
     list-style: none;
-    border-top: 1px solid #15191e;
+    border-top: 1px solid #033b37;
 }
 .civ-ingred li {
     display: grid;
@@ -468,10 +468,10 @@ textarea.civ-in {
 }
 .civ-tabla .civ-cab {
     min-height: 34px;
-    border-bottom: 1px solid #15191e;
+    border-bottom: 1px solid #033b37;
     font-size: 14px;
     font-weight: 600;
-    color: #59616c;
+    color: #4e6a66;
 }
 .civ-tabla .civ-r {
     text-align: right;
@@ -487,7 +487,7 @@ textarea.civ-in {
 .civ-segs {
     display: flex;
     margin-top: 18px;
-    border: 1px solid #15191e;
+    border: 1px solid #033b37;
     border-radius: 2px;
     max-width: 440px;
 }
@@ -496,12 +496,12 @@ textarea.civ-in {
     min-height: 44px;
     padding: 0 10px;
     border: 0;
-    border-left: 1px solid #15191e;
+    border-left: 1px solid #033b37;
     background: #fff;
     font: inherit;
     font-size: 15px;
     font-weight: 600;
-    color: #15191e;
+    color: #033b37;
     cursor: pointer;
 }
 .civ-seg:first-child {
@@ -511,7 +511,7 @@ textarea.civ-in {
     background: #f1f1ec;
 }
 .civ-seg.civ-on {
-    background: #15191e;
+    background: #033b37;
     color: #fff;
 }
 .civ-h3 {
@@ -571,7 +571,7 @@ textarea.civ-in {
 }
 .civ-orden span {
     font-size: 17px;
-    color: #3a414b;
+    color: #2c4f4b;
 }
 .civ-medida {
     margin: 12px 0 0;
@@ -580,7 +580,7 @@ textarea.civ-in {
 }
 .civ-mez {
     margin-top: 14px;
-    border-top: 1px solid #15191e;
+    border-top: 1px solid #033b37;
 }
 .civ-mez div {
     display: flex;
@@ -598,7 +598,7 @@ textarea.civ-in {
     margin: 20px 0 0;
     font-size: 16px;
     line-height: 1.45;
-    color: #3a414b;
+    color: #2c4f4b;
     cursor: pointer;
 }
 .civ-check input {
@@ -606,7 +606,7 @@ textarea.civ-in {
     height: 22px;
     margin: 1px 0 0;
     flex: none;
-    accent-color: #15191e;
+    accent-color: #033b37;
 }
 .civ-listo {
     margin-top: 20px;
@@ -630,7 +630,7 @@ textarea.civ-in {
     margin: 24px 0 8px;
     font-size: 15px;
     font-weight: 600;
-    color: #3a414b;
+    color: #2c4f4b;
 }
 .civ-op {
     display: flex;
@@ -654,8 +654,8 @@ textarea.civ-in {
     background: #f6f6f3;
 }
 .civ-op.civ-on {
-    background: #15191e;
-    border-color: #15191e;
+    background: #033b37;
+    border-color: #033b37;
     color: #fff;
 }
 .civ-op input {
@@ -703,13 +703,13 @@ label.civ-archivo input {
 .civ-radicado {
     margin-top: 22px;
     padding: 20px;
-    border: 1px solid #15191e;
+    border: 1px solid #033b37;
     border-radius: 2px;
 }
 .civ-radicado span {
     display: block;
     font-size: 15px;
-    color: #3a414b;
+    color: #2c4f4b;
 }
 .civ-radicado b {
     display: block;
@@ -735,7 +735,7 @@ label.civ-archivo input {
 }
 .civ-ir {
     margin-top: 32px;
-    border-top: 1px solid #15191e;
+    border-top: 1px solid #033b37;
 }
 .civ-ir button {
     display: flex;
@@ -750,7 +750,7 @@ label.civ-archivo input {
     font: inherit;
     font-size: 18px;
     font-weight: 600;
-    color: #15191e;
+    color: #033b37;
     text-align: left;
     cursor: pointer;
 }
@@ -761,7 +761,7 @@ label.civ-archivo input {
     display: block;
     font-size: 15px;
     font-weight: 400;
-    color: #59616c;
+    color: #4e6a66;
 }
 
 .civ-aviso {
@@ -787,7 +787,7 @@ label.civ-archivo input {
 }
 .civ-ciudad {
     margin-top: 20px;
-    border-top: 1px solid #15191e;
+    border-top: 1px solid #033b37;
 }
 .civ-fz {
     display: grid;
@@ -800,10 +800,10 @@ label.civ-archivo input {
 }
 .civ-fz.civ-cab {
     min-height: 36px;
-    border-bottom: 1px solid #15191e;
+    border-bottom: 1px solid #033b37;
     font-size: 14px;
     font-weight: 600;
-    color: #59616c;
+    color: #4e6a66;
 }
 .civ-fz.civ-tuya {
     background: #ebebe4;
@@ -817,7 +817,7 @@ label.civ-archivo input {
     display: block;
     font-size: 14px;
     font-weight: 400;
-    color: #59616c;
+    color: #4e6a66;
 }
 .civ-fz .civ-tu {
     margin-left: 8px;
@@ -840,7 +840,7 @@ label.civ-archivo input {
     margin: 20px -100px 0;
     overflow: hidden;
     background: #f3f3f0;
-    border: 1px solid #15191e;
+    border: 1px solid #033b37;
     border-radius: 2px;
 }
 .civ-zoom {
@@ -849,7 +849,7 @@ label.civ-archivo input {
     bottom: 16px;
     display: flex;
     background: #fff;
-    border: 1px solid #15191e;
+    border: 1px solid #033b37;
     border-radius: 2px;
 }
 .civ-zoom button {
@@ -859,7 +859,7 @@ label.civ-archivo input {
     border: 0;
     border-left: 1px solid #d6d8db;
     background: #fff;
-    color: #15191e;
+    color: #033b37;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -878,7 +878,7 @@ label.civ-archivo input {
     align-items: center;
     padding: 16px 0 0;
     font-size: 14px;
-    color: #3a414b;
+    color: #2c4f4b;
 }
 .civ-leyenda span {
     display: flex;
@@ -891,7 +891,7 @@ label.civ-archivo input {
     border-top: 1px solid #d6d8db;
     font-size: 14px;
     line-height: 1.5;
-    color: #59616c;
+    color: #4e6a66;
 }
 .civ-pie p {
     margin: 0;
@@ -1020,7 +1020,7 @@ label.civ-archivo input {
 }
 .civ-sec:disabled {
     border-color: #c9ccd1;
-    color: #59616c;
+    color: #4e6a66;
     cursor: not-allowed;
 }
 .civ-imp {
@@ -1064,7 +1064,7 @@ label.civ-archivo input {
         margin: 6px 0 0;
     }
     .civ-imp-et {
-        color: #59616c;
+        color: #4e6a66;
     }
 }
 

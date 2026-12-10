@@ -72,7 +72,7 @@ function Ficha({ d, k, cerrar }: { d: PanelDatos; k: number; cerrar: () => void 
                     Cerrar
                 </button>
             </div>
-            <p className="et">Territorio Previene · Gestión del Riesgo</p>
+            <p className="et">Jiala · Gestión del Riesgo</p>
             <h2>Ficha de prevención para tu familia</h2>
             <div className={`nivel-g niv-${i.n}`}>Riesgo {NOM[i.n].toUpperCase()}</div>
             <p>

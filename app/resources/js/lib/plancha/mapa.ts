@@ -3,7 +3,7 @@ import type { NivelClima, Nivel } from '../../types/panel';
 
 /** Tokens de design/plancha/DESIGN.md que usa el mapa (MapLibre no lee variables CSS). */
 export const PL = {
-    tinta: '#15191e',
+    tinta: '#033b37',
     plano: '#f3f3f0',
     agua: '#cbdde6',
     aguaRotulo: '#4a7387',

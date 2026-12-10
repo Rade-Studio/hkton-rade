@@ -19,7 +19,7 @@ export default function Login() {
 
     return (
         <>
-            <Head title="Ingresar — Territorio Previene" />
+            <Head title="Ingresar — Jiala" />
             <div className="ing">
                 <div className="ing-plano">
                     <MapaVista />
@@ -37,8 +37,9 @@ export default function Login() {
 
                 <main className="ing-lado">
                     <div className="ing-marca">
-                        <Logo tam={30} />
-                        <h1>Territorio Previene</h1>
+                        <h1>
+                            <Logo junto alto={48} alt="Jiala" />
+                        </h1>
                     </div>
                     <p className="ing-lema">Qué zonas atender primero, con qué medida y por qué.</p>
                     <Form action="/login" method="post" aria-label="Ingresar">

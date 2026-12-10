@@ -126,7 +126,7 @@ export const COLOR_ESTADO: Record<EstadoIntervencion, string> = {
     aprobada: '#1f5fbf',
     en_ejecucion: '#9a6f0b',
     verificada: '#2f7d4a',
-    cancelada: '#59616c',
+    cancelada: '#4e6a66',
 };
 
 export interface Paso {

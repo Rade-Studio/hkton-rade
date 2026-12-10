@@ -262,8 +262,7 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
 
             <div className="pl-hoja pl-rotulo">
                 <div className="pl-rotulo-nom">
-                    <Logo />
-                    <p>Territorio Previene</p>
+                    <Logo junto alto={28} alt="Jiala" />
                 </div>
                 <div className="pl-rotulo-cta">
                     <span className="pl-et">{ROLES[rol].nom}</span>
@@ -549,7 +548,7 @@ function Convenciones({
                         </span>
                         <span>
                             <svg width="14" height="12" aria-hidden="true">
-                                <path d="M7 1L13 11H1Z" fill="#15191e" />
+                                <path d="M7 1L13 11H1Z" fill="#033b37" />
                             </svg>
                             Estación, mm 24 h
                         </span>
@@ -589,14 +588,14 @@ function BarraPlancha({ m, cod, nom, panel }: { m: Mapa | null; cod: string; nom
             </div>
             <div className="pl-barra-esc">
                 <svg width={esc.px} height="8" aria-hidden="true">
-                    <rect x="0" y="1" width={esc.px / 2} height="6" fill="#15191e" />
-                    <rect x={esc.px / 2} y="1" width={esc.px / 2} height="6" fill="#fff" stroke="#15191e" />
+                    <rect x="0" y="1" width={esc.px / 2} height="6" fill="#033b37" />
+                    <rect x={esc.px / 2} y="1" width={esc.px / 2} height="6" fill="#fff" stroke="#033b37" />
                 </svg>
                 <span>{esc.etiqueta}</span>
             </div>
             <div className="pl-barra-norte">
                 <svg width="20" height="30" viewBox="0 0 20 30" role="img" aria-label="Norte">
-                    <path d="M10 2L16 20L10 16L4 20Z" fill="#15191e" />
+                    <path d="M10 2L16 20L10 16L4 20Z" fill="#033b37" />
                     <text
                         x="10"
                         y="29"

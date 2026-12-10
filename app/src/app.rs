@@ -2,6 +2,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use laravel::config::sms::Telnyx;
 use laravel::foundation::ApplicationBuilder;
+use laravel::head::{Head, Icon, ImageType};
 use laravel::prelude::*;
 use laravel::{Application, inertia, model};
 
@@ -16,6 +17,10 @@ laravel::db::migrations!(fn migrations = "database/migrations");
 
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
+        // Sin esto el título del HTML inicial sería APP_NAME («Laravel») hasta que hidrata React.
+        .with_head(|head, _| {
+            head.defaults(Head::new().title("Jiala").icon(Icon::new("/favicon.svg").mime(ImageType::Svg)));
+        })
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_config(|config, env| {

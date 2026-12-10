@@ -260,7 +260,7 @@ pub fn texto(zona: &Zona, nivel: NivelAviso) -> String {
     let nombre: String = gsm(&zona.nombre).chars().take(40).collect();
 
     format!(
-        "Previene {etiqueta}: {nombre} ({}). {que_hacer} Prueba: llegaria a {} hogares.",
+        "Jiala {etiqueta}: {nombre} ({}). {que_hacer} Prueba: llegaria a {} hogares.",
         zona.id, zona.hogares
     )
 }

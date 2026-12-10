@@ -1,20 +1,17 @@
 import { Head, Link } from '@inertiajs/react';
 
 import '../../css/ciudadania.css';
+import { Logo } from '../components/plancha/Logo';
 
 /** «Política de tratamiento de datos» (Ley 1581 de 2012): pública, con la versión que se acepta. */
 export default function Politica({ version }: { version: string }) {
     return (
         <>
-            <Head title="Política de tratamiento de datos — Territorio Previene" />
+            <Head title="Política de tratamiento de datos — Jiala" />
             <div className="civ">
                 <header className="civ-barra">
                     <Link className="civ-marca" href="/publico" aria-label="Ir a la consulta ciudadana">
-                        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-                            <rect x="1" y="1" width="20" height="20" fill="none" stroke="#15191e" strokeWidth="1.5" />
-                            <path d="M1 13L13 1M1 21L21 1M9 21L21 9" stroke="#a61b1b" strokeWidth="1.5" />
-                        </svg>
-                        <span>Territorio Previene</span>
+                        <Logo junto alto={28} />
                     </Link>
                     <div className="civ-celda">Ciudadanía</div>
                     <a className="civ-l123" href="tel:123">
@@ -91,8 +88,7 @@ export default function Politica({ version }: { version: string }) {
                         <h2 className="civ-h3">Canal de contacto</h2>
                         <p>
                             Para ejercer tus derechos, escribe a la Alcaldía de Barranquilla por sus canales de atención
-                            al ciudadano, indicando «Territorio Previene» y tu solicitud. Para una emergencia, llama a
-                            la Línea 123.
+                            al ciudadano, indicando «Jiala» y tu solicitud. Para una emergencia, llama a la Línea 123.
                         </p>
 
                         <div className="civ-acciones">

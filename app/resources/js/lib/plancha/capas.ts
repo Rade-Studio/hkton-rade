@@ -310,7 +310,7 @@ export function marcasEstaciones(d: PanelDatos, mm: Record<string, number>): Mar
         const el = document.createElement('div');
         el.style.cssText = 'display:flex;flex-direction:column;align-items:center;pointer-events:none';
         el.innerHTML =
-            '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><path d="M8 1 L15 13 H1 Z" fill="#15191e" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+            '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><path d="M8 1 L15 13 H1 Z" fill="#033b37" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>';
         const t = document.createElement('span');
         t.style.cssText = ROTULO;
         t.textContent = mm[e.id] != null ? `${e.nom} · ${Math.round(mm[e.id])} mm` : e.nom;
