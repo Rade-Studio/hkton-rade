@@ -106,8 +106,13 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # deploy: despliega en Coolify lo que llegó a main, nunca lo propuesto. Solo en
-  # push a main del repositorio original (no en PR ni en forks) y solo si pasaron
-  # motor, app y web en el mismo commit.
+  # push a main del repositorio original (no en PR ni en forks).
+  #
+  # No espera a motor, app ni web: esas pruebas ya pasaron en el pull request (son
+  # comprobaciones obligatorias para fusionar en main) y repetirlas antes de
+  # desplegar duplicaba la espera. En main siguen corriendo, en paralelo con el
+  # despliegue, para avisar si algo se rompió y para dejar la caché de
+  # compilación que usan los pull requests siguientes.
   #
   # Secretos del entorno `production` de GitHub (solo main puede desplegar en él):
   # COOLIFY_URL, COOLIFY_TOKEN y COOLIFY_APP_UUID_PRODUCTION. El token necesita
@@ -118,7 +123,6 @@ jobs:
   # ---------------------------------------------------------------------------
   deploy:
     name: Despliegue
-    needs: [motor, app, web]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Rade-Studio/hkton-rade'
     runs-on: ubuntu-latest
     timeout-minutes: 30
