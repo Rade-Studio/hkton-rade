@@ -1,0 +1,156 @@
+/* Hoja Visitas de Campo (vis de Main.dc.html) y formulario de la visita con el sistema de la plancha. */
+.pl-card:has(> .plv) {
+    padding: 12px 6px;
+}
+.plv-cab {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0 10px 10px;
+    border-bottom: 1px solid var(--tinta);
+}
+.plv-cab > div + div {
+    padding-left: 12px;
+    border-left: 1px solid var(--filete);
+}
+.plancha .plv-cab .cifra {
+    font-size: 32px;
+}
+.plv-fila {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 50px;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--filete-suave);
+}
+.plancha .plv-nom {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+}
+.plv-nom > span > * {
+    display: block;
+}
+.plv-nom b {
+    font-weight: 600;
+}
+.plv-nom .plv-sub {
+    display: flex;
+    font-size: 12px;
+    color: var(--tinta-suave);
+    white-space: pre;
+}
+.plv-sub > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.plv-nom > span {
+    min-width: 0;
+    flex: 1;
+}
+.plv-sub > span + span {
+    flex: none;
+}
+.plancha .plv-acc-fila {
+    flex: none;
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
+}
+.plancha .plv-acc-fila.seg {
+    flex: none;
+    border: 1px solid var(--tinta);
+    border-radius: 2px;
+    font-weight: 600;
+}
+.plv-aviso {
+    margin: 8px !important;
+    padding: 6px 8px;
+    border-radius: 2px;
+    background: var(--aviso-fondo);
+    color: var(--aviso-texto);
+    font-size: 13px;
+    font-weight: 600;
+}
+.plancha .plv-aviso .seg {
+    display: inline-block;
+    margin-top: 6px;
+    border: 1px solid var(--tinta);
+    border-radius: 2px;
+}
+
+/* formulario */
+.plv-form {
+    padding: 0 10px;
+}
+.plancha .plv-volver {
+    width: auto;
+    margin: -4px 0 8px -8px;
+    min-height: 34px;
+    font-size: 13px;
+    font-weight: 600;
+}
+.plv-sec {
+    margin: 14px 0 0 !important;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+.plv-sec legend {
+    padding: 0;
+    margin-bottom: 4px;
+}
+.plancha .plv-form .sel-in {
+    margin-bottom: 0;
+}
+.plancha .plv-form textarea.sel-in {
+    padding: 8px;
+    resize: vertical;
+    line-height: 1.4;
+}
+.plv-op {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    min-height: 32px;
+    padding: 6px 0;
+    font-size: 14px;
+    cursor: pointer;
+}
+.plv-op input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+    accent-color: var(--tinta);
+}
+.plancha .plv-foto,
+.plancha .plv-acc .seg {
+    flex: none;
+    min-height: 40px;
+    border: 1px solid var(--tinta);
+    border-radius: 2px;
+    font-weight: 600;
+}
+.plancha .plv-foto {
+    margin-top: 8px;
+}
+.plv-acc {
+    position: sticky;
+    bottom: -12px;
+    margin: 14px -10px 0;
+    padding: 10px 10px 12px;
+    background: var(--papel);
+    border-top: 1px solid var(--tinta);
+}
+.plv-acc > div {
+    display: flex;
+    gap: 8px;
+}
+.plv-acc .prim {
+    flex: 1;
+}
+.plv-acc .plv-aviso {
+    margin: 0 0 8px !important;
+}
