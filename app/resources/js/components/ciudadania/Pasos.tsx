@@ -1,5 +1,6 @@
-import type { Dispatch, SetStateAction } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 
+import { CEL_ERRADO, celMal, celOk, darDeBaja, inscribir } from '../../lib/ciudadania';
 import { mismoBarrio } from '../../lib/direccion';
 import { buscarVivienda, type RespuestaVivienda } from '../../lib/vivienda';
 import type { Medida, Nivel, PanelDatos, TipoAmenaza } from '../../types/panel';
@@ -19,7 +20,9 @@ import {
     conteo,
     nivelZona,
     ordenRiesgo,
+    soloCel,
 } from './comun';
+import { Consentimiento } from './Consentimiento';
 import { FichaImprimible } from './FichaImprimible';
 
 export interface EstadoPasos {
@@ -147,6 +150,7 @@ function HoyClima({ d, id }: { d: PanelDatos; id: string }) {
 }
 
 function Paso1({ d, s, set }: { d: PanelDatos; s: EstadoPasos; set: Props['set'] }) {
+    const [acepta, setAcepta] = useState(false);
     const buscar = (t: string, alEscribir: boolean) => {
         const b = d.barrios.find((x) => mismoBarrio(x.b, t));
         set((x) => {
@@ -165,6 +169,7 @@ function Paso1({ d, s, set }: { d: PanelDatos; s: EstadoPasos; set: Props['set']
             direccion: s.dir ?? '',
             clave: s.clave ?? '',
             zona: zona ?? s.zona ?? undefined,
+            acepta,
         });
         set((x) => {
             const y = { ...x, res: r, buscando: false };
@@ -279,14 +284,24 @@ function Paso1({ d, s, set }: { d: PanelDatos; s: EstadoPasos; set: Props['set']
                                 }))
                             }
                         />
-                        <div style={{ marginTop: 16 }}>
+                        <Consentimiento id="acepta-viv" acepta={acepta} setAcepta={setAcepta}>
+                            Autorizo consultar mi vivienda con estos datos.
+                        </Consentimiento>
+                        <div
+                            style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}
+                        >
                             <button
                                 className="civ-sec civ-chico"
-                                disabled={s.buscando}
+                                disabled={s.buscando || !acepta}
                                 onClick={() => void consultar()}
                             >
                                 Consultar mi vivienda
                             </button>
+                            {!acepta && (
+                                <span className="civ-nota" style={{ margin: 0 }}>
+                                    Acepta la política para consultar.
+                                </span>
+                            )}
                         </div>
                         {r?.estado === 'error' && (
                             <p className="civ-error" role="status">
@@ -531,19 +546,126 @@ function Paso4({ d, s }: { d: PanelDatos; s: EstadoPasos }) {
 }
 
 function Paso5({ d, s }: { d: PanelDatos; s: EstadoPasos }) {
-    const z = s.zona ? d.zonas[s.zona] : null;
+    const [cel, setCel] = useState('');
+    const [zona, setZona] = useState(s.zona ?? '');
+    const [acepta, setAcepta] = useState(false);
+    const [enviando, setEnviando] = useState(false);
+    const [error, setError] = useState('');
+    const [listo, setListo] = useState<{ cel: string; zona: string } | null>(null);
+    const [celBaja, setCelBaja] = useState('');
+    const [baja, setBaja] = useState('');
+    const z = zona ? d.zonas[zona] : null;
+    const listoPara = acepta && !!z && celOk(cel);
+    const recibir = async () => {
+        setEnviando(true);
+        setError('');
+        const r = await inscribir(cel, zona, acepta);
+        setEnviando(false);
+        if (r.ok) setListo({ cel: r.datos.celular, zona: z?.nom ?? zona });
+        else setError(r.message);
+    };
+    const bajar = async () => {
+        const r = await darDeBaja(celBaja);
+        setBaja(r.ok ? r.datos.message : r.message);
+    };
     return (
         <div className="civ-cuerpo">
-            <p className="civ-suave">
-                Te mandamos un mensaje de texto (SMS) cuando la lluvia en tu zona supera el límite que puede causar una
-                emergencia{z?.umbral != null ? ` (${z.umbral} mm en una hora en ${z.nom})` : ''}. Es opcional.
-            </p>
-            <div className="civ-casa">
-                <p style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Autorízalo en la visita</p>
-                <p className="civ-nota" style={{ marginTop: 6 }}>
-                    El funcionario anota tu celular y si aceptas recibir avisos. Tu número solo se usa para avisarte y
-                    no se publica. La inscripción en línea todavía no está disponible.
-                </p>
+            {!listo ? (
+                <>
+                    <p className="civ-suave">
+                        Te mandamos un mensaje de texto (SMS) cuando la lluvia en tu zona supera el límite que puede
+                        causar una emergencia{z?.umbral != null ? ` (${z.umbral} mm en una hora en ${z.nom})` : ''}. Es
+                        opcional.
+                    </p>
+                    <label className="civ-et" htmlFor="contacto">
+                        Número de celular
+                    </label>
+                    <input
+                        id="contacto"
+                        className="civ-in"
+                        type="tel"
+                        inputMode="numeric"
+                        autoComplete="tel-national"
+                        maxLength={12}
+                        placeholder="Ej.: 300 123 4567"
+                        style={{ maxWidth: 280 }}
+                        aria-describedby="cel-ayuda"
+                        value={cel}
+                        onChange={(e) => setCel(soloCel(e.target.value))}
+                    />
+                    <p id="cel-ayuda" className="civ-nota" style={{ marginTop: 6 }}>
+                        10 dígitos, sin el +57.
+                    </p>
+                    {celMal(cel) && (
+                        <p className="civ-error" style={{ marginTop: 6 }}>
+                            {CEL_ERRADO}
+                        </p>
+                    )}
+                    <label className="civ-et" htmlFor="zona-al">
+                        Zona
+                    </label>
+                    <select id="zona-al" className="civ-in" value={zona} onChange={(e) => setZona(e.target.value)}>
+                        <option value="">Elige tu zona</option>
+                        {Object.keys(d.zonas).map((id) => (
+                            <option key={id} value={id}>
+                                {d.zonas[id].nom}
+                            </option>
+                        ))}
+                    </select>
+                    <Consentimiento id="acepta-sms" acepta={acepta} setAcepta={setAcepta}>
+                        Acepto recibir avisos de mi zona por SMS. Mi número solo se usa para avisarme y puedo darme de
+                        baja cuando quiera.
+                    </Consentimiento>
+                    <div style={{ marginTop: 20 }}>
+                        <button className="civ-prim" disabled={!listoPara || enviando} onClick={() => void recibir()}>
+                            Recibir avisos
+                        </button>
+                    </div>
+                    {error && (
+                        <p className="civ-error" role="status">
+                            {error}
+                        </p>
+                    )}
+                </>
+            ) : (
+                <div className="civ-listo" role="status">
+                    <b>Listo</b>
+                    <p style={{ margin: '6px 0 0' }}>
+                        Te mandaremos un SMS al {listo.cel} si {listo.zona} entra en alerta.
+                    </p>
+                    <p className="civ-nota" style={{ marginTop: 6 }}>
+                        Prototipo del reto: por ahora los SMS reales solo llegan a los celulares de prueba del equipo.
+                    </p>
+                </div>
+            )}
+            <div className="civ-baja">
+                <label className="civ-et" htmlFor="cel-baja" style={{ marginTop: 0 }}>
+                    ¿Ya no quieres avisos? Escribe tu celular para darte de baja
+                </label>
+                <div className="civ-buscar">
+                    <input
+                        id="cel-baja"
+                        className="civ-in"
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={12}
+                        placeholder="Ej.: 300 123 4567"
+                        style={{ maxWidth: 280 }}
+                        value={celBaja}
+                        onChange={(e) => {
+                            setCelBaja(soloCel(e.target.value));
+                            setBaja('');
+                        }}
+                    />
+                    <button className="civ-sec civ-chico" disabled={!celOk(celBaja)} onClick={() => void bajar()}>
+                        Darme de baja
+                    </button>
+                </div>
+                {baja && (
+                    <p className="civ-nota" role="status">
+                        {baja}
+                    </p>
+                )}
             </div>
         </div>
     );

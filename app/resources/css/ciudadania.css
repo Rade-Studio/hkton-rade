@@ -1067,3 +1067,32 @@ label.civ-archivo input {
         color: #59616c;
     }
 }
+
+/* Política de tratamiento de datos y casillas de aceptación (Ley 1581). */
+.civ-politica p {
+    margin: 10px 0 0;
+    font-size: 17px;
+    line-height: 1.5;
+}
+.civ-politica .civ-nota {
+    font-size: 15px;
+}
+.civ-politica .civ-lista {
+    font-size: 17px;
+}
+.civ-politica a.civ-prim {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+.civ-politica a.civ-prim:hover {
+    color: #fff;
+}
+.civ-check a {
+    font-weight: 600;
+}
+.civ-baja {
+    margin-top: 28px;
+    padding-top: 18px;
+    border-top: 1px solid #ecece7;
+}

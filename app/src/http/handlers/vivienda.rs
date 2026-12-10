@@ -3,7 +3,7 @@ use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
 use serde_json::{Value, json};
 
-use crate::models::Rol;
+use crate::models::{Consentimiento, Finalidad, Rol};
 use crate::services::panel::Panel;
 
 /// Mi vivienda: la familia elige su barrio y, si tiene la clave que le dejó la visita, escribe
@@ -22,6 +22,8 @@ pub struct Consulta {
     zona: Option<String>,
     #[validate(max_length(80).message("Elige tu barrio de la lista."))]
     barrio: Option<String>,
+    #[validate(accepted.message("Para seguir, acepta la política de tratamiento de datos."))]
+    acepta: bool,
 }
 
 const BARRIO_DESCONOCIDO: &str = "Elige tu barrio de la lista.";
@@ -78,6 +80,8 @@ pub async fn store(consulta: ValidRequest<Consulta>) -> laravel::Result<Response
     }
     if consulta.clave.is_some() && respuesta["estado"] != "vivienda" {
         rate_limit::hit(&llave_claves, limite_claves).await?;
+    } else {
+        Consentimiento::registrar(Finalidad::Vivienda, ip).await?;
     }
 
     Ok(Json(respuesta).into_response())
@@ -85,11 +89,7 @@ pub async fn store(consulta: ValidRequest<Consulta>) -> laravel::Result<Response
 
 /// Zonas públicas del barrio, según la lista que recibe la Consulta pública; sin mayúsculas ni tildes.
 fn zonas_del_barrio(publico: &Value, barrio: &str) -> Option<Vec<String>> {
-    let buscado = plegar(barrio);
-    let b = publico["barrios"]
-        .as_array()?
-        .iter()
-        .find(|b| b["b"].as_str().is_some_and(|n| plegar(n) == buscado))?;
+    let b = barrio_publico(publico, barrio)?;
 
     Some(
         b["z"]
@@ -100,6 +100,15 @@ fn zonas_del_barrio(publico: &Value, barrio: &str) -> Option<Vec<String>> {
             .map(String::from)
             .collect(),
     )
+}
+
+/// El barrio de la lista pública que coincide con `barrio`, sin mayúsculas ni tildes.
+pub(crate) fn barrio_publico<'a>(publico: &'a Value, barrio: &str) -> Option<&'a Value> {
+    let buscado = plegar(barrio);
+    publico["barrios"]
+        .as_array()?
+        .iter()
+        .find(|b| b["b"].as_str().is_some_and(|n| plegar(n) == buscado))
 }
 
 fn plegar(texto: &str) -> String {

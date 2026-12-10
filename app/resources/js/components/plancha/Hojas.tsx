@@ -13,12 +13,12 @@ import { CargarHoja } from '../panel/secciones/Cargar';
 import { useZonas } from '../panel/secciones/Condicion';
 import { FuentesHoja } from '../panel/secciones/Fuentes';
 import { PlanExtras } from '../panel/secciones/Plan';
-import Visitas from './VisitasHoja';
+import Visitas, { ReportesLista } from './VisitasHoja';
 import { ClimaEsc, ClimaHoy, ClimaSep } from './Clima';
 
 export type Pest = 'resumen' | 'filtros' | 'prioridad' | 'plan' | 'clima' | 'datos' | 'visitas' | 'zona' | 'inmueble';
 export type VistaClima = 'hoy' | 'sep' | 'esc';
-export type VistaDatos = 'cal' | 'fue' | 'car';
+export type VistaDatos = 'cal' | 'fue' | 'car' | 'rep';
 
 export interface PropsHoja {
     rol: Exclude<Rol, 'publico'>;
@@ -331,11 +331,14 @@ function Datos({ vd, setVd, elegirInm }: PropsHoja) {
                     ['cal', 'Calidad'],
                     ['fue', 'Fuentes'],
                     ['car', 'Cargar'],
+                    ['rep', 'Reportes'],
                 ]}
                 v={vd}
                 set={setVd}
             />
-            {vd === 'cal' ? (
+            {vd === 'rep' ? (
+                <ReportesLista zona={null} />
+            ) : vd === 'cal' ? (
                 <div className="pl-rejilla">
                     <CalidadHoja elegirInm={elegirInm} />
                 </div>

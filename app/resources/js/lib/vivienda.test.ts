@@ -28,22 +28,30 @@ describe('formularioVivienda', () => {
 
 describe('cuerpoVivienda', () => {
     test('sin clave no envía la dirección', () => {
-        expect(cuerpoVivienda({ barrio: 'Centro', direccion: 'Calle 60 # 28-12', clave: ' ' })).toEqual({
+        expect(cuerpoVivienda({ barrio: 'Centro', direccion: 'Calle 60 # 28-12', clave: ' ', acepta: true })).toEqual({
             barrio: 'Centro',
             direccion: null,
             clave: null,
             zona: null,
+            acepta: true,
         });
     });
 
     test('con clave envía la dirección y la clave', () => {
-        expect(cuerpoVivienda({ barrio: '', direccion: 'Calle 60 # 28-12', clave: 'AB12CD34', zona: 'ZT-01' })).toEqual(
-            {
-                barrio: null,
+        expect(
+            cuerpoVivienda({
+                barrio: '',
                 direccion: 'Calle 60 # 28-12',
                 clave: 'AB12CD34',
                 zona: 'ZT-01',
-            },
-        );
+                acepta: false,
+            }),
+        ).toEqual({
+            barrio: null,
+            direccion: 'Calle 60 # 28-12',
+            clave: 'AB12CD34',
+            zona: 'ZT-01',
+            acepta: false,
+        });
     });
 });
