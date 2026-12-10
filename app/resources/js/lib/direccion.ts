@@ -73,6 +73,11 @@ export function plegar(texto: string): string {
 }
 
 export function leerDireccion(texto: string): Direccion {
+    return leer(texto)[0];
+}
+
+/** La dirección leída y si el texto nombra la vía (sin ella es parte de una dirección). */
+function leer(texto: string): [Direccion, boolean] {
     const tokens = plegar(texto)
         .replace(/n\s*[°º]/g, ' # ')
         .replace(/[°º]/g, ' # ')
@@ -93,31 +98,72 @@ export function leerDireccion(texto: string): Direccion {
     else if (a) d.via = a;
 
     let etapa = 0;
+    const palabra = (t: string) => (t === 'bis' ? 'Bis' : (CARDINAL[t] ?? t.toUpperCase()));
     const letra = (campo: 'letra' | 'letraCruce', t: string) =>
-        (d[campo] = [d[campo], t === 'bis' ? 'Bis' : (CARDINAL[t] ?? t.toUpperCase())].filter(Boolean).join(' '));
+        (d[campo] = [d[campo], palabra(t)].filter(Boolean).join(' '));
     for (; k < tokens.length; k++) {
         const t = tokens[k];
         const siguiente = tokens[k + 1];
+        if (etapa === 5) {
+            // Después de la placa todo se conserva al final: «12A», «15 Sur», «12 Este 2».
+            if (t === '#' || t === '-') continue;
+            const pegada = /^[a-z]$/.test(t) && t !== 'n' && /\d$/.test(d.placa);
+            d.placa = pegada ? `${d.placa}${t.toUpperCase()}` : `${d.placa} ${palabra(t === 'n' ? 'norte' : t)}`;
+            continue;
+        }
         const marca = NUMERO.has(t) || (t === 'n' && siguiente !== '#' && siguiente !== 'no');
         if (/^\d+$/.test(t)) {
             if (etapa === 0) [d.num, etapa] = [t, 1];
             else if (etapa <= 2) [d.cruce, etapa] = [t, 3];
-            else if (etapa <= 4) [d.placa, etapa] = [t, 5];
+            else [d.placa, etapa] = [t, 5];
         } else if (marca) {
             if (etapa === 1) etapa = 2;
         } else if (t === '-') {
             if (etapa === 3) etapa = 4;
         } else if (t === 'n') {
             if (etapa === 1) letra('letra', 'norte');
-        } else if (CARDINAL[t] && etapa === 5) {
-            letra('letra', t);
         } else if (/^[a-z]$/.test(t) || t === 'bis' || CARDINAL[t]) {
             if (etapa === 1) letra('letra', t);
             else if (etapa === 3) letra('letraCruce', t);
         }
     }
-    return d;
+    return [d, Boolean(a)];
 }
+
+export type Campo = 'num' | 'letra' | 'cruce' | 'letraCruce' | 'placa';
+const SALTO: Record<string, Campo> = { '#': 'cruce', '-': 'placa' };
+
+/**
+ * Lo que la familia escribe o pega en una casilla. Lee el valor y no la tecla, porque los teclados
+ * virtuales no dicen cuál fue: «#» al final salta al cruce y «-» a la placa; una dirección se reparte
+ * sola. Sin la vía es una parte y no borra lo ya elegido; con la vía reemplaza la dirección.
+ */
+export function escribir(valor: Direccion, campo: Campo, crudo: string): { dir: Direccion; foco?: Campo } {
+    const [, texto = crudo, separador] = crudo.match(/^([\s\S]*?)\s*([#-])\s*$/) ?? [];
+    const salto = separador ? SALTO[separador] : undefined;
+
+    if (campo !== 'placa' && /[#-]|\d\s+\d|[a-z]{2,}.*\d/i.test(texto.trim())) {
+        const enCruce = campo === 'cruce' || campo === 'letraCruce';
+        const [d, conVia] = leer(enCruce && !texto.includes('#') ? `0 # ${texto}` : texto);
+        if (d.num) {
+            if (conVia) return { dir: d, foco: salto ?? ultimo(d) };
+            const partes = (enCruce ? (['cruce', 'letraCruce', 'placa'] as const) : CAMPOS).filter((c) => d[c]);
+            const dir = { ...valor, ...Object.fromEntries(partes.map((c) => [c, d[c]])) };
+            return { dir, foco: salto ?? ultimo(d) };
+        }
+    }
+
+    if (campo === 'num' || campo === 'cruce') {
+        const letra = campo === 'num' ? 'letra' : 'letraCruce';
+        const [, digitos = '', resto = ''] = texto.match(/^(\d*)\s*(.*)$/) ?? [];
+        const dir = { ...valor, [campo]: digitos, ...(resto ? { [letra]: resto.toUpperCase() } : {}) };
+        return { dir, foco: salto ?? (resto ? letra : undefined) };
+    }
+    return { dir: { ...valor, [campo]: texto }, foco: salto };
+}
+
+const CAMPOS = ['num', 'letra', 'cruce', 'letraCruce', 'placa'] as const;
+const ultimo = (d: Direccion): Campo => (d.placa ? 'placa' : d.cruce ? 'cruce' : 'num');
 
 function conLetra(num: string, letra: string): string {
     const [primera, ...resto] = letra.split(' ').filter(Boolean);

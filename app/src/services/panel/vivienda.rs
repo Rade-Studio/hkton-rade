@@ -86,8 +86,8 @@ pub fn normalizar_direccion(direccion: &str) -> String {
         .iter()
         .enumerate()
         .filter_map(|(k, &t)| match t {
-            // «Calle 5 N # 3-2»: la N seguida de «#» o «No» es Norte, no «número»...
-            "n" if tokens.get(k + 1).is_some_and(|s| es_numero(s)) => Some("norte"),
+            // «Calle 5 N # 3-2»: la N seguida de «#» o «No», o al final, es Norte, no «número»...
+            "n" if tokens.get(k + 1).is_none_or(|s| es_numero(s)) => Some("norte"),
             t if es_numero(t) || t == "n" => None,
             // Mismas abreviaturas que el constructor de dirección de la app (lib/direccion.ts).
             "cl" | "cll" | "call" | "calle" => Some("calle"),
