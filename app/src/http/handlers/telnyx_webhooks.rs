@@ -13,13 +13,17 @@ use crate::models::{AvisoEnvio, EstadoEnvio};
 const TOLERANCIA_SEGUNDOS: i64 = 300;
 
 /// Estado de entrega de Telnyx (`message.finalized`). Con `TELNYX_PUBLIC_KEY` se exige la firma;
-/// sin ella, solo se aceptan ids de mensajes que la app envió. Nunca devuelve datos.
+/// con Telnyx configurado y sin ella, se rechaza todo (401). Solo en modo registro se aceptan
+/// sin firma, y solo ids de mensajes que la app envió. Nunca devuelve datos.
 pub async fn store(request: Request) -> laravel::Result<Response> {
     let cuerpo = request.content().or_abort(400)?;
-    if let Some(llave) = laravel::config().section::<Avisos>().llave_publica()
-        && !firma_valida(&request, cuerpo, llave)
-    {
-        return Ok(StatusCode::FORBIDDEN.into_response());
+    let config = laravel::config().section::<Avisos>().clone();
+    match config.llave_publica() {
+        Some(llave) if !firma_valida(&request, cuerpo, llave) => {
+            return Ok(StatusCode::FORBIDDEN.into_response());
+        }
+        None if !config.modo_registro() => return Ok(StatusCode::UNAUTHORIZED.into_response()),
+        _ => {}
     }
 
     let evento: Value = serde_json::from_slice(cuerpo).map_err(|_| laravel::abort(400))?;
