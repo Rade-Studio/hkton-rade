@@ -74,19 +74,23 @@ Con el sample del reto, el motor clasifica 910 inmuebles (4.560 personas) en 14 
 
 ## Entregables del reto
 
-| # | Entregable | Dónde |
-|---|---|---|
-| 1 | Prototipo funcional | https://previene.radestudio.org; código en `app/` |
-| 2 | Modelo de clasificación + resultados | [crates/riesgo/README.md](crates/riesgo/README.md); `salidas/resultados.csv` |
-| 3 | Plan de prevención por zona + meta de reducción | `salidas/plan.json`, `salidas/indicadores.json` y la app |
-| 4 | Documento de integración | [docs/integracion.md](docs/integracion.md) |
-| 5 | Pitch con demo en vivo | [docs/demo.md](docs/demo.md) |
+Índice formal de los entregables: [docs/entregables/README.md](docs/entregables/README.md).
+
+| # | Entregable | Documento | Evidencia |
+|---|---|---|---|
+| 1 | Prototipo funcional | [docs/entregables/01-prototipo.md](docs/entregables/01-prototipo.md) | https://previene.radestudio.org · código en `app/` |
+| 2 | Modelo de clasificación y resultados | [docs/entregables/02-modelo-de-riesgo.md](docs/entregables/02-modelo-de-riesgo.md) | [salidas/resultados.csv](salidas/resultados.csv) · detalle técnico en [crates/riesgo/README.md](crates/riesgo/README.md) |
+| 3 | Plan de prevención por zona y meta de reducción | [docs/entregables/03-plan-de-prevencion.md](docs/entregables/03-plan-de-prevencion.md) | [salidas/plan.json](salidas/plan.json) · [salidas/indicadores.json](salidas/indicadores.json) |
+| 4 | Documento de integración | [docs/integracion.md](docs/integracion.md) | Catastro, SISBÉN, POT, emergencias y Ley 1581 |
+| 5 | Pitch con demo en vivo | [docs/entregables/05-pitch.md](docs/entregables/05-pitch.md) | Guion de la demo: [docs/demo.md](docs/demo.md) |
+| Reto 2 | QVAC by Tether | [docs/entregables/reto-2-qvac.md](docs/entregables/reto-2-qvac.md) | Arquitectura: [docs/arquitectura-ia.md](docs/arquitectura-ia.md) · configuración: [docs/despliegue.md](docs/despliegue.md) |
 
 ## Reto 2: «Sé tu propio Centro de Datos» (QVAC by Tether)
 
 Antes de aprobar un presupuesto, Planeación puede pedir una **segunda opinión**: un modelo servido con QVAC interroga al motor de riesgo con herramientas y ataca la estrategia elegida. La IA no calcula ni decide: toda cifra en pantalla sale del motor y una persona aprueba.
 
 - **Inferencia:** solo en el servidor de inferencia de QVAC que la organización pone a disposición de los equipos (modelo Qwen3.8-27B-Q4_K_M, que el servidor anuncia como `qwen4-mtp`), por su API compatible con OpenAI y con llamadas a herramientas. Ninguna nube de inferencia ni API de pago.
+- **Documento del entregable:** [docs/entregables/reto-2-qvac.md](docs/entregables/reto-2-qvac.md).
 - **Ruta de datos e inferencia, privacidad y límites:** [docs/arquitectura-ia.md](docs/arquitectura-ia.md).
 - **Configuración:** variables `QVAC_URL`, `QVAC_API_KEY` y `QVAC_MODELO` ([docs/despliegue.md](docs/despliegue.md)). Sin ellas la app funciona igual y la IA no aparece.
 - **Uso:** entrar como Planeación, abrir la hoja Plan, encender «IA» y pulsar «Pedir segunda opinión».
@@ -219,7 +223,10 @@ Las versiones usan etiquetas `vX.Y.Z` (serie 0.1.x). Para publicar una: se fusio
 
 ## Más documentación
 
-- Arquitectura y decisiones: [docs/arquitectura-y-equipo.md](docs/arquitectura-y-equipo.md)
+- Entregables del reto: [docs/entregables/README.md](docs/entregables/README.md)
+- Contexto normativo e institucional: [docs/investigacion-contexto.md](docs/investigacion-contexto.md)
+- Arquitectura y decisiones: [docs/arquitectura-y-equipo.md](docs/arquitectura-y-equipo.md) · Decisión del plan: [docs/decision-del-plan.md](docs/decision-del-plan.md)
+- Clima y alertas por lluvia: [docs/integracion-clima.md](docs/integracion-clima.md) · Despliegue: [docs/despliegue.md](docs/despliegue.md)
 - Carga de datos: [docs/carga-de-datos.md](docs/carga-de-datos.md) · Avisos por SMS: [docs/avisos-sms.md](docs/avisos-sms.md) · Visitas: [docs/visitas-de-campo.md](docs/visitas-de-campo.md)
 - Memoria compartida (Engram, proyecto `hkton-rade`): [docs/guia-engram.md](docs/guia-engram.md)
 - Historial de cambios: [CHANGELOG.md](CHANGELOG.md)
