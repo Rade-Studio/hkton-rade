@@ -27,6 +27,11 @@ impl Rol {
             Rol::Publico => vista == Rol::Publico,
         }
     }
+
+    /// Quien puede ver «Visitas de campo» (la vista de Campo) guarda y lista visitas.
+    pub fn hace_visitas(self) -> bool {
+        self.puede_ver(Rol::Campo)
+    }
 }
 
 #[model]
@@ -63,6 +68,11 @@ impl PanelPolicy {
     /// Ver y enviar avisos por SMS.
     pub fn avisar(user: &User) -> bool {
         user.rol == Rol::Planeacion
+    }
+
+    /// Guardar y listar visitas de campo.
+    pub fn visitar(user: &User) -> bool {
+        user.rol.hace_visitas()
     }
 }
 
