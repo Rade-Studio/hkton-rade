@@ -20,7 +20,7 @@ use crate::services::escenarios::Escenarios;
 
 pub use armado::{Motor, Rutas, armar};
 pub use estados::agregar_estados;
-pub use vivienda::{CLAVE_ERRADA, llave_claves, normalizar_direccion};
+pub use vivienda::{CLAVE_ERRADA, llave_claves, medida as nombre_de_medida, normalizar_direccion};
 
 /// Datos del panel en uso. Publicar o volver a una versión reemplaza la versión entera
 /// (vistas y escenarios) de una vez, sin reiniciar el servidor.
@@ -83,7 +83,7 @@ const CAMPOS_ZONA_PUBLICO: [&str; 16] = [
     "mp",
 ];
 /// Grupos con menos viviendas que esto se ocultan en la vista pública (Ley 1581)...
-const MINIMO_PUBLICO: u64 = 5;
+pub const MINIMO_PUBLICO: u64 = 5;
 
 impl Panel {
     /// Arranca con la versión activa de `versiones_datos` o, si no hay, con los datos del reto.

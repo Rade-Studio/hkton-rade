@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 
 import { centro, limites } from '../../lib/mapa';
 import { ENCUADRE, acercar, escalaBarra, volarA, zoomAjuste } from '../../lib/plancha/capas';
-import { anchoPanel, horaCorta, MARGEN_PEST } from '../../lib/plancha/mapa';
+import { almacenLocal, guardarPlanReducida, leerPlanReducida } from '../../lib/plancha/preferencia';
+import { anchoPanel, DESDE_PLAN_AMPLIO, horaCorta, MARGEN_PEST } from '../../lib/plancha/mapa';
 import { NIVELES, NOM, RN, ROLES, type Rol, type Seccion } from '../../lib/panel';
 import { nivelPlan } from '../../lib/presupuesto';
 import type { Usuario } from '../../pages/Panel';
@@ -92,6 +93,16 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
     const [inmSel, setInmSel] = useState(false);
     const [m, setM] = useState<Mapa | null>(null);
     const [pedida, setPedida] = useState<Pedida | null>(null);
+    const [planReducida, setPlanReducida] = useState(() => leerPlanReducida(almacenLocal()));
+    // La hoja Plan amplia solo existe desde 1280 px; por debajo, todo queda como antes.
+    const puedeAmpliar = ancho >= DESDE_PLAN_AMPLIO;
+    const planAmplio = puedeAmpliar && !planReducida;
+    const alternarPlan = () => {
+        const v = !planReducida;
+        setPlanReducida(v);
+        guardarPlanReducida(almacenLocal(), v);
+    };
+    const panelDe = (k: Pest) => anchoPanel(ancho, k === 'plan' && planAmplio);
 
     // MapaBase registra su mapa al montarse (sus efectos corren antes que los del padre).
     useEffect(() => setM(mapas.current.values().next().value ?? null), [mapas]);
@@ -102,8 +113,11 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
         encuadrada.current = true;
         const b = limites(d);
         if (b && abierta && AMPLIAS.has(abierta) && !estrecho)
-            m.fitBounds(b, { padding: encuadre(anchoPanel(innerWidth)), animate: false });
-    }, [m, d, abierta, estrecho]);
+            m.fitBounds(b, {
+                padding: encuadre(anchoPanel(innerWidth, abierta === 'plan' && planAmplio)),
+                animate: false,
+            });
+    }, [m, d, abierta, estrecho, planAmplio]);
     // La plancha abre sin inmueble elegido: la pestaña Inmueble aparece al elegir uno.
     useEffect(() => setSel(null), [setSel]);
     // Presupuesto inicial del diseño: 5.000 M.
@@ -260,7 +274,7 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
 
             <BarraPlancha
                 m={m}
-                panel={abierta && AMPLIAS.has(abierta) && !estrecho ? anchoPanel(ancho) : 0}
+                panel={abierta && AMPLIAS.has(abierta) && !estrecho ? panelDe(abierta) : 0}
                 cod={clima ? 'C-01' : 'R-01'}
                 nom={
                     clima
@@ -319,7 +333,11 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
                                 style={{ '--top': `${desplazar}px` } as CSSProperties}
                             >
                                 <div
-                                    className={'pl-card' + (AMPLIAS.has(k) ? ' amplia' : '')}
+                                    className={
+                                        'pl-card' +
+                                        (AMPLIAS.has(k) ? ' amplia' : '') +
+                                        (k === 'plan' && planAmplio ? ' amplio' : '')
+                                    }
                                     style={{ '--alto': `${h}px` } as CSSProperties}
                                     role="region"
                                     aria-label={NOMBRE[k]}
@@ -372,6 +390,11 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
                                             setVd={setVd}
                                             hora={hora}
                                             setHora={setHora}
+                                            plan={
+                                                puedeAmpliar && !estrecho
+                                                    ? { amplio: planAmplio, alternar: alternarPlan }
+                                                    : null
+                                            }
                                         />
                                     )}
                                 </div>

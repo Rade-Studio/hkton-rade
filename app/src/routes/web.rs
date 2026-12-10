@@ -1,9 +1,9 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
-use laravel::http::middleware::Throttle;
+use laravel::http::middleware::{Throttle, Timeout};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    avisos, carga_publicaciones, cargas, decisiones, escenarios, estrategias, ia, intervencion_avances, intervenciones, panel, panel_datos, politica, reportes,
+    avisos, boletin_publicaciones, boletin_retiros, boletines, carga_publicaciones, decision_actas, decision_boletines, cargas, decisiones, escenarios, estrategias, ia, intervencion_avances, intervenciones, panel, panel_datos, politica, reportes,
     segundas_opiniones, sessions,
     version_activaciones, versiones, visitas,
 };
@@ -48,7 +48,37 @@ pub fn routes(route: &mut Router) {
         .middleware(Throttle::per_minute(20).bucket("ia-interruptor"));
     route
         .post("/api/segunda-opinion", segundas_opiniones::store)
-        .middleware(Throttle::per_minute(6).bucket("segunda-opinion"));
+        .middleware(Throttle::per_minute(6).bucket("segunda-opinion"))
+        // Más que el total de la consulta (120 s)...
+        .middleware(Timeout::after(130.seconds()));
+    route
+        .get("/api/segunda-opinion/ultima", segundas_opiniones::show)
+        .middleware(Throttle::per_minute(60).bucket("segunda-opinion-ultima"));
+    route
+        .post("/api/decisiones/{id}/boletines", decision_boletines::store)
+        .middleware(Throttle::per_minute(3).bucket("boletines-redactar"))
+        // Más que el presupuesto del lote (100 s): lo termina el lote, nunca el corte de 30 s...
+        .middleware(Timeout::after(120.seconds()));
+    route
+        .post("/api/decisiones/{id}/acta", decision_actas::store)
+        .middleware(Throttle::per_minute(3).bucket("actas-redactar"))
+        // Una petición al modelo de hasta 60 s y un reintento; el presupuesto propio (120 s) pone la plantilla antes...
+        .middleware(Timeout::after(130.seconds()));
+    route
+        .get("/api/decisiones/{id}/acta", decision_actas::show)
+        .middleware(Throttle::per_minute(60).bucket("actas-ver"));
+    route
+        .get("/api/boletines", boletines::index)
+        .middleware(Throttle::per_minute(60).bucket("boletines-lista"));
+    route
+        .patch("/api/boletines/{id}", boletines::update)
+        .middleware(Throttle::per_minute(20).bucket("boletines-cambios"));
+    route
+        .post("/api/boletines/{id}/publicar", boletin_publicaciones::store)
+        .middleware(Throttle::per_minute(20).bucket("boletines-cambios"));
+    route
+        .post("/api/boletines/{id}/retirar", boletin_retiros::store)
+        .middleware(Throttle::per_minute(20).bucket("boletines-cambios"));
     route.get("/api/intervenciones", intervenciones::index);
     route
         .post("/api/intervenciones/{id}/avanzar", intervencion_avances::store)

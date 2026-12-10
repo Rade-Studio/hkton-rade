@@ -98,7 +98,7 @@ Risk: item 2 (credencial de un servicio externo, rutas nuevas con permisos y dat
   - Dos de seis peticiones de chat respondieron 503 por servidor ocupado y pasaron al reintentar.
 - **L6** (2026-12-10) El líder informó la respuesta de los organizadores a la duda de L3: «ellos mencionaron que si podemos usar un servidor de ellos». Se sigue con el servidor del reto por HTTP, sin modelo local.
 - **L7** Decisiones de T1 que los Specs no fijan (2026-12-10):
-  - `valor` de un hecho va sin unidad (`"14"`, `"44.830.900"`); la unidad viaja aparte y el modelo la escribe después de la marca. La respuesta trae también `unidad` en cada hecho.
+  - `valor` de un hecho va sin unidad (`"14"`, `"44.830.900"`); la unidad viaja aparte y el modelo la escribe después de la marca. La respuesta trae también `unidad` en cada hecho. Desde plan-amplio (L3 de `odd/tasks/plan-amplio.md`) cada hecho trae además `tipo`, `sujeto` y `medida`, y cada objeción y la mejora, `partes`.
   - Se descarta también la objeción o mejora que no cita ningún hecho (S11 pide que cada una tenga los suyos), la que no trae título o gravedad válida, y las objeciones válidas pasadas de tres; todas suman en `descartadas`.
   - Códigos de zona permitidos: `Z` + una o dos mayúsculas + `-` + uno a tres dígitos, como palabra suelta. Cuenta como dígito cualquier carácter numérico Unicode, también en el título.
   - Límites: al pasar 6 rondas o 12 llamadas se pide la respuesta final con `tool_choice: "none"`; las llamadas pedidas después de la 12.ª reciben un mensaje de límite para que cada `tool_call_id` tenga respuesta.

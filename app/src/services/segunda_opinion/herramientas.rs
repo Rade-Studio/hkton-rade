@@ -3,7 +3,6 @@
 
 use std::collections::BTreeMap;
 
-use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::models::{Criterio, EstadoIntervencion};
@@ -11,15 +10,13 @@ use crate::services::avisos::CONDICION;
 use crate::services::decisiones::{self, con_puntos, miles};
 use crate::services::panel::Motor;
 
-/// Un hecho del motor: el modelo lo cita como `{H3}` y la app pone `valor`.
-#[derive(Debug, Clone, Serialize, PartialEq)]
-pub struct Hecho {
-    pub id: String,
-    pub texto: String,
-    /// Ya formateado, sin la unidad.
-    pub valor: String,
-    pub unidad: String,
-    pub herramienta: String,
+pub use crate::services::ia::marcas::Hecho;
+
+/// De qué habla un hecho: lo fija quien lo crea, nunca se saca de vuelta de la descripción.
+enum Sujeto<'s> {
+    Estrategia(&'s str),
+    Zona(&'s str),
+    General,
 }
 
 /// Los hechos de una consulta, numerados `H1`, `H2`… en el orden en que salen.
@@ -31,15 +28,42 @@ impl Hechos {
         &self.0
     }
 
-    fn agregar(&mut self, herramienta: &str, texto: String, valor: String, unidad: &str) -> Value {
+    /// Lo que vuelve al modelo no cambia: `tipo`, `sujeto` y `medida` son solo para la respuesta (S6).
+    fn agregar(&mut self, herramienta: &str, sujeto: (Sujeto, &str), texto: String, valor: String, unidad: &str) -> Value {
+        self.nuevo(herramienta, sujeto, texto, valor, unidad, true)
+    }
+
+    /// Un hecho cuyo valor es texto: se cita, pero no puede ir en una marca.
+    fn agregar_texto(&mut self, herramienta: &str, sujeto: (Sujeto, &str), texto: String, valor: String, unidad: &str) -> Value {
+        self.nuevo(herramienta, sujeto, texto, valor, unidad, false)
+    }
+
+    fn nuevo(
+        &mut self,
+        herramienta: &str,
+        (sujeto, medida): (Sujeto, &str),
+        texto: String,
+        valor: String,
+        unidad: &str,
+        numerico: bool,
+    ) -> Value {
         let id = format!("H{}", self.0.len() + 1);
         let salida = json!({ "id": id, "descripcion": texto, "valor": valor, "unidad": unidad });
+        let (tipo, sujeto) = match sujeto {
+            Sujeto::Estrategia(s) => ("estrategia", Some(s.to_owned())),
+            Sujeto::Zona(s) => ("zona", Some(s.to_owned())),
+            Sujeto::General => ("general", None),
+        };
         self.0.push(Hecho {
             id,
             texto,
             valor,
             unidad: unidad.to_owned(),
             herramienta: herramienta.to_owned(),
+            tipo: tipo.to_owned(),
+            sujeto,
+            medida: medida.to_owned(),
+            numerico,
         });
         salida
     }
@@ -151,34 +175,39 @@ fn comparar_estrategias(ctx: &Contexto, hechos: &mut Hechos) -> Vec<Value> {
         } else {
             e.zonas.iter().map(|z| z.zona.as_str()).collect::<Vec<_>>().join(", ")
         };
-        lista.push(hechos.agregar(H, format!("Zonas que financia «{nombre}»"), zonas, "zonas"));
+        lista.push(hechos.agregar_texto(H, (Sujeto::Estrategia(nombre), "Zonas que financia"), format!("Zonas que financia «{nombre}»"), zonas, "zonas"));
         lista.push(hechos.agregar(
             H,
+            (Sujeto::Estrategia(nombre), "Número de zonas que financia"),
             format!("Número de zonas que financia «{nombre}»"),
             e.zonas.len().to_string(),
             "zonas",
         ));
-        lista.push(hechos.agregar(
+        lista.push(hechos.agregar_texto(
             H,
+            (Sujeto::Estrategia(nombre), "¿Se puede aprobar?"),
             format!("¿Se puede aprobar «{nombre}»?"),
             if e.aprobable { "sí" } else { "no" }.to_owned(),
             "",
         ));
-        lista.push(hechos.agregar(H, format!("Gasto con «{nombre}»"), con_puntos(e.gasto), "miles de pesos"));
+        lista.push(hechos.agregar(H, (Sujeto::Estrategia(nombre), "Gasto"), format!("Gasto con «{nombre}»"), con_puntos(e.gasto), "miles de pesos"));
         lista.push(hechos.agregar(
             H,
+            (Sujeto::Estrategia(nombre), "Lo que sobra del monto"),
             format!("Lo que sobra del monto con «{nombre}»"),
             con_puntos(monto - e.gasto),
             "miles de pesos",
         ));
         lista.push(hechos.agregar(
             H,
+            (Sujeto::Estrategia(nombre), "Críticos que quedan"),
             format!("Críticos que quedan con «{nombre}»"),
             con_puntos(e.criticos_despues),
             "inmuebles",
         ));
         lista.push(hechos.agregar(
             H,
+            (Sujeto::Estrategia(nombre), "Personas que salen del riesgo crítico"),
             format!("Personas que salen del riesgo crítico con «{nombre}»"),
             con_puntos(e.personas),
             "personas",
@@ -206,14 +235,15 @@ fn robustez_de_zonas(ctx: &Contexto, zonas: &[String], hechos: &mut Hechos) -> V
             .map(|r| estabilidad.get(r.id.as_str()).copied().unwrap_or(1.0))
             .collect();
         let firmes = criticos.iter().filter(|e| **e >= robustez.umbral_firme).count();
-        lista.push(hechos.agregar(H, format!("Críticos de {zona}"), criticos.len().to_string(), "inmuebles"));
+        lista.push(hechos.agregar(H, (Sujeto::Zona(zona), "Críticos"), format!("Críticos de {zona}"), criticos.len().to_string(), "inmuebles"));
         if criticos.is_empty() {
             continue;
         }
-        lista.push(hechos.agregar(H, format!("Críticos firmes de {zona}"), firmes.to_string(), "inmuebles"));
+        lista.push(hechos.agregar(H, (Sujeto::Zona(zona), "Críticos firmes"), format!("Críticos firmes de {zona}"), firmes.to_string(), "inmuebles"));
         let minima = criticos.iter().copied().fold(1.0_f64, f64::min);
         lista.push(hechos.agregar(
             H,
+            (Sujeto::Zona(zona), "Estabilidad más baja entre los críticos"),
             format!("Estabilidad más baja entre los críticos de {zona}"),
             format!("{}", (minima * 100.0).round() as i64),
             "%",
@@ -225,19 +255,20 @@ fn robustez_de_zonas(ctx: &Contexto, zonas: &[String], hechos: &mut Hechos) -> V
 fn calidad_de_datos(ctx: &Contexto, zonas: &[String], hechos: &mut Hechos) -> Vec<Value> {
     const H: &str = "calidad_de_datos";
     let marcas = [
-        ("dato_imputado", "Viviendas con datos faltantes rellenados por estimación en"),
-        ("multiamenaza", "Viviendas dentro del polígono de otra amenaza en"),
-        ("amenaza_inconsistente_con_poligono", "Viviendas con amenaza distinta a su polígono en"),
-        ("construccion_nueva_sin_visita", "Construcciones nuevas sin visita en"),
+        ("dato_imputado", "Viviendas con datos faltantes rellenados por estimación"),
+        ("multiamenaza", "Viviendas dentro del polígono de otra amenaza"),
+        ("amenaza_inconsistente_con_poligono", "Viviendas con amenaza distinta a su polígono"),
+        ("construccion_nueva_sin_visita", "Construcciones nuevas sin visita"),
     ];
     let mut lista = Vec::new();
     for zona in zonas {
         let de_la_zona: Vec<_> = ctx.motor.resultados.iter().filter(|r| &r.id_zona == zona).collect();
         let pendientes = de_la_zona.iter().filter(|r| r.requiere_visita).count();
-        lista.push(hechos.agregar(H, format!("Viviendas pendientes de visita en {zona}"), pendientes.to_string(), "viviendas"));
-        for (marca, texto) in marcas {
+        let medida = "Viviendas pendientes de visita";
+        lista.push(hechos.agregar(H, (Sujeto::Zona(zona), medida), format!("{medida} en {zona}"), pendientes.to_string(), "viviendas"));
+        for (marca, medida) in marcas {
             let n = de_la_zona.iter().filter(|r| r.calidad.iter().any(|m| m == marca)).count();
-            lista.push(hechos.agregar(H, format!("{texto} {zona}"), n.to_string(), "viviendas"));
+            lista.push(hechos.agregar(H, (Sujeto::Zona(zona), medida), format!("{medida} en {zona}"), n.to_string(), "viviendas"));
         }
     }
     lista
@@ -253,11 +284,12 @@ fn condicion_de_hoy(ctx: &Contexto, hechos: &mut Hechos) -> Vec<Value> {
         .filter(|(_, nivel)| *nivel != "normal")
         .collect();
     if fuera.is_empty() {
-        return vec![hechos.agregar(H, "Zonas fuera de condición normal hoy".to_owned(), "0".to_owned(), "zonas")];
+        let medida = "Zonas fuera de condición normal hoy";
+        return vec![hechos.agregar(H, (Sujeto::General, medida), medida.to_owned(), "0".to_owned(), "zonas")];
     }
     fuera
         .into_iter()
-        .map(|(zona, nivel)| hechos.agregar(H, format!("Condición de hoy en {zona}"), etiqueta_nivel(nivel).to_owned(), "nivel"))
+        .map(|(zona, nivel)| hechos.agregar_texto(H, (Sujeto::Zona(zona), "Condición de hoy"), format!("Condición de hoy en {zona}"), etiqueta_nivel(nivel).to_owned(), "nivel"))
         .collect()
 }
 
@@ -268,16 +300,23 @@ fn siguiente_zona(ctx: &Contexto, criterio: Criterio, hechos: &mut Hechos) -> Ve
     let orden = riesgo::reordenar(&ctx.motor.plan, criterio.del_motor());
     let efecto = riesgo::presupuesto(&orden, &ctx.motor.resultados, monto as f64 / 1000.0);
     let Some(siguiente) = orden.zonas.iter().find(|z| !efecto.zonas.contains(&z.zona)) else {
-        return vec![hechos.agregar(H, format!("Zonas sin financiar con «{nombre}»"), "0".to_owned(), "zonas")];
+        return vec![hechos.agregar(H, (Sujeto::Estrategia(nombre), "Zonas sin financiar"), format!("Zonas sin financiar con «{nombre}»"), "0".to_owned(), "zonas")];
     };
     let falta = (miles(siguiente.costo) - (monto - miles(efecto.gasto))).max(0);
     let zona = &siguiente.zona;
     vec![
-        hechos.agregar(H, format!("Primera zona sin financiar con «{nombre}»"), zona.clone(), "zona"),
-        hechos.agregar(H, format!("Costo de {zona}"), con_puntos(miles(siguiente.costo)), "miles de pesos"),
-        hechos.agregar(H, format!("Dinero adicional al monto para incluir {zona}"), con_puntos(falta), "miles de pesos"),
+        hechos.agregar_texto(H, (Sujeto::Estrategia(nombre), "Primera zona sin financiar"), format!("Primera zona sin financiar con «{nombre}»"), zona.clone(), "zona"),
+        hechos.agregar(H, (Sujeto::Zona(zona), "Costo"), format!("Costo de {zona}"), con_puntos(miles(siguiente.costo)), "miles de pesos"),
         hechos.agregar(
             H,
+            (Sujeto::Zona(zona), "Dinero adicional al monto para incluirla"),
+            format!("Dinero adicional al monto para incluir {zona}"),
+            con_puntos(falta),
+            "miles de pesos",
+        ),
+        hechos.agregar(
+            H,
+            (Sujeto::Zona(zona), "Críticos que bajarían"),
             format!("Críticos que bajarían en {zona}"),
             con_puntos(decisiones::bajan(ctx.motor, zona)),
             "inmuebles",
@@ -289,11 +328,12 @@ fn intervenciones_actuales(ctx: &Contexto, hechos: &mut Hechos) -> Vec<Value> {
     const H: &str = "intervenciones_actuales";
     let activas: Vec<_> = ctx.ultimas.iter().filter(|(_, e)| e.es_activa()).collect();
     if activas.is_empty() {
-        return vec![hechos.agregar(H, "Zonas con intervención activa".to_owned(), "0".to_owned(), "zonas")];
+        let medida = "Zonas con intervención activa";
+        return vec![hechos.agregar(H, (Sujeto::General, medida), medida.to_owned(), "0".to_owned(), "zonas")];
     }
     activas
         .into_iter()
-        .map(|(zona, estado)| hechos.agregar(H, format!("Intervención en {zona}"), estado.etiqueta().to_owned(), "estado"))
+        .map(|(zona, estado)| hechos.agregar_texto(H, (Sujeto::Zona(zona), "Intervención"), format!("Intervención en {zona}"), estado.etiqueta().to_owned(), "estado"))
         .collect()
 }
 

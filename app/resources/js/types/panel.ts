@@ -64,7 +64,21 @@ export interface ZonaGeo {
     }[];
 }
 
+/** Boletín publicado de la zona (S11 de odd/tasks/ia-boletin.md). */
+export interface BoletinZona {
+    titulo: string;
+    resumen: string;
+    que_haremos: string[];
+    acciones: { texto: string; fuente: string; url: string }[];
+    cuando_llamar: string;
+    publicado_en: string | null;
+    /** el texto lo redactó la IA (y lo revisó Planeación) */
+    con_ia: boolean;
+}
+
 export interface Zona {
+    /** solo si hay un boletín publicado vigente */
+    boletin?: BoletinZona;
     /** puntaje medio de las viviendas de la zona (nulo en la vista pública si son pocas) */
     mp?: number | null;
     nom: string;

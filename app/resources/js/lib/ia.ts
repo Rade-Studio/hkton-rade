@@ -1,5 +1,5 @@
 import { xsrf } from './clima';
-import type { Criterio } from './decisiones';
+import { CRITERIOS, type Criterio, dinero } from './decisiones';
 
 /** Contrato de S14 (odd/tasks/segunda-opinion.md). Montos en miles de pesos, enteros. */
 export interface EstadoIa {
@@ -7,22 +7,35 @@ export interface EstadoIa {
     encendida: boolean;
     modelo: string | null;
     origen: string;
+    /** Lo que publica el servidor de IA (ia-comunidad S4). Solo se muestra; nada usa embeddings ni voz. */
+    capacidades: Capacidades;
+}
+
+export interface Capacidades {
+    texto: boolean;
+    embeddings: boolean;
+    voz: boolean;
 }
 
 export type Veredicto = 'aprobar' | 'aprobar_con_reservas' | 'revisar';
 export type Gravedad = 'alta' | 'media' | 'baja';
+
+/** Trozo del texto (S5 de odd/tasks/plan-amplio.md): texto llano o una cifra del motor con su hecho. */
+export type Parte = { t: string } | { h: string; v: string };
 
 export interface Objecion {
     titulo: string;
     gravedad: Gravedad;
     texto: string;
     hechos: string[];
+    partes?: Parte[];
 }
 
 export interface Mejora {
     titulo: string;
     texto: string;
     hechos: string[];
+    partes?: Parte[];
 }
 
 export interface Hecho {
@@ -30,6 +43,10 @@ export interface Hecho {
     texto: string;
     valor: string;
     herramienta: string;
+    unidad?: string;
+    tipo?: 'estrategia' | 'zona' | 'general';
+    sujeto?: string | null;
+    medida?: string;
 }
 
 /** Respuesta 200 de POST /api/segunda-opinion. */
@@ -44,6 +61,16 @@ export interface SegundaOpinion {
     modelo: string;
     origen: string;
     ms: number;
+}
+
+/** Respuesta 200 de GET /api/segunda-opinion/ultima (ia-comunidad RF-C1): la opinión tal como se guardó. */
+export interface OpinionGuardada extends SegundaOpinion {
+    guardada: true;
+    guardada_en: string;
+    criterio: Criterio;
+    monto: number;
+    /** Si estrategia y monto son los pedidos; si no, es la última de la versión de datos. */
+    coincide: boolean;
 }
 
 export const VEREDICTOS: Record<Veredicto, string> = {
@@ -68,6 +95,86 @@ export const ordenarObjeciones = (os: Objecion[]): Objecion[] =>
 export const hechosCitados = (ids: string[], hechos: Hecho[]): Hecho[] =>
     ids.flatMap((id) => hechos.filter((h) => h.id === id).slice(0, 1));
 
+const esParte = (p: unknown): p is Parte =>
+    !!p &&
+    typeof p === 'object' &&
+    (typeof (p as { t?: unknown }).t === 'string' ||
+        (typeof (p as { h?: unknown }).h === 'string' && typeof (p as { v?: unknown }).v === 'string'));
+
+/** Las partes del texto si llegaron y unidas dan exactamente `texto`; si no, el texto llano como una sola parte. */
+export function partesDe(x: { texto: string; partes?: Parte[] }): Parte[] {
+    const ps = x.partes;
+    if (Array.isArray(ps) && ps.every(esParte) && ps.map((p) => ('h' in p ? p.v : p.t)).join('') === x.texto) return ps;
+    return [{ t: x.texto }];
+}
+
+export interface Evidencia {
+    /** Hechos de estrategias como tabla: filas `medidas`, columnas `sujetos` (la elegida primero). */
+    estrategias: {
+        medidas: string[];
+        sujetos: string[];
+        celda: (medida: string, sujeto: string) => Hecho | undefined;
+        /** La unidad de la fila si todas sus celdas la comparten; si no, va en cada celda. */
+        unidad: (medida: string) => string | undefined;
+    } | null;
+    zonas: { sujeto: string; hechos: Hecho[] }[];
+    /** Generales y los que llegan sin `tipo`, `sujeto` o `medida`: en lista. */
+    generales: Hecho[];
+}
+
+/** Agrupa los hechos citados por igualdad de `tipo`, `sujeto` y `medida`, sin leer el texto. */
+export function agruparEvidencia(hechos: Hecho[], elegida: string): Evidencia {
+    const medidas: string[] = [];
+    const sujetos: string[] = [];
+    const celdas = new Map<string, Hecho>();
+    const zonas: Evidencia['zonas'] = [];
+    const generales: Hecho[] = [];
+    const clave = (m: string, s: string) => JSON.stringify([m, s]);
+    for (const h of hechos) {
+        const { sujeto, medida } = h;
+        if (h.tipo === 'estrategia' && sujeto && medida) {
+            if (!medidas.includes(medida)) medidas.push(medida);
+            if (!sujetos.includes(sujeto)) sujetos.push(sujeto);
+            if (!celdas.has(clave(medida, sujeto))) celdas.set(clave(medida, sujeto), h);
+        } else if (h.tipo === 'zona' && sujeto && medida) {
+            const g = zonas.find((z) => z.sujeto === sujeto);
+            if (g) g.hechos.push(h);
+            else zonas.push({ sujeto, hechos: [h] });
+        } else generales.push(h);
+    }
+    const orden = [...sujetos.filter((s) => s === elegida), ...sujetos.filter((s) => s !== elegida)];
+    return {
+        estrategias: medidas.length
+            ? {
+                  medidas,
+                  sujetos: orden,
+                  celda: (m, s) => celdas.get(clave(m, s)),
+                  unidad: (m) => {
+                      const us = new Set([...celdas.values()].filter((h) => h.medida === m).map((h) => h.unidad || ''));
+                      const [u] = us;
+                      return us.size === 1 && u ? u : undefined;
+                  },
+              }
+            : null,
+        zonas,
+        generales,
+    };
+}
+
+/** Cifra con su unidad: «58 inmuebles», «56 %». */
+export const conUnidad = (h: Hecho) => (h.unidad ? `${h.valor} ${h.unidad}` : h.valor);
+
+/** «3 objeciones: 2 de gravedad alta, 1 de gravedad media · con una mejora». */
+export function resumenOpinion(os: Objecion[], mejora: boolean): string {
+    const m = mejora ? 'con una mejora' : 'sin mejora';
+    if (!os.length) return `Sin objeciones · ${m}`;
+    const por = (['alta', 'media', 'baja'] as Gravedad[])
+        .map((g) => [g, os.filter((o) => o.gravedad === g).length] as const)
+        .filter(([, n]) => n > 0)
+        .map(([g, n]) => `${n} de gravedad ${g}`);
+    return `${os.length} ${os.length === 1 ? 'objeción' : 'objeciones'}: ${por.join(', ')} · ${m}`;
+}
+
 const HERRAMIENTAS: Record<string, string> = {
     comparar_estrategias: 'estrategias',
     robustez_de_zonas: 'robustez',
@@ -90,6 +197,12 @@ export const textoDescartadas = (n: number) =>
 export function textoInterruptor(ia: EstadoIa): string {
     const quien = [ia.modelo, ia.origen].filter(Boolean).join(' · ');
     return `${ia.encendida ? 'Encendida' : 'Apagada'}${quien ? ` · ${quien}` : ''}`;
+}
+
+/** Una línea con las capacidades del servidor: «Capacidades: texto». */
+export function textoCapacidades(c: Capacidades): string {
+    const hay = [c.texto && 'texto', c.embeddings && 'embeddings', c.voz && 'voz'].filter(Boolean);
+    return `Capacidades: ${hay.length ? hay.join(', ') : 'ninguna'}`;
 }
 
 /** Milisegundos como segundos con una cifra decimal: «18,4 s». */
@@ -149,6 +262,36 @@ export async function pedirSegundaOpinion(monto: number, criterio: Criterio): Pr
         return typeof c?.message === 'string' && c.message ? c.message : IA_OCUPADA;
     }
     return fallo(r, 'Solo Planeación puede pedir una segunda opinión.', 'No se pudo obtener la segunda opinión.');
+}
+
+export const SIN_GUARDADA = 'Todavía no hay una opinión guardada para esta versión de datos.';
+
+/** GET /api/segunda-opinion/ultima. Solo lee la base: no llama al modelo ni consume su cupo. Un 404 es `SIN_GUARDADA`. */
+export async function leerUltimaGuardada(monto: number, criterio: Criterio): Promise<OpinionGuardada | string> {
+    const q = new URLSearchParams({ criterio, monto: String(monto) });
+    const r = await fetch(`/api/segunda-opinion/ultima?${q}`, { headers: JSON_H }).catch(() => null);
+    if (!r) return 'No se pudo conectar con el servidor.';
+    if (r.status === 404) return SIN_GUARDADA;
+    if (r.ok) {
+        const c = (await r.json().catch(() => null)) as OpinionGuardada | null;
+        return c?.guardada === true && Array.isArray(c.objeciones) && Array.isArray(c.hechos)
+            ? c
+            : 'La opinión guardada llegó incompleta.';
+    }
+    return fallo(r, 'Solo Planeación puede ver la última opinión guardada.', 'No se pudo leer la opinión guardada.');
+}
+
+/** Banda de una opinión guardada: cuándo se guardó y, si no es de la selección, sobre qué estrategia y monto es. */
+export function textoGuardada(guardadaEn: string, coincide: boolean, criterio: Criterio, monto: number): string {
+    const d = new Date(guardadaEn);
+    const fecha = Number.isNaN(d.getTime())
+        ? guardadaEn
+        : d.toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Bogota' });
+    // La hora en español termina en «a. m.» o «p. m.»: no se le suma otro punto.
+    const base = `Opinión guardada el ${fecha}${fecha.endsWith('.') ? '' : '.'}`;
+    return coincide
+        ? base
+        : `${base} Es sobre ${CRITERIOS[criterio]} con ${dinero(monto)}, no sobre la estrategia y el monto elegidos.`;
 }
 
 async function fallo(r: Response, prohibido: string, otro: string): Promise<string> {

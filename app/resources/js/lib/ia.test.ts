@@ -1,19 +1,29 @@
 import { afterEach, describe, expect, test, vi } from 'vite-plus/test';
 
 import {
+    agruparEvidencia,
     cambiarIa,
     GRAVEDADES,
+    type Hecho,
     hechosCitados,
     IA_OCUPADA,
     leerIa,
+    leerUltimaGuardada,
+    SIN_GUARDADA,
+    textoGuardada,
     nombresConsultas,
     type Objecion,
     ordenarObjeciones,
+    partesDe,
     pedirSegundaOpinion,
+    resumenOpinion,
     textoDescartadas,
+    textoCapacidades,
     textoInterruptor,
     VEREDICTOS,
 } from './ia';
+
+const SOLO_TEXTO = { texto: true, embeddings: false, voz: false };
 
 const obj = (titulo: string, gravedad: Objecion['gravedad']): Objecion => ({ titulo, gravedad, texto: '', hechos: [] });
 
@@ -31,11 +41,33 @@ describe('rótulos', () => {
 
     test('texto del interruptor con modelo y origen', () => {
         expect(
-            textoInterruptor({ disponible: true, encendida: false, modelo: 'qwen4-mtp', origen: 'Servidor QVAC' }),
+            textoInterruptor({
+                disponible: true,
+                encendida: false,
+                modelo: 'qwen4-mtp',
+                origen: 'Servidor QVAC',
+                capacidades: SOLO_TEXTO,
+            }),
         ).toBe('Apagada · qwen4-mtp · Servidor QVAC');
-        expect(textoInterruptor({ disponible: true, encendida: true, modelo: null, origen: 'Servidor QVAC' })).toBe(
-            'Encendida · Servidor QVAC',
+        expect(
+            textoInterruptor({
+                disponible: true,
+                encendida: true,
+                modelo: null,
+                origen: 'Servidor QVAC',
+                capacidades: SOLO_TEXTO,
+            }),
+        ).toBe('Encendida · Servidor QVAC');
+    });
+});
+
+describe('capacidades del servidor', () => {
+    test('una línea con lo que hay, en orden fijo', () => {
+        expect(textoCapacidades(SOLO_TEXTO)).toBe('Capacidades: texto');
+        expect(textoCapacidades({ texto: true, embeddings: true, voz: true })).toBe(
+            'Capacidades: texto, embeddings, voz',
         );
+        expect(textoCapacidades({ texto: false, embeddings: false, voz: false })).toBe('Capacidades: ninguna');
     });
 });
 
@@ -85,6 +117,108 @@ describe('objeciones', () => {
     });
 });
 
+const est = (id: string, sujeto: string, medida: string, valor: string, unidad = 'zonas'): Hecho => ({
+    id,
+    texto: `${medida} «${sujeto}»`,
+    valor,
+    unidad,
+    herramienta: 'comparar_estrategias',
+    tipo: 'estrategia',
+    sujeto,
+    medida,
+});
+const zon = (id: string, sujeto: string, medida: string, valor: string): Hecho => ({
+    id,
+    texto: `${medida} de ${sujeto}`,
+    valor,
+    unidad: 'inmuebles',
+    herramienta: 'robustez_de_zonas',
+    tipo: 'zona',
+    sujeto,
+    medida,
+});
+
+describe('partes del texto', () => {
+    const texto = 'Financia 3 zonas y deja 58.';
+    test('usa las partes cuando unidas dan el texto', () => {
+        const partes = [
+            { t: 'Financia ' },
+            { h: 'H2', v: '3' },
+            { t: ' zonas y deja ' },
+            { h: 'H5', v: '58' },
+            { t: '.' },
+        ];
+        const r = partesDe({ texto, partes });
+        expect(r).toEqual(partes);
+        expect(r.map((p) => ('h' in p ? p.v : p.t)).join('')).toBe(texto);
+    });
+    test('sin partes, o si no cuadran con el texto, queda el texto llano', () => {
+        expect(partesDe({ texto })).toEqual([{ t: texto }]);
+        expect(partesDe({ texto, partes: [{ t: 'Otro ' }, { h: 'H2', v: '3' }] })).toEqual([{ t: texto }]);
+        expect(partesDe({ texto, partes: 'x' as unknown as [] })).toEqual([{ t: texto }]);
+    });
+});
+
+describe('evidencia agrupada', () => {
+    test('estrategias en tabla con la elegida primero y celdas que faltan', () => {
+        const r = agruparEvidencia(
+            [
+                est('H14', 'Mejor costo-beneficio', 'Zonas que financia', '8'),
+                est('H2', 'Más críticos primero', 'Zonas que financia', '3'),
+                est('H5', 'Más críticos primero', 'Críticos que quedan', '58', 'inmuebles'),
+            ],
+            'Más críticos primero',
+        );
+        expect(r.estrategias?.sujetos).toEqual(['Más críticos primero', 'Mejor costo-beneficio']);
+        expect(r.estrategias?.medidas).toEqual(['Zonas que financia', 'Críticos que quedan']);
+        expect(r.estrategias?.celda('Zonas que financia', 'Mejor costo-beneficio')?.id).toBe('H14');
+        expect(r.estrategias?.celda('Críticos que quedan', 'Mejor costo-beneficio')).toBeUndefined();
+        expect(r.estrategias?.unidad('Zonas que financia')).toBe('zonas');
+        expect(r.estrategias?.unidad('Críticos que quedan')).toBe('inmuebles');
+        expect(r.zonas).toEqual([]);
+        expect(r.generales).toEqual([]);
+    });
+    test('sin unidad común en la fila, la unidad queda en cada celda', () => {
+        const r = agruparEvidencia(
+            [
+                est('H1', 'A', 'Gasto', '3', 'zonas'),
+                est('H2', 'B', 'Gasto', '4', 'miles de pesos'),
+                est('H3', 'A', 'Otro', '1', ''),
+            ],
+            'A',
+        );
+        expect(r.estrategias?.unidad('Gasto')).toBeUndefined();
+        expect(r.estrategias?.unidad('Otro')).toBeUndefined();
+    });
+    test('zonas agrupadas por sujeto en orden de aparición', () => {
+        const a = zon('H21', 'ZI-05', 'Críticos', '13');
+        const b = zon('H30', 'ZD-01', 'Críticos', '4');
+        const c = zon('H22', 'ZI-05', 'Críticos firmes', '8');
+        const r = agruparEvidencia([a, b, c], 'Más críticos primero');
+        expect(r.estrategias).toBeNull();
+        expect(r.zonas).toEqual([
+            { sujeto: 'ZI-05', hechos: [a, c] },
+            { sujeto: 'ZD-01', hechos: [b] },
+        ]);
+    });
+    test('sin los campos nuevos o generales, todo queda en lista', () => {
+        const viejo: Hecho = { id: 'H3', texto: 'Críticos de ZD-01', valor: '14', herramienta: 'robustez_de_zonas' };
+        const general: Hecho = { ...viejo, id: 'H9', tipo: 'general', sujeto: null, medida: 'Pendientes' };
+        const r = agruparEvidencia([viejo, general], 'Más críticos primero');
+        expect(r).toEqual({ estrategias: null, zonas: [], generales: [viejo, general] });
+    });
+});
+
+describe('resumen de la opinión', () => {
+    test('cuenta objeciones por gravedad y dice si trae mejora', () => {
+        expect(resumenOpinion([obj('a', 'alta'), obj('b', 'media'), obj('c', 'alta')], true)).toBe(
+            '3 objeciones: 2 de gravedad alta, 1 de gravedad media · con una mejora',
+        );
+        expect(resumenOpinion([obj('a', 'baja')], false)).toBe('1 objeción: 1 de gravedad baja · sin mejora');
+        expect(resumenOpinion([], false)).toBe('Sin objeciones · sin mejora');
+    });
+});
+
 describe('llamadas', () => {
     afterEach(() => {
         vi.unstubAllGlobals();
@@ -96,7 +230,13 @@ describe('llamadas', () => {
         );
 
     test('no disponible se distingue de una lectura fallida', async () => {
-        const no = { disponible: false, encendida: false, modelo: null, origen: 'Servidor QVAC' };
+        const no = {
+            disponible: false,
+            encendida: false,
+            modelo: null,
+            origen: 'Servidor QVAC',
+            capacidades: { texto: false, embeddings: false, voz: false },
+        };
         responder(200, no);
         expect(await leerIa()).toEqual(no);
         responder(403, {});
@@ -163,5 +303,72 @@ describe('llamadas', () => {
         };
         responder(200, ok);
         expect(await pedirSegundaOpinion(45000000, 'criticos')).toEqual(ok);
+    });
+});
+
+describe('última opinión guardada', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+    const guardada = {
+        id: 7,
+        veredicto: 'aprobar',
+        objeciones: [],
+        mejora: null,
+        hechos: [],
+        consultas: [],
+        descartadas: 0,
+        modelo: 'm',
+        origen: 'Servidor QVAC',
+        ms: 1200,
+        guardada: true,
+        guardada_en: '2026-12-10T14:21:00Z',
+        criterio: 'vulnerables',
+        monto: 10000,
+        coincide: false,
+    };
+
+    test('lee con GET y los parámetros del pedido, sin XSRF', async () => {
+        const f = vi.fn(async () => new Response(JSON.stringify(guardada), { status: 200 }));
+        vi.stubGlobal('fetch', f);
+        expect(await leerUltimaGuardada(45000000, 'criticos')).toEqual(guardada);
+        const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+        expect(url).toBe('/api/segunda-opinion/ultima?criterio=criticos&monto=45000000');
+        expect(init.method ?? 'GET').toBe('GET');
+        expect((init.headers as Record<string, string>).Accept).toBe('application/json');
+    });
+
+    test('404 es SIN_GUARDADA y los fallos dan un mensaje', async () => {
+        const responder = (status: number, cuerpo: unknown) =>
+            vi.stubGlobal(
+                'fetch',
+                vi.fn(async () => new Response(JSON.stringify(cuerpo), { status })),
+            );
+        expect(SIN_GUARDADA).toBe('Todavía no hay una opinión guardada para esta versión de datos.');
+        responder(404, { message: 'otro' });
+        expect(await leerUltimaGuardada(1, 'criticos')).toBe(SIN_GUARDADA);
+        responder(403, {});
+        expect(await leerUltimaGuardada(1, 'criticos')).toBe('Solo Planeación puede ver la última opinión guardada.');
+        responder(422, { errors: { monto: ['Escribe un monto.'] } });
+        expect(await leerUltimaGuardada(0, 'criticos')).toBe('Escribe un monto.');
+        responder(200, { otra: 1 });
+        expect(await leerUltimaGuardada(1, 'criticos')).toBe('La opinión guardada llegó incompleta.');
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => Promise.reject(new Error('red'))),
+        );
+        expect(await leerUltimaGuardada(1, 'criticos')).toBe('No se pudo conectar con el servidor.');
+    });
+
+    test('la banda dice cuándo se guardó y, si no coincide, sobre qué es', () => {
+        const fecha = textoGuardada('2026-12-10T14:21:00Z', true, 'criticos', 45000000);
+        expect(fecha).toMatch(/^Opinión guardada el 10 de diciembre de 2026 a las 9:21/);
+        expect(fecha).not.toContain('Es sobre');
+        const otra = textoGuardada('2026-12-10T14:21:00Z', false, 'vulnerables', 10000);
+        expect(otra).toMatch(/^Opinión guardada el 10 de diciembre de 2026/);
+        expect(otra).toContain('Es sobre Más vulnerables primero con');
+        expect(otra).toContain('no sobre la estrategia y el monto elegidos.');
+        expect(textoGuardada('no es fecha', true, 'criticos', 1)).toBe('Opinión guardada el no es fecha.');
+        expect(fecha).not.toMatch(/\.\./);
     });
 });

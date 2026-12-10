@@ -55,16 +55,18 @@ impl Zona {
     }
 }
 
-/// Anota el aviso y, fuera del modo registro, manda un SMS a cada celular de prueba.
+/// Anota el aviso y, fuera del modo registro, manda un SMS a cada celular de prueba. `propio` es
+/// el `sms` de un boletín publicado («Usar como aviso»); sin él, el texto lo arma el servidor.
 pub async fn enviar(
     zona: &Zona,
     nivel: NivelAviso,
     origen: OrigenAviso,
     motivo: Option<String>,
     user_id: Option<u64>,
+    propio: Option<String>,
 ) -> laravel::Result<(Aviso, Vec<AvisoEnvio>)> {
     let destinos = laravel::config().section::<Avisos>().destinos();
-    enviar_a(zona, nivel, origen, motivo, user_id, destinos).await
+    enviar_a(zona, nivel, origen, motivo, user_id, destinos, propio).await
 }
 
 async fn enviar_a(
@@ -74,9 +76,10 @@ async fn enviar_a(
     motivo: Option<String>,
     user_id: Option<u64>,
     destinos: Vec<String>,
+    propio: Option<String>,
 ) -> laravel::Result<(Aviso, Vec<AvisoEnvio>)> {
     let config = laravel::config().section::<Avisos>().clone();
-    let texto = texto(zona, nivel);
+    let texto = propio.map_or_else(|| texto(zona, nivel), |t| gsm(&t));
 
     let mut aviso = create!(Aviso {
         zona: zona.id.clone(),
@@ -227,6 +230,7 @@ async fn avisar_si_toca(panel: &Panel, id: &str) -> laravel::Result<bool> {
         zona.resumen_hoy.clone(),
         None,
         destinos,
+        None,
     )
     .await?;
     Ok(true)
@@ -274,7 +278,7 @@ fn nivel(v: &Value) -> NivelAviso {
 }
 
 /// Las vocales con tilde (salvo la é) no están en GSM-7 y harían el SMS de 70 caracteres...
-fn gsm(texto: &str) -> String {
+pub fn gsm(texto: &str) -> String {
     texto
         .chars()
         .map(|c| match c {

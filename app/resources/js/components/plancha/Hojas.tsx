@@ -1,7 +1,8 @@
 import { Link } from '@inertiajs/react';
-import type { ComponentType } from 'react';
+import { useState, type ComponentType } from 'react';
 
 import { NIVC } from '../../lib/clima';
+import { type Criterio, millonesAMiles } from '../../lib/decisiones';
 import { MARCA, NIVELES, NOM, TIPO, fmt, pasa, SIN_FILTROS, type Filtros as F, type Rol } from '../../lib/panel';
 import { CLIMA_PL, calorColor } from '../../lib/plancha/mapa';
 import { metaPres } from '../../lib/presupuesto';
@@ -16,6 +17,7 @@ import { PlanExtras } from '../panel/secciones/Plan';
 import Visitas, { ReportesLista, useHechas } from './VisitasHoja';
 import { ClimaEsc, ClimaHoy, ClimaSep } from './Clima';
 import DecisionesPlan from './DecisionesPlan';
+import SegundaOpinion from './SegundaOpinion';
 
 export type Pest = 'resumen' | 'filtros' | 'prioridad' | 'plan' | 'clima' | 'datos' | 'visitas' | 'zona' | 'inmueble';
 export type VistaClima = 'hoy' | 'sep' | 'esc';
@@ -43,6 +45,8 @@ export interface PropsHoja {
     /** hora de la lluvia de septiembre (índice en d.ll.H) */
     hora: number;
     setHora: (h: number) => void;
+    /** hoja Plan desde 1280 px: si está ampliada y cómo alternar; `null` cuando no puede ampliarse */
+    plan: { amplio: boolean; alternar: () => void } | null;
 }
 
 const NIV: Record<string, string> = { critico: '#a61b1b', alto: '#dd5a12', medio: '#e3a008', bajo: '#2a8c80' };
@@ -235,12 +239,13 @@ function Prioridad({ elegirInm }: PropsHoja) {
     );
 }
 
-function Plan({ elegirZona }: PropsHoja) {
+function Plan({ elegirZona, plan }: PropsHoja) {
     const { d, pres, setPres, setCort, financ } = useEstado();
+    const [elegida, setElegida] = useState<Criterio>('criticos');
     const m = d.meta;
     const fin = financ.fin;
     const paso = 500;
-    return (
+    const antes = (
         <>
             <div className="pl-cols">
                 <div>
@@ -307,8 +312,43 @@ function Plan({ elegirZona }: PropsHoja) {
                     <span style={{ textAlign: 'right' }}>{fmt(r.costo)}</span>
                 </button>
             ))}
-            <DecisionesPlan />
-            <PlanExtras />
+        </>
+    );
+    return (
+        <>
+            {plan && (
+                <div className="pl-ampliar">
+                    <p className="et">Plan por zonas</p>
+                    <button
+                        type="button"
+                        className="seg"
+                        aria-label={
+                            plan.amplio
+                                ? 'Reducir la hoja Plan al ancho de siempre'
+                                : 'Ampliar la hoja Plan a cerca del 70 % de la pantalla'
+                        }
+                        onClick={plan.alternar}
+                    >
+                        {plan.amplio ? 'Reducir hoja' : 'Ampliar hoja'}
+                    </button>
+                </div>
+            )}
+            {/* Un solo árbol en los dos anchos: decisión, opinión y resto son hermanos y el CSS decide si la
+                opinión va al lado (hoja ampliada con 940 px de contenido) o entre los dos; cambiar de ancho no
+                desmonta nada (pedido en curso, confirmación, aviso). */}
+            <div className="pl-plan-dos">
+                <DecisionesPlan
+                    elegida={elegida}
+                    elegir={setElegida}
+                    antes={antes}
+                    opinion={
+                        <aside className="pl-plan-ia" aria-label="Segunda opinión de la IA">
+                            <SegundaOpinion criterio={elegida} monto={millonesAMiles(pres)} />
+                        </aside>
+                    }
+                    despues={<PlanExtras />}
+                />
+            </div>
         </>
     );
 }
