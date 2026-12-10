@@ -297,7 +297,7 @@ async fn la_tarea_avisa_una_vez_por_zona_en_alerta_cada_12_horas(app: Applicatio
     let texto = &avisos[0].texto;
     assert_eq!(
         texto,
-        "Aguatek ALERTA: Cañada Rio Animas (ZT-01). Alejese de cauces y suba a zona alta. Prueba: llegaria a 59 hogares."
+        "Jiala ALERTA: Cañada Rio Animas (ZT-01). Alejese de cauces y suba a zona alta. Prueba: llegaria a 59 hogares."
     );
     sin_datos_personales(texto);
 
@@ -529,7 +529,7 @@ async fn un_aviso_en_modo_registro_no_frena_el_automatico(app: Application) -> l
         nivel: NivelAviso::Alerta,
         origen: OrigenAviso::Automatico,
         motivo: None,
-        texto: "Aguatek ALERTA".to_owned(),
+        texto: "Jiala ALERTA".to_owned(),
         hogares: 59,
         destinatarios: 0,
         estado: EstadoAviso::Registro,

@@ -3,7 +3,7 @@
     margin-top: 8px;
 }
 .act-plan :focus-visible {
-    outline: 2px solid #1f5fbf;
+    outline: 2px solid #02756c;
     outline-offset: 2px;
 }
 .act-cuerpo {
@@ -19,7 +19,7 @@
     border: 1px solid #d6d8db;
     border-radius: 2px;
     background: #fff;
-    color: #15191e;
+    color: #033b37;
 }
 .act-titulo {
     margin: 0 0 8px;
@@ -37,7 +37,7 @@
 .act-origen {
     margin: 0 0 4px;
     font-size: 13px;
-    color: #59616c;
+    color: #4e6a66;
 }
 .act-sub {
     margin: 14px 0 4px;

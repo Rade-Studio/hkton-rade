@@ -7,7 +7,7 @@ export function FichaImprimible({ r }: { r: Extract<RespuestaVivienda, { estado:
         v = r.vivienda;
     return (
         <div className="civ-imp">
-            <p className="civ-imp-et">Aguatek · Gestión del Riesgo</p>
+            <p className="civ-imp-et">Jiala · Gestión del Riesgo</p>
             <h2>Ficha de prevención para tu familia</h2>
             <p>
                 <b>Riesgo {NOMF[v.n].toLowerCase()}</b> · Barrio {v.b} · {z.nom}. Amenaza principal:{' '}

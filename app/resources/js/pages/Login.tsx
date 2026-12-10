@@ -19,7 +19,7 @@ export default function Login() {
 
     return (
         <>
-            <Head title="Ingresar — Aguatek" />
+            <Head title="Ingresar — Jiala" />
             <div className="ing">
                 <div className="ing-plano">
                     <MapaVista />
@@ -38,7 +38,7 @@ export default function Login() {
                 <main className="ing-lado">
                     <div className="ing-marca">
                         <h1>
-                            <Logo junto alto={48} alt="Aguatek" />
+                            <Logo junto alto={48} alt="Jiala" />
                         </h1>
                     </div>
                     <p className="ing-lema">Qué zonas atender primero, con qué medida y por qué.</p>

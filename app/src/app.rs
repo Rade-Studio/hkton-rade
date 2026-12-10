@@ -19,7 +19,7 @@ pub fn configure() -> ApplicationBuilder {
     Application::configure()
         // Sin esto el título del HTML inicial sería APP_NAME («Laravel») hasta que hidrata React.
         .with_head(|head, _| {
-            head.defaults(Head::new().title("Aguatek").icon(Icon::new("/favicon.svg").mime(ImageType::Svg)));
+            head.defaults(Head::new().title("Jiala").icon(Icon::new("/favicon.svg").mime(ImageType::Svg)));
         })
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))

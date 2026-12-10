@@ -3,10 +3,10 @@
     margin-top: 12px;
     padding: 14px 16px;
     border: 1px solid #d6d8db;
-    border-left: 4px solid #1f5fbf;
+    border-left: 4px solid #02756c;
     border-radius: 2px;
     background: #fff;
-    color: #15191e;
+    color: #033b37;
 }
 .exp-casa-titulo {
     margin: 0 0 6px;
@@ -33,13 +33,13 @@
 }
 .exp-casa-fuente {
     font-size: 13px;
-    color: #59616c;
+    color: #4e6a66;
 }
 .exp-casa-fuente a {
-    color: #1f5fbf;
+    color: #02756c;
 }
 .exp-casa a:focus-visible {
-    outline: 2px solid #1f5fbf;
+    outline: 2px solid #02756c;
     outline-offset: 2px;
 }
 .exp-casa-marca {
@@ -48,7 +48,7 @@
     border-top: 1px solid #ecece7;
     font-size: 13px;
     font-weight: 600;
-    color: #3a414b;
+    color: #2c4f4b;
 }
 
 /* Planeación */
@@ -80,7 +80,7 @@
     color: #2f7d4a;
 }
 .exp-retirada {
-    color: #59616c;
+    color: #4e6a66;
 }
 .exp-leida {
     display: inline-flex;

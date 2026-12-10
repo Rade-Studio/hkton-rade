@@ -7,7 +7,7 @@ import { Logo } from '../components/plancha/Logo';
 export default function Politica({ version }: { version: string }) {
     return (
         <>
-            <Head title="Política de tratamiento de datos — Aguatek" />
+            <Head title="Política de tratamiento de datos — Jiala" />
             <div className="civ">
                 <header className="civ-barra">
                     <Link className="civ-marca" href="/publico" aria-label="Ir a la consulta ciudadana">
@@ -88,7 +88,7 @@ export default function Politica({ version }: { version: string }) {
                         <h2 className="civ-h3">Canal de contacto</h2>
                         <p>
                             Para ejercer tus derechos, escribe a la Alcaldía de Barranquilla por sus canales de atención
-                            al ciudadano, indicando «Aguatek» y tu solicitud. Para una emergencia, llama a la Línea 123.
+                            al ciudadano, indicando «Jiala» y tu solicitud. Para una emergencia, llama a la Línea 123.
                         </p>
 
                         <div className="civ-acciones">

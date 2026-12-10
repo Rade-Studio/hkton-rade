@@ -57,7 +57,7 @@ const MEDC: Record<Medida, string> = {
     reubicar: '#6b3fa0',
     obra: '#1f5fbf',
     mejoramiento: '#1f5fbf',
-    vigilar: '#59616c',
+    vigilar: '#4e6a66',
     comunicar: '#2f7d4a',
 };
 /** Nombres cortos de las medidas, como la maqueta (MED de Main.dc.html). */
@@ -604,7 +604,7 @@ function Inmueble({ rol, visitar }: PropsHoja) {
                             <b>+{dec(pts, 1)}</b>
                         </div>
                         <div className="pl-pista">
-                            <span style={{ width: `${(pts / mx) * 100}%`, background: '#15191e' }} />
+                            <span style={{ width: `${(pts / mx) * 100}%`, background: '#033b37' }} />
                         </div>
                     </div>
                 ))}

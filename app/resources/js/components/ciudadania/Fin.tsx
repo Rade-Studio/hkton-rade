@@ -35,7 +35,7 @@ export function Fin({
                             <p className="civ-hoy">
                                 <span
                                     className="civ-pastilla"
-                                    style={{ border: '1px solid #59616c', color: '#59616c' }}
+                                    style={{ border: '1px solid #4e6a66', color: '#4e6a66' }}
                                 >
                                     Sin avisos
                                 </span>

@@ -2608,9 +2608,9 @@ button {
 /* ───────────── Plancha del POT (design/plancha/DESIGN.md) ───────────── */
 
 :root {
-    --tinta: #15191e;
-    --tinta-secundaria: #3a414b;
-    --tinta-suave: #59616c;
+    --tinta: #033b37;
+    --tinta-secundaria: #2c4f4b;
+    --tinta-suave: #4e6a66;
     --trazo-campo: #8a9099;
     --filete: #d6d8db;
     --filete-suave: #ecece7;
@@ -2636,11 +2636,11 @@ button {
     --clima-alerta: #c62f2f;
     --medida-reubicar: #6b3fa0;
     --medida-mitigar: #1f5fbf;
-    --medida-vigilar: #59616c;
+    --medida-vigilar: #4e6a66;
     --medida-comunicar: #2f7d4a;
     --aviso-fondo: #fdf1d6;
     --aviso-texto: #7a4a00;
-    --foco-plancha: #1f5fbf;
+    --foco-plancha: #02756c;
     --fuente-plancha: 'Barlow', system-ui, sans-serif;
     --fuente-rotulo: 'Barlow Semi Condensed', sans-serif;
     --curva-plancha: cubic-bezier(0.2, 0, 0, 1);
