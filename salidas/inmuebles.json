@@ -475,7 +475,9 @@
     "medida": "reubicar",
     "puntaje_con_plan": 0.0,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00020",
@@ -586,9 +588,10 @@
     "nivel_con_plan": "bajo",
     "calidad": [
       "barrio_normalizado",
-      "dato_imputado",
       "requiere_visita",
-      "construccion_nueva"
+      "dato_imputado",
+      "construccion_nueva",
+      "visita_anterior_a_construccion"
     ]
   },
   {
@@ -2243,7 +2246,9 @@
     "medida": "reubicar",
     "puntaje_con_plan": 0.0,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00315",
@@ -2352,7 +2357,9 @@
     "medida": "obra",
     "puntaje_con_plan": 39.6,
     "nivel_con_plan": "alto",
-    "calidad": []
+    "calidad": [
+      "multiamenaza"
+    ]
   },
   {
     "id": "INM-00137",
@@ -2911,7 +2918,9 @@
     "medida": "obra",
     "puntaje_con_plan": 41.7,
     "nivel_con_plan": "alto",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00062",
@@ -3130,7 +3139,8 @@
     "puntaje_con_plan": 0.0,
     "nivel_con_plan": "bajo",
     "calidad": [
-      "construccion_nueva"
+      "construccion_nueva",
+      "visita_anterior_a_construccion"
     ]
   },
   {
@@ -3247,7 +3257,10 @@
     "medida": "reubicar",
     "puntaje_con_plan": 0.0,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "visita_anterior_a_construccion",
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00329",
@@ -3357,7 +3370,9 @@
     "puntaje_con_plan": 0.0,
     "nivel_con_plan": "bajo",
     "calidad": [
-      "construccion_nueva"
+      "construccion_nueva",
+      "visita_anterior_a_construccion",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -3467,7 +3482,9 @@
     "medida": "reubicar",
     "puntaje_con_plan": 0.0,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00077",
@@ -3590,7 +3607,9 @@
     "medida": "reubicar",
     "puntaje_con_plan": 0.0,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00440",
@@ -3709,7 +3728,8 @@
     "calidad": [
       "construccion_nueva",
       "construccion_nueva_sin_visita",
-      "requiere_visita"
+      "requiere_visita",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -4485,7 +4505,8 @@
     "calidad": [
       "construccion_nueva",
       "construccion_nueva_sin_visita",
-      "requiere_visita"
+      "requiere_visita",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -4725,7 +4746,9 @@
     "medida": "reubicar",
     "puntaje_con_plan": 0.0,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00498",
@@ -4972,8 +4995,8 @@
     "puntaje_con_plan": 32.9,
     "nivel_con_plan": "alto",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -5723,7 +5746,9 @@
     "medida": "obra",
     "puntaje_con_plan": 30.3,
     "nivel_con_plan": "alto",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00410",
@@ -6526,7 +6551,8 @@
     "calidad": [
       "construccion_nueva",
       "construccion_nueva_sin_visita",
-      "requiere_visita"
+      "requiere_visita",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -6759,7 +6785,10 @@
     "medida": "reubicar",
     "puntaje_con_plan": 0.0,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "visita_anterior_a_construccion",
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00327",
@@ -6875,7 +6904,9 @@
     "medida": "reubicar",
     "puntaje_con_plan": 0.0,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00110",
@@ -7568,7 +7599,9 @@
     "medida": "reubicar",
     "puntaje_con_plan": 0.0,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00907",
@@ -7905,7 +7938,8 @@
     "calidad": [
       "construccion_nueva",
       "construccion_nueva_sin_visita",
-      "requiere_visita"
+      "requiere_visita",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -8677,8 +8711,8 @@
     "puntaje_con_plan": 0.0,
     "nivel_con_plan": "bajo",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -8897,7 +8931,10 @@
     "medida": "reubicar",
     "puntaje_con_plan": 0.0,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "visita_anterior_a_construccion",
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00853",
@@ -9639,7 +9676,9 @@
     "medida": "obra",
     "puntaje_con_plan": 37.1,
     "nivel_con_plan": "alto",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00356",
@@ -10198,7 +10237,8 @@
     "calidad": [
       "construccion_nueva",
       "construccion_nueva_sin_visita",
-      "requiere_visita"
+      "requiere_visita",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -11051,8 +11091,8 @@
     "puntaje_con_plan": 22.3,
     "nivel_con_plan": "medio",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -11480,7 +11520,8 @@
     "calidad": [
       "construccion_nueva",
       "construccion_nueva_sin_visita",
-      "requiere_visita"
+      "requiere_visita",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -12429,7 +12470,9 @@
     "medida": "obra",
     "puntaje_con_plan": 28.1,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00049",
@@ -13157,7 +13200,9 @@
     "medida": "obra",
     "puntaje_con_plan": 35.6,
     "nivel_con_plan": "alto",
-    "calidad": []
+    "calidad": [
+      "multiamenaza"
+    ]
   },
   {
     "id": "INM-00101",
@@ -13361,7 +13406,9 @@
     "medida": "obra",
     "puntaje_con_plan": 23.8,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00051",
@@ -14786,7 +14833,9 @@
     "medida": "obra",
     "puntaje_con_plan": 27.0,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "visita_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00777",
@@ -14898,7 +14947,8 @@
     "calidad": [
       "construccion_nueva",
       "construccion_nueva_sin_visita",
-      "requiere_visita"
+      "requiere_visita",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -16597,7 +16647,8 @@
     "calidad": [
       "construccion_nueva",
       "construccion_nueva_sin_visita",
-      "requiere_visita"
+      "requiere_visita",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -16693,7 +16744,9 @@
     "medida": "obra",
     "puntaje_con_plan": 23.2,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00850",
@@ -17921,7 +17974,9 @@
     "medida": "obra",
     "puntaje_con_plan": 34.0,
     "nivel_con_plan": "alto",
-    "calidad": []
+    "calidad": [
+      "visita_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00225",
@@ -18232,8 +18287,8 @@
     "puntaje_con_plan": 22.5,
     "nivel_con_plan": "medio",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -20106,7 +20161,9 @@
     "medida": "obra",
     "puntaje_con_plan": 30.7,
     "nivel_con_plan": "alto",
-    "calidad": []
+    "calidad": [
+      "visita_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00027",
@@ -20215,7 +20272,115 @@
     "medida": "mejoramiento",
     "puntaje_con_plan": 27.2,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "visita_anterior_a_construccion",
+      "evento_anterior_a_construccion"
+    ]
+  },
+  {
+    "id": "INM-00117",
+    "lat": 10.982875,
+    "lon": -74.77958,
+    "id_zona": "ZI-02",
+    "barrio": "El Carmen",
+    "localidad": "Localidad Centro",
+    "tipo_amenaza": "inundacion",
+    "nivel_amenaza": "alta",
+    "puntaje": 37.2,
+    "nivel": "alto",
+    "prioridad": 187,
+    "componentes": {
+      "amenaza": 0.912,
+      "vulnerabilidad_fisica": 0.9,
+      "vulnerabilidad_social": 0.35,
+      "exposicion": 0.625
+    },
+    "aportes": [
+      {
+        "variable": "nivel_amenaza",
+        "componente": "amenaza",
+        "valor": "alta",
+        "puntos": 14.3,
+        "texto": "Amenaza alta en el sitio"
+      },
+      {
+        "variable": "distancia_cauce_m",
+        "componente": "amenaza",
+        "valor": "5",
+        "puntos": 11.4,
+        "texto": "A 5 m del cauce"
+      },
+      {
+        "variable": "estado_estructural",
+        "componente": "vulnerabilidad_fisica",
+        "valor": "Malo",
+        "puntos": 9.9,
+        "texto": "Estado estructural malo"
+      },
+      {
+        "variable": "material_predominante",
+        "componente": "vulnerabilidad_fisica",
+        "valor": "Materiales recuperados",
+        "puntos": 8.8,
+        "texto": "Materiales recuperados"
+      },
+      {
+        "variable": "grupo_sisben",
+        "componente": "vulnerabilidad_social",
+        "valor": "100 %",
+        "puntos": 5.1,
+        "texto": "Hogares en SISBÉN A o B"
+      },
+      {
+        "variable": "tipo_ocupacion",
+        "componente": "vulnerabilidad_fisica",
+        "valor": "Informal",
+        "puntos": 4.7,
+        "texto": "Ocupación informal"
+      },
+      {
+        "variable": "tenencia",
+        "componente": "vulnerabilidad_social",
+        "valor": "100 %",
+        "puntos": 3.8,
+        "texto": "Tenencia sin título o en arriendo"
+      },
+      {
+        "variable": "num_personas",
+        "componente": "exposicion",
+        "valor": "2",
+        "puntos": 3.7,
+        "texto": "2 personas en la vivienda"
+      },
+      {
+        "variable": "historial_zona",
+        "componente": "amenaza",
+        "valor": "0.42",
+        "puntos": 2.5,
+        "texto": "Zona con emergencias registradas"
+      },
+      {
+        "variable": "eventos_previos",
+        "componente": "vulnerabilidad_fisica",
+        "valor": "2",
+        "puntos": 1.6,
+        "texto": "2 eventos previos en el inmueble"
+      }
+    ],
+    "hogares": 1,
+    "personas": 2,
+    "menores_5": 0,
+    "adultos_mayores": 0,
+    "discapacidad": 0,
+    "tipo_ocupacion": "Informal",
+    "requiere_visita": true,
+    "medida": "obra",
+    "puntaje_con_plan": 21.9,
+    "nivel_con_plan": "medio",
+    "calidad": [
+      "requiere_visita",
+      "dato_imputado"
+    ]
   },
   {
     "id": "INM-00237",
@@ -20228,7 +20393,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 37.2,
     "nivel": "alto",
-    "prioridad": 187,
+    "prioridad": 188,
     "componentes": {
       "amenaza": 0.915,
       "vulnerabilidad_fisica": 0.625,
@@ -20310,7 +20475,10 @@
     "medida": "obra",
     "puntaje_con_plan": 22.0,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "visita_anterior_a_construccion",
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00019",
@@ -20323,7 +20491,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 37.0,
     "nivel": "alto",
-    "prioridad": 188,
+    "prioridad": 189,
     "componentes": {
       "amenaza": 0.9,
       "vulnerabilidad_fisica": 0.155,
@@ -20418,7 +20586,7 @@
     "nivel_amenaza": "media",
     "puntaje": 37.0,
     "nivel": "alto",
-    "prioridad": 189,
+    "prioridad": 190,
     "componentes": {
       "amenaza": 0.56,
       "vulnerabilidad_fisica": 0.72,
@@ -20541,7 +20709,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 37.0,
     "nivel": "alto",
-    "prioridad": 190,
+    "prioridad": 191,
     "componentes": {
       "amenaza": 0.896,
       "vulnerabilidad_fisica": 0.6,
@@ -20643,7 +20811,7 @@
     "nivel_amenaza": "media",
     "puntaje": 36.9,
     "nivel": "alto",
-    "prioridad": 191,
+    "prioridad": 192,
     "componentes": {
       "amenaza": 0.691,
       "vulnerabilidad_fisica": 0.921,
@@ -20759,7 +20927,7 @@
     "nivel_amenaza": "media",
     "puntaje": 36.7,
     "nivel": "alto",
-    "prioridad": 192,
+    "prioridad": 193,
     "componentes": {
       "amenaza": 0.666,
       "vulnerabilidad_fisica": 0.55,
@@ -20861,7 +21029,7 @@
     "nivel_amenaza": "media",
     "puntaje": 36.7,
     "nivel": "alto",
-    "prioridad": 193,
+    "prioridad": 194,
     "componentes": {
       "amenaza": 0.708,
       "vulnerabilidad_fisica": 0.88,
@@ -20977,7 +21145,7 @@
     "nivel_amenaza": "media",
     "puntaje": 36.6,
     "nivel": "alto",
-    "prioridad": 194,
+    "prioridad": 195,
     "componentes": {
       "amenaza": 0.516,
       "vulnerabilidad_fisica": 0.637,
@@ -21093,7 +21261,7 @@
     "nivel_amenaza": "media",
     "puntaje": 36.6,
     "nivel": "alto",
-    "prioridad": 195,
+    "prioridad": 196,
     "componentes": {
       "amenaza": 0.586,
       "vulnerabilidad_fisica": 0.83,
@@ -21202,7 +21370,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 36.5,
     "nivel": "alto",
-    "prioridad": 196,
+    "prioridad": 197,
     "componentes": {
       "amenaza": 0.887,
       "vulnerabilidad_fisica": 0.695,
@@ -21297,7 +21465,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 36.4,
     "nivel": "alto",
-    "prioridad": 197,
+    "prioridad": 198,
     "componentes": {
       "amenaza": 1.0,
       "vulnerabilidad_fisica": 0.47,
@@ -21385,7 +21553,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 36.3,
     "nivel": "alto",
-    "prioridad": 198,
+    "prioridad": 199,
     "componentes": {
       "amenaza": 0.888,
       "vulnerabilidad_fisica": 0.63,
@@ -21494,7 +21662,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 36.3,
     "nivel": "alto",
-    "prioridad": 199,
+    "prioridad": 200,
     "componentes": {
       "amenaza": 0.969,
       "vulnerabilidad_fisica": 0.705,
@@ -21593,7 +21761,8 @@
     "calidad": [
       "construccion_nueva",
       "construccion_nueva_sin_visita",
-      "requiere_visita"
+      "requiere_visita",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -21607,7 +21776,7 @@
     "nivel_amenaza": "media",
     "puntaje": 36.2,
     "nivel": "alto",
-    "prioridad": 200,
+    "prioridad": 201,
     "componentes": {
       "amenaza": 0.706,
       "vulnerabilidad_fisica": 0.874,
@@ -21716,7 +21885,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 36.1,
     "nivel": "alto",
-    "prioridad": 201,
+    "prioridad": 202,
     "componentes": {
       "amenaza": 0.86,
       "vulnerabilidad_fisica": 0.526,
@@ -21825,7 +21994,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 36.1,
     "nivel": "alto",
-    "prioridad": 202,
+    "prioridad": 203,
     "componentes": {
       "amenaza": 0.913,
       "vulnerabilidad_fisica": 0.632,
@@ -21934,7 +22103,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 36.0,
     "nivel": "alto",
-    "prioridad": 203,
+    "prioridad": 204,
     "componentes": {
       "amenaza": 0.878,
       "vulnerabilidad_fisica": 0.36,
@@ -22029,7 +22198,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 35.9,
     "nivel": "alto",
-    "prioridad": 204,
+    "prioridad": 205,
     "componentes": {
       "amenaza": 0.92,
       "vulnerabilidad_fisica": 0.205,
@@ -22124,7 +22293,7 @@
     "nivel_amenaza": "media",
     "puntaje": 35.8,
     "nivel": "alto",
-    "prioridad": 205,
+    "prioridad": 206,
     "componentes": {
       "amenaza": 0.638,
       "vulnerabilidad_fisica": 0.626,
@@ -22227,7 +22396,9 @@
     "medida": "obra",
     "puntaje_con_plan": 32.3,
     "nivel_con_plan": "alto",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00056",
@@ -22240,7 +22411,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 35.8,
     "nivel": "alto",
-    "prioridad": 206,
+    "prioridad": 207,
     "componentes": {
       "amenaza": 0.857,
       "vulnerabilidad_fisica": 0.295,
@@ -22344,7 +22515,7 @@
     "nivel_amenaza": "media",
     "puntaje": 35.7,
     "nivel": "alto",
-    "prioridad": 207,
+    "prioridad": 208,
     "componentes": {
       "amenaza": 0.731,
       "vulnerabilidad_fisica": 0.295,
@@ -22446,7 +22617,7 @@
     "nivel_amenaza": "media",
     "puntaje": 35.7,
     "nivel": "alto",
-    "prioridad": 208,
+    "prioridad": 209,
     "componentes": {
       "amenaza": 0.617,
       "vulnerabilidad_fisica": 0.755,
@@ -22555,7 +22726,7 @@
     "nivel_amenaza": "media",
     "puntaje": 35.7,
     "nivel": "alto",
-    "prioridad": 209,
+    "prioridad": 210,
     "componentes": {
       "amenaza": 0.635,
       "vulnerabilidad_fisica": 0.784,
@@ -22664,7 +22835,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 35.7,
     "nivel": "alto",
-    "prioridad": 210,
+    "prioridad": 211,
     "componentes": {
       "amenaza": 0.896,
       "vulnerabilidad_fisica": 0.68,
@@ -22759,7 +22930,7 @@
     "nivel_amenaza": "media",
     "puntaje": 35.6,
     "nivel": "alto",
-    "prioridad": 211,
+    "prioridad": 212,
     "componentes": {
       "amenaza": 0.642,
       "vulnerabilidad_fisica": 0.975,
@@ -22875,7 +23046,7 @@
     "nivel_amenaza": "media",
     "puntaje": 35.6,
     "nivel": "alto",
-    "prioridad": 212,
+    "prioridad": 213,
     "componentes": {
       "amenaza": 0.617,
       "vulnerabilidad_fisica": 0.83,
@@ -22977,7 +23148,7 @@
     "nivel_amenaza": "media",
     "puntaje": 35.5,
     "nivel": "alto",
-    "prioridad": 213,
+    "prioridad": 214,
     "componentes": {
       "amenaza": 0.595,
       "vulnerabilidad_fisica": 0.737,
@@ -23081,7 +23252,9 @@
     "puntaje_con_plan": 21.1,
     "nivel_con_plan": "medio",
     "calidad": [
-      "construccion_nueva"
+      "construccion_nueva",
+      "visita_anterior_a_construccion",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -23095,7 +23268,7 @@
     "nivel_amenaza": "media",
     "puntaje": 35.4,
     "nivel": "alto",
-    "prioridad": 214,
+    "prioridad": 215,
     "componentes": {
       "amenaza": 0.647,
       "vulnerabilidad_fisica": 0.258,
@@ -23197,7 +23370,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 35.4,
     "nivel": "alto",
-    "prioridad": 215,
+    "prioridad": 216,
     "componentes": {
       "amenaza": 0.909,
       "vulnerabilidad_fisica": 0.155,
@@ -23280,8 +23453,8 @@
     "puntaje_con_plan": 21.7,
     "nivel_con_plan": "medio",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -23295,7 +23468,7 @@
     "nivel_amenaza": "media",
     "puntaje": 35.3,
     "nivel": "alto",
-    "prioridad": 216,
+    "prioridad": 217,
     "componentes": {
       "amenaza": 0.648,
       "vulnerabilidad_fisica": 0.77,
@@ -23404,7 +23577,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 35.2,
     "nivel": "alto",
-    "prioridad": 217,
+    "prioridad": 218,
     "componentes": {
       "amenaza": 0.866,
       "vulnerabilidad_fisica": 0.495,
@@ -23513,7 +23686,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 35.2,
     "nivel": "alto",
-    "prioridad": 218,
+    "prioridad": 219,
     "componentes": {
       "amenaza": 0.898,
       "vulnerabilidad_fisica": 0.18,
@@ -23601,7 +23774,7 @@
     "nivel_amenaza": "media",
     "puntaje": 35.2,
     "nivel": "alto",
-    "prioridad": 219,
+    "prioridad": 220,
     "componentes": {
       "amenaza": 0.689,
       "vulnerabilidad_fisica": 0.405,
@@ -23703,7 +23876,7 @@
     "nivel_amenaza": "media",
     "puntaje": 35.0,
     "nivel": "alto",
-    "prioridad": 220,
+    "prioridad": 221,
     "componentes": {
       "amenaza": 0.628,
       "vulnerabilidad_fisica": 0.55,
@@ -23792,7 +23965,9 @@
     "medida": "obra",
     "puntaje_con_plan": 30.0,
     "nivel_con_plan": "alto",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00626",
@@ -23805,7 +23980,7 @@
     "nivel_amenaza": "media",
     "puntaje": 35.0,
     "nivel": "alto",
-    "prioridad": 221,
+    "prioridad": 222,
     "componentes": {
       "amenaza": 0.535,
       "vulnerabilidad_fisica": 0.616,
@@ -23904,7 +24079,8 @@
     "calidad": [
       "construccion_nueva",
       "construccion_nueva_sin_visita",
-      "requiere_visita"
+      "requiere_visita",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -23918,7 +24094,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 34.9,
     "nivel": "alto",
-    "prioridad": 222,
+    "prioridad": 223,
     "componentes": {
       "amenaza": 0.89,
       "vulnerabilidad_fisica": 0.155,
@@ -24000,7 +24176,10 @@
     "medida": "obra",
     "puntaje_con_plan": 21.5,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "visita_anterior_a_construccion",
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00104",
@@ -24013,7 +24192,7 @@
     "nivel_amenaza": "media",
     "puntaje": 34.9,
     "nivel": "alto",
-    "prioridad": 223,
+    "prioridad": 224,
     "componentes": {
       "amenaza": 0.571,
       "vulnerabilidad_fisica": 0.6,
@@ -24122,7 +24301,7 @@
     "nivel_amenaza": "media",
     "puntaje": 34.9,
     "nivel": "alto",
-    "prioridad": 224,
+    "prioridad": 225,
     "componentes": {
       "amenaza": 0.659,
       "vulnerabilidad_fisica": 0.47,
@@ -24217,7 +24396,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 34.9,
     "nivel": "alto",
-    "prioridad": 225,
+    "prioridad": 226,
     "componentes": {
       "amenaza": 0.87,
       "vulnerabilidad_fisica": 0.645,
@@ -24326,7 +24505,7 @@
     "nivel_amenaza": "media",
     "puntaje": 34.7,
     "nivel": "alto",
-    "prioridad": 226,
+    "prioridad": 227,
     "componentes": {
       "amenaza": 0.692,
       "vulnerabilidad_fisica": 0.725,
@@ -24435,7 +24614,7 @@
     "nivel_amenaza": "media",
     "puntaje": 34.7,
     "nivel": "alto",
-    "prioridad": 227,
+    "prioridad": 228,
     "componentes": {
       "amenaza": 0.777,
       "vulnerabilidad_fisica": 0.689,
@@ -24551,7 +24730,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 34.5,
     "nivel": "alto",
-    "prioridad": 228,
+    "prioridad": 229,
     "componentes": {
       "amenaza": 0.852,
       "vulnerabilidad_fisica": 0.205,
@@ -24627,8 +24806,9 @@
     "puntaje_con_plan": 20.5,
     "nivel_con_plan": "medio",
     "calidad": [
+      "requiere_visita",
       "dato_imputado",
-      "requiere_visita"
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -24642,7 +24822,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 34.5,
     "nivel": "alto",
-    "prioridad": 229,
+    "prioridad": 230,
     "componentes": {
       "amenaza": 0.915,
       "vulnerabilidad_fisica": 0.13,
@@ -24737,7 +24917,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 34.5,
     "nivel": "alto",
-    "prioridad": 230,
+    "prioridad": 231,
     "componentes": {
       "amenaza": 1.0,
       "vulnerabilidad_fisica": 0.445,
@@ -24825,7 +25005,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 34.4,
     "nivel": "alto",
-    "prioridad": 231,
+    "prioridad": 232,
     "componentes": {
       "amenaza": 0.9,
       "vulnerabilidad_fisica": 0.825,
@@ -24934,7 +25114,7 @@
     "nivel_amenaza": "media",
     "puntaje": 34.4,
     "nivel": "alto",
-    "prioridad": 232,
+    "prioridad": 233,
     "componentes": {
       "amenaza": 0.753,
       "vulnerabilidad_fisica": 0.737,
@@ -25043,7 +25223,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 34.2,
     "nivel": "alto",
-    "prioridad": 233,
+    "prioridad": 234,
     "componentes": {
       "amenaza": 0.942,
       "vulnerabilidad_fisica": 0.445,
@@ -25126,9 +25306,11 @@
     "puntaje_con_plan": 20.8,
     "nivel_con_plan": "medio",
     "calidad": [
-      "dato_imputado",
       "requiere_visita",
-      "construccion_nueva"
+      "dato_imputado",
+      "construccion_nueva",
+      "visita_anterior_a_construccion",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -25142,7 +25324,7 @@
     "nivel_amenaza": "media",
     "puntaje": 34.2,
     "nivel": "alto",
-    "prioridad": 234,
+    "prioridad": 235,
     "componentes": {
       "amenaza": 0.734,
       "vulnerabilidad_fisica": 0.553,
@@ -25251,7 +25433,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 34.1,
     "nivel": "alto",
-    "prioridad": 235,
+    "prioridad": 236,
     "componentes": {
       "amenaza": 0.892,
       "vulnerabilidad_fisica": 0.395,
@@ -25353,7 +25535,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 34.1,
     "nivel": "alto",
-    "prioridad": 236,
+    "prioridad": 237,
     "componentes": {
       "amenaza": 0.923,
       "vulnerabilidad_fisica": 0.18,
@@ -25448,7 +25630,7 @@
     "nivel_amenaza": "media",
     "puntaje": 33.9,
     "nivel": "alto",
-    "prioridad": 237,
+    "prioridad": 238,
     "componentes": {
       "amenaza": 0.572,
       "vulnerabilidad_fisica": 0.895,
@@ -25564,7 +25746,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 33.8,
     "nivel": "alto",
-    "prioridad": 238,
+    "prioridad": 239,
     "componentes": {
       "amenaza": 0.83,
       "vulnerabilidad_fisica": 0.495,
@@ -25659,7 +25841,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 33.8,
     "nivel": "alto",
-    "prioridad": 239,
+    "prioridad": 240,
     "componentes": {
       "amenaza": 1.0,
       "vulnerabilidad_fisica": 0.205,
@@ -25747,7 +25929,7 @@
     "nivel_amenaza": "media",
     "puntaje": 33.7,
     "nivel": "alto",
-    "prioridad": 240,
+    "prioridad": 241,
     "componentes": {
       "amenaza": 0.576,
       "vulnerabilidad_fisica": 0.821,
@@ -25856,7 +26038,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 33.7,
     "nivel": "alto",
-    "prioridad": 241,
+    "prioridad": 242,
     "componentes": {
       "amenaza": 0.875,
       "vulnerabilidad_fisica": 0.73,
@@ -25944,7 +26126,7 @@
     "nivel_amenaza": "media",
     "puntaje": 33.6,
     "nivel": "alto",
-    "prioridad": 242,
+    "prioridad": 243,
     "componentes": {
       "amenaza": 0.721,
       "vulnerabilidad_fisica": 0.39,
@@ -26046,7 +26228,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 33.6,
     "nivel": "alto",
-    "prioridad": 243,
+    "prioridad": 244,
     "componentes": {
       "amenaza": 0.872,
       "vulnerabilidad_fisica": 0.442,
@@ -26148,7 +26330,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 33.6,
     "nivel": "alto",
-    "prioridad": 244,
+    "prioridad": 245,
     "componentes": {
       "amenaza": 0.92,
       "vulnerabilidad_fisica": 0.6,
@@ -26250,7 +26432,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 33.5,
     "nivel": "alto",
-    "prioridad": 245,
+    "prioridad": 246,
     "componentes": {
       "amenaza": 0.875,
       "vulnerabilidad_fisica": 0.52,
@@ -26352,7 +26534,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 33.5,
     "nivel": "alto",
-    "prioridad": 246,
+    "prioridad": 247,
     "componentes": {
       "amenaza": 0.913,
       "vulnerabilidad_fisica": 0.33,
@@ -26435,8 +26617,8 @@
     "puntaje_con_plan": 20.5,
     "nivel_con_plan": "medio",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -26450,7 +26632,7 @@
     "nivel_amenaza": "media",
     "puntaje": 33.5,
     "nivel": "alto",
-    "prioridad": 247,
+    "prioridad": 248,
     "componentes": {
       "amenaza": 0.729,
       "vulnerabilidad_fisica": 0.874,
@@ -26556,7 +26738,8 @@
     "calidad": [
       "construccion_nueva",
       "construccion_nueva_sin_visita",
-      "requiere_visita"
+      "requiere_visita",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -26570,7 +26753,7 @@
     "nivel_amenaza": "media",
     "puntaje": 33.4,
     "nivel": "alto",
-    "prioridad": 248,
+    "prioridad": 249,
     "componentes": {
       "amenaza": 0.614,
       "vulnerabilidad_fisica": 0.663,
@@ -26693,7 +26876,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 33.4,
     "nivel": "alto",
-    "prioridad": 249,
+    "prioridad": 250,
     "componentes": {
       "amenaza": 0.915,
       "vulnerabilidad_fisica": 0.895,
@@ -26776,7 +26959,8 @@
     "puntaje_con_plan": 22.3,
     "nivel_con_plan": "medio",
     "calidad": [
-      "construccion_nueva"
+      "construccion_nueva",
+      "visita_anterior_a_construccion"
     ]
   },
   {
@@ -26790,7 +26974,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 33.3,
     "nivel": "alto",
-    "prioridad": 250,
+    "prioridad": 251,
     "componentes": {
       "amenaza": 0.9,
       "vulnerabilidad_fisica": 0.4,
@@ -26885,7 +27069,7 @@
     "nivel_amenaza": "media",
     "puntaje": 33.3,
     "nivel": "alto",
-    "prioridad": 251,
+    "prioridad": 252,
     "componentes": {
       "amenaza": 0.575,
       "vulnerabilidad_fisica": 0.468,
@@ -26975,8 +27159,8 @@
     "puntaje_con_plan": 23.5,
     "nivel_con_plan": "medio",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -26990,7 +27174,7 @@
     "nivel_amenaza": "media",
     "puntaje": 33.3,
     "nivel": "alto",
-    "prioridad": 252,
+    "prioridad": 253,
     "componentes": {
       "amenaza": 0.682,
       "vulnerabilidad_fisica": 0.52,
@@ -27085,7 +27269,7 @@
     "nivel_amenaza": "media",
     "puntaje": 33.3,
     "nivel": "alto",
-    "prioridad": 253,
+    "prioridad": 254,
     "componentes": {
       "amenaza": 0.683,
       "vulnerabilidad_fisica": 0.763,
@@ -27187,7 +27371,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 33.2,
     "nivel": "alto",
-    "prioridad": 254,
+    "prioridad": 255,
     "componentes": {
       "amenaza": 0.984,
       "vulnerabilidad_fisica": 0.305,
@@ -27282,7 +27466,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 33.2,
     "nivel": "alto",
-    "prioridad": 255,
+    "prioridad": 256,
     "componentes": {
       "amenaza": 0.972,
       "vulnerabilidad_fisica": 0.542,
@@ -27367,7 +27551,8 @@
     "calidad": [
       "construccion_nueva",
       "construccion_nueva_sin_visita",
-      "requiere_visita"
+      "requiere_visita",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -27381,7 +27566,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 33.1,
     "nivel": "alto",
-    "prioridad": 256,
+    "prioridad": 257,
     "componentes": {
       "amenaza": 0.868,
       "vulnerabilidad_fisica": 0.495,
@@ -27476,7 +27661,7 @@
     "nivel_amenaza": "media",
     "puntaje": 33.1,
     "nivel": "alto",
-    "prioridad": 257,
+    "prioridad": 258,
     "componentes": {
       "amenaza": 0.691,
       "vulnerabilidad_fisica": 0.775,
@@ -27592,7 +27777,7 @@
     "nivel_amenaza": "media",
     "puntaje": 33.0,
     "nivel": "alto",
-    "prioridad": 258,
+    "prioridad": 259,
     "componentes": {
       "amenaza": 0.609,
       "vulnerabilidad_fisica": 0.821,
@@ -27701,7 +27886,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 33.0,
     "nivel": "alto",
-    "prioridad": 259,
+    "prioridad": 260,
     "componentes": {
       "amenaza": 1.0,
       "vulnerabilidad_fisica": 0.37,
@@ -27796,7 +27981,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 33.0,
     "nivel": "alto",
-    "prioridad": 260,
+    "prioridad": 261,
     "componentes": {
       "amenaza": 0.865,
       "vulnerabilidad_fisica": 0.495,
@@ -27886,8 +28071,8 @@
     "puntaje_con_plan": 19.4,
     "nivel_con_plan": "medio",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -27901,7 +28086,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 33.0,
     "nivel": "alto",
-    "prioridad": 261,
+    "prioridad": 262,
     "componentes": {
       "amenaza": 0.948,
       "vulnerabilidad_fisica": 0.47,
@@ -27996,7 +28181,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 33.0,
     "nivel": "alto",
-    "prioridad": 262,
+    "prioridad": 263,
     "componentes": {
       "amenaza": 0.875,
       "vulnerabilidad_fisica": 0.975,
@@ -28085,7 +28270,9 @@
     "medida": "obra",
     "puntaje_con_plan": 18.9,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00264",
@@ -28098,7 +28285,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 32.9,
     "nivel": "alto",
-    "prioridad": 263,
+    "prioridad": 264,
     "componentes": {
       "amenaza": 0.905,
       "vulnerabilidad_fisica": 0.295,
@@ -28193,7 +28380,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 32.9,
     "nivel": "alto",
-    "prioridad": 264,
+    "prioridad": 265,
     "componentes": {
       "amenaza": 0.968,
       "vulnerabilidad_fisica": 0.62,
@@ -28281,7 +28468,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 32.9,
     "nivel": "alto",
-    "prioridad": 265,
+    "prioridad": 266,
     "componentes": {
       "amenaza": 0.882,
       "vulnerabilidad_fisica": 0.495,
@@ -28383,7 +28570,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 32.8,
     "nivel": "alto",
-    "prioridad": 266,
+    "prioridad": 267,
     "componentes": {
       "amenaza": 0.9,
       "vulnerabilidad_fisica": 0.205,
@@ -28478,7 +28665,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 32.8,
     "nivel": "alto",
-    "prioridad": 267,
+    "prioridad": 268,
     "componentes": {
       "amenaza": 0.899,
       "vulnerabilidad_fisica": 0.775,
@@ -28570,7 +28757,8 @@
     "calidad": [
       "construccion_nueva",
       "construccion_nueva_sin_visita",
-      "requiere_visita"
+      "requiere_visita",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -28584,7 +28772,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 32.7,
     "nivel": "alto",
-    "prioridad": 268,
+    "prioridad": 269,
     "componentes": {
       "amenaza": 0.826,
       "vulnerabilidad_fisica": 0.355,
@@ -28686,7 +28874,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 32.7,
     "nivel": "alto",
-    "prioridad": 269,
+    "prioridad": 270,
     "componentes": {
       "amenaza": 0.912,
       "vulnerabilidad_fisica": 0.62,
@@ -28781,7 +28969,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 32.7,
     "nivel": "alto",
-    "prioridad": 270,
+    "prioridad": 271,
     "componentes": {
       "amenaza": 0.941,
       "vulnerabilidad_fisica": 0.52,
@@ -28870,7 +29058,9 @@
     "medida": "obra",
     "puntaje_con_plan": 20.7,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "multiamenaza"
+    ]
   },
   {
     "id": "INM-00494",
@@ -28883,7 +29073,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 32.7,
     "nivel": "alto",
-    "prioridad": 271,
+    "prioridad": 272,
     "componentes": {
       "amenaza": 0.802,
       "vulnerabilidad_fisica": 0.737,
@@ -28986,7 +29176,9 @@
     "medida": "obra",
     "puntaje_con_plan": 22.3,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00665",
@@ -28999,7 +29191,7 @@
     "nivel_amenaza": "media",
     "puntaje": 32.6,
     "nivel": "alto",
-    "prioridad": 272,
+    "prioridad": 273,
     "componentes": {
       "amenaza": 0.623,
       "vulnerabilidad_fisica": 0.405,
@@ -29102,7 +29294,10 @@
     "medida": "obra",
     "puntaje_con_plan": 29.5,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "visita_anterior_a_construccion",
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00448",
@@ -29115,7 +29310,7 @@
     "nivel_amenaza": "media",
     "puntaje": 32.6,
     "nivel": "alto",
-    "prioridad": 273,
+    "prioridad": 274,
     "componentes": {
       "amenaza": 0.555,
       "vulnerabilidad_fisica": 0.9,
@@ -29231,7 +29426,7 @@
     "nivel_amenaza": "media",
     "puntaje": 32.6,
     "nivel": "alto",
-    "prioridad": 274,
+    "prioridad": 275,
     "componentes": {
       "amenaza": 0.713,
       "vulnerabilidad_fisica": 0.421,
@@ -29340,7 +29535,7 @@
     "nivel_amenaza": "media",
     "puntaje": 32.5,
     "nivel": "alto",
-    "prioridad": 275,
+    "prioridad": 276,
     "componentes": {
       "amenaza": 0.656,
       "vulnerabilidad_fisica": 0.547,
@@ -29442,7 +29637,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 32.5,
     "nivel": "alto",
-    "prioridad": 276,
+    "prioridad": 277,
     "componentes": {
       "amenaza": 0.84,
       "vulnerabilidad_fisica": 0.416,
@@ -29537,7 +29732,7 @@
     "nivel_amenaza": "baja",
     "puntaje": 32.5,
     "nivel": "alto",
-    "prioridad": 277,
+    "prioridad": 278,
     "componentes": {
       "amenaza": 0.479,
       "vulnerabilidad_fisica": 0.921,
@@ -29646,7 +29841,7 @@
     "nivel_amenaza": "media",
     "puntaje": 32.4,
     "nivel": "alto",
-    "prioridad": 278,
+    "prioridad": 279,
     "componentes": {
       "amenaza": 0.545,
       "vulnerabilidad_fisica": 0.95,
@@ -29743,8 +29938,9 @@
     "puntaje_con_plan": 19.0,
     "nivel_con_plan": "medio",
     "calidad": [
+      "requiere_visita",
       "dato_imputado",
-      "requiere_visita"
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -29758,7 +29954,7 @@
     "nivel_amenaza": "media",
     "puntaje": 32.3,
     "nivel": "alto",
-    "prioridad": 279,
+    "prioridad": 280,
     "componentes": {
       "amenaza": 0.753,
       "vulnerabilidad_fisica": 0.847,
@@ -29867,7 +30063,7 @@
     "nivel_amenaza": "media",
     "puntaje": 32.3,
     "nivel": "alto",
-    "prioridad": 280,
+    "prioridad": 281,
     "componentes": {
       "amenaza": 0.652,
       "vulnerabilidad_fisica": 0.821,
@@ -29969,7 +30165,7 @@
     "nivel_amenaza": "media",
     "puntaje": 32.3,
     "nivel": "alto",
-    "prioridad": 281,
+    "prioridad": 282,
     "componentes": {
       "amenaza": 0.665,
       "vulnerabilidad_fisica": 0.974,
@@ -30078,7 +30274,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 32.2,
     "nivel": "alto",
-    "prioridad": 282,
+    "prioridad": 283,
     "componentes": {
       "amenaza": 0.773,
       "vulnerabilidad_fisica": 0.442,
@@ -30180,7 +30376,7 @@
     "nivel_amenaza": "media",
     "puntaje": 32.2,
     "nivel": "alto",
-    "prioridad": 283,
+    "prioridad": 284,
     "componentes": {
       "amenaza": 0.679,
       "vulnerabilidad_fisica": 0.6,
@@ -30296,7 +30492,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 32.2,
     "nivel": "alto",
-    "prioridad": 284,
+    "prioridad": 285,
     "componentes": {
       "amenaza": 0.861,
       "vulnerabilidad_fisica": 0.825,
@@ -30398,7 +30594,7 @@
     "nivel_amenaza": "media",
     "puntaje": 32.1,
     "nivel": "alto",
-    "prioridad": 285,
+    "prioridad": 286,
     "componentes": {
       "amenaza": 0.646,
       "vulnerabilidad_fisica": 0.205,
@@ -30487,7 +30683,9 @@
     "medida": "obra",
     "puntaje_con_plan": 25.1,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00908",
@@ -30500,7 +30698,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 32.1,
     "nivel": "alto",
-    "prioridad": 286,
+    "prioridad": 287,
     "componentes": {
       "amenaza": 0.972,
       "vulnerabilidad_fisica": 0.111,
@@ -30581,7 +30779,7 @@
     "nivel_amenaza": "media",
     "puntaje": 32.1,
     "nivel": "alto",
-    "prioridad": 287,
+    "prioridad": 288,
     "componentes": {
       "amenaza": 0.674,
       "vulnerabilidad_fisica": 0.705,
@@ -30697,7 +30895,7 @@
     "nivel_amenaza": "media",
     "puntaje": 32.1,
     "nivel": "alto",
-    "prioridad": 288,
+    "prioridad": 289,
     "componentes": {
       "amenaza": 0.576,
       "vulnerabilidad_fisica": 0.921,
@@ -30799,7 +30997,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 32.0,
     "nivel": "alto",
-    "prioridad": 289,
+    "prioridad": 290,
     "componentes": {
       "amenaza": 0.979,
       "vulnerabilidad_fisica": 0.311,
@@ -30887,7 +31085,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 31.9,
     "nivel": "alto",
-    "prioridad": 290,
+    "prioridad": 291,
     "componentes": {
       "amenaza": 0.878,
       "vulnerabilidad_fisica": 0.595,
@@ -30982,7 +31180,7 @@
     "nivel_amenaza": "media",
     "puntaje": 31.9,
     "nivel": "alto",
-    "prioridad": 291,
+    "prioridad": 292,
     "componentes": {
       "amenaza": 0.688,
       "vulnerabilidad_fisica": 0.595,
@@ -31070,7 +31268,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 31.9,
     "nivel": "alto",
-    "prioridad": 292,
+    "prioridad": 293,
     "componentes": {
       "amenaza": 1.0,
       "vulnerabilidad_fisica": 0.295,
@@ -31145,7 +31343,9 @@
     "medida": "obra",
     "puntaje_con_plan": 19.9,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00800",
@@ -31158,7 +31358,7 @@
     "nivel_amenaza": "baja",
     "puntaje": 31.8,
     "nivel": "alto",
-    "prioridad": 293,
+    "prioridad": 294,
     "componentes": {
       "amenaza": 0.452,
       "vulnerabilidad_fisica": 0.711,
@@ -31267,7 +31467,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 31.8,
     "nivel": "alto",
-    "prioridad": 294,
+    "prioridad": 295,
     "componentes": {
       "amenaza": 0.923,
       "vulnerabilidad_fisica": 0.18,
@@ -31362,7 +31562,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 31.7,
     "nivel": "alto",
-    "prioridad": 295,
+    "prioridad": 296,
     "componentes": {
       "amenaza": 0.856,
       "vulnerabilidad_fisica": 0.155,
@@ -31457,7 +31657,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 31.7,
     "nivel": "alto",
-    "prioridad": 296,
+    "prioridad": 297,
     "componentes": {
       "amenaza": 0.911,
       "vulnerabilidad_fisica": 0.47,
@@ -31526,8 +31726,8 @@
     "puntaje_con_plan": 18.9,
     "nivel_con_plan": "medio",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -31541,7 +31741,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 31.6,
     "nivel": "alto",
-    "prioridad": 297,
+    "prioridad": 298,
     "componentes": {
       "amenaza": 0.879,
       "vulnerabilidad_fisica": 0.38,
@@ -31623,7 +31823,9 @@
     "medida": "obra",
     "puntaje_con_plan": 18.5,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00698",
@@ -31636,7 +31838,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 31.6,
     "nivel": "alto",
-    "prioridad": 298,
+    "prioridad": 299,
     "componentes": {
       "amenaza": 0.872,
       "vulnerabilidad_fisica": 0.321,
@@ -31721,7 +31923,8 @@
     "calidad": [
       "construccion_nueva",
       "construccion_nueva_sin_visita",
-      "requiere_visita"
+      "requiere_visita",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -31735,7 +31938,7 @@
     "nivel_amenaza": "media",
     "puntaje": 31.5,
     "nivel": "alto",
-    "prioridad": 299,
+    "prioridad": 300,
     "componentes": {
       "amenaza": 0.646,
       "vulnerabilidad_fisica": 0.645,
@@ -31844,7 +32047,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 31.5,
     "nivel": "alto",
-    "prioridad": 300,
+    "prioridad": 301,
     "componentes": {
       "amenaza": 0.914,
       "vulnerabilidad_fisica": 0.18,
@@ -31939,7 +32142,7 @@
     "nivel_amenaza": "media",
     "puntaje": 31.5,
     "nivel": "alto",
-    "prioridad": 301,
+    "prioridad": 302,
     "componentes": {
       "amenaza": 0.569,
       "vulnerabilidad_fisica": 0.663,
@@ -32034,7 +32237,7 @@
     "nivel_amenaza": "media",
     "puntaje": 31.4,
     "nivel": "alto",
-    "prioridad": 302,
+    "prioridad": 303,
     "componentes": {
       "amenaza": 0.513,
       "vulnerabilidad_fisica": 0.595,
@@ -32136,7 +32339,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 31.3,
     "nivel": "alto",
-    "prioridad": 303,
+    "prioridad": 304,
     "componentes": {
       "amenaza": 0.9,
       "vulnerabilidad_fisica": 0.345,
@@ -32224,7 +32427,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 31.2,
     "nivel": "alto",
-    "prioridad": 304,
+    "prioridad": 305,
     "componentes": {
       "amenaza": 0.912,
       "vulnerabilidad_fisica": 0.626,
@@ -32319,7 +32522,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 31.2,
     "nivel": "alto",
-    "prioridad": 305,
+    "prioridad": 306,
     "componentes": {
       "amenaza": 0.873,
       "vulnerabilidad_fisica": 0.875,
@@ -32401,7 +32604,9 @@
     "medida": "obra",
     "puntaje_con_plan": 18.7,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00578",
@@ -32414,7 +32619,7 @@
     "nivel_amenaza": "media",
     "puntaje": 31.1,
     "nivel": "alto",
-    "prioridad": 306,
+    "prioridad": 307,
     "componentes": {
       "amenaza": 0.653,
       "vulnerabilidad_fisica": 0.811,
@@ -32530,7 +32735,7 @@
     "nivel_amenaza": "media",
     "puntaje": 31.0,
     "nivel": "alto",
-    "prioridad": 307,
+    "prioridad": 308,
     "componentes": {
       "amenaza": 0.683,
       "vulnerabilidad_fisica": 0.525,
@@ -32625,7 +32830,7 @@
     "nivel_amenaza": "media",
     "puntaje": 30.9,
     "nivel": "alto",
-    "prioridad": 308,
+    "prioridad": 309,
     "componentes": {
       "amenaza": 0.733,
       "vulnerabilidad_fisica": 0.111,
@@ -32708,8 +32913,8 @@
     "puntaje_con_plan": 26.9,
     "nivel_con_plan": "medio",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -32723,7 +32928,7 @@
     "nivel_amenaza": "media",
     "puntaje": 30.9,
     "nivel": "alto",
-    "prioridad": 309,
+    "prioridad": 310,
     "componentes": {
       "amenaza": 0.716,
       "vulnerabilidad_fisica": 0.468,
@@ -32818,7 +33023,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 30.9,
     "nivel": "alto",
-    "prioridad": 310,
+    "prioridad": 311,
     "componentes": {
       "amenaza": 0.88,
       "vulnerabilidad_fisica": 0.295,
@@ -32913,7 +33118,7 @@
     "nivel_amenaza": "media",
     "puntaje": 30.9,
     "nivel": "alto",
-    "prioridad": 311,
+    "prioridad": 312,
     "componentes": {
       "amenaza": 0.741,
       "vulnerabilidad_fisica": 0.521,
@@ -33015,7 +33220,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 30.8,
     "nivel": "alto",
-    "prioridad": 312,
+    "prioridad": 313,
     "componentes": {
       "amenaza": 0.977,
       "vulnerabilidad_fisica": 0.111,
@@ -33110,7 +33315,7 @@
     "nivel_amenaza": "media",
     "puntaje": 30.6,
     "nivel": "alto",
-    "prioridad": 313,
+    "prioridad": 314,
     "componentes": {
       "amenaza": 0.769,
       "vulnerabilidad_fisica": 0.416,
@@ -33212,7 +33417,7 @@
     "nivel_amenaza": "media",
     "puntaje": 30.6,
     "nivel": "alto",
-    "prioridad": 314,
+    "prioridad": 315,
     "componentes": {
       "amenaza": 0.644,
       "vulnerabilidad_fisica": 0.695,
@@ -33314,7 +33519,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 30.6,
     "nivel": "alto",
-    "prioridad": 315,
+    "prioridad": 316,
     "componentes": {
       "amenaza": 0.81,
       "vulnerabilidad_fisica": 0.345,
@@ -33423,7 +33628,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 30.5,
     "nivel": "alto",
-    "prioridad": 316,
+    "prioridad": 317,
     "componentes": {
       "amenaza": 0.861,
       "vulnerabilidad_fisica": 0.155,
@@ -33511,7 +33716,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 30.5,
     "nivel": "alto",
-    "prioridad": 317,
+    "prioridad": 318,
     "componentes": {
       "amenaza": 0.912,
       "vulnerabilidad_fisica": 0.155,
@@ -33606,7 +33811,7 @@
     "nivel_amenaza": "media",
     "puntaje": 30.5,
     "nivel": "alto",
-    "prioridad": 318,
+    "prioridad": 319,
     "componentes": {
       "amenaza": 0.549,
       "vulnerabilidad_fisica": 0.711,
@@ -33708,7 +33913,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 30.5,
     "nivel": "alto",
-    "prioridad": 319,
+    "prioridad": 320,
     "componentes": {
       "amenaza": 0.923,
       "vulnerabilidad_fisica": 0.47,
@@ -33803,7 +34008,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 30.4,
     "nivel": "alto",
-    "prioridad": 320,
+    "prioridad": 321,
     "componentes": {
       "amenaza": 0.891,
       "vulnerabilidad_fisica": 0.28,
@@ -33898,7 +34103,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 30.4,
     "nivel": "alto",
-    "prioridad": 321,
+    "prioridad": 322,
     "componentes": {
       "amenaza": 0.876,
       "vulnerabilidad_fisica": 0.18,
@@ -33986,7 +34191,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 30.3,
     "nivel": "alto",
-    "prioridad": 322,
+    "prioridad": 323,
     "componentes": {
       "amenaza": 0.832,
       "vulnerabilidad_fisica": 0.47,
@@ -34074,7 +34279,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 30.2,
     "nivel": "alto",
-    "prioridad": 323,
+    "prioridad": 324,
     "componentes": {
       "amenaza": 0.857,
       "vulnerabilidad_fisica": 0.13,
@@ -34169,7 +34374,7 @@
     "nivel_amenaza": "media",
     "puntaje": 30.2,
     "nivel": "alto",
-    "prioridad": 324,
+    "prioridad": 325,
     "componentes": {
       "amenaza": 0.673,
       "vulnerabilidad_fisica": 0.28,
@@ -34271,7 +34476,7 @@
     "nivel_amenaza": "media",
     "puntaje": 30.2,
     "nivel": "alto",
-    "prioridad": 325,
+    "prioridad": 326,
     "componentes": {
       "amenaza": 0.723,
       "vulnerabilidad_fisica": 0.521,
@@ -34366,7 +34571,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 30.1,
     "nivel": "alto",
-    "prioridad": 326,
+    "prioridad": 327,
     "componentes": {
       "amenaza": 0.879,
       "vulnerabilidad_fisica": 0.295,
@@ -34441,7 +34646,9 @@
     "medida": "obra",
     "puntaje_con_plan": 17.9,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00346",
@@ -34454,7 +34661,7 @@
     "nivel_amenaza": "media",
     "puntaje": 30.1,
     "nivel": "alto",
-    "prioridad": 327,
+    "prioridad": 328,
     "componentes": {
       "amenaza": 0.727,
       "vulnerabilidad_fisica": 0.18,
@@ -34543,7 +34750,9 @@
     "medida": "obra",
     "puntaje_con_plan": 24.4,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "multiamenaza"
+    ]
   },
   {
     "id": "INM-00004",
@@ -34556,7 +34765,7 @@
     "nivel_amenaza": "media",
     "puntaje": 30.1,
     "nivel": "alto",
-    "prioridad": 328,
+    "prioridad": 329,
     "componentes": {
       "amenaza": 0.544,
       "vulnerabilidad_fisica": 0.85,
@@ -34658,7 +34867,7 @@
     "nivel_amenaza": "media",
     "puntaje": 30.1,
     "nivel": "alto",
-    "prioridad": 329,
+    "prioridad": 330,
     "componentes": {
       "amenaza": 0.572,
       "vulnerabilidad_fisica": 0.725,
@@ -34760,7 +34969,7 @@
     "nivel_amenaza": "media",
     "puntaje": 30.1,
     "nivel": "alto",
-    "prioridad": 330,
+    "prioridad": 331,
     "componentes": {
       "amenaza": 0.557,
       "vulnerabilidad_fisica": 0.72,
@@ -34869,7 +35078,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 30.0,
     "nivel": "alto",
-    "prioridad": 331,
+    "prioridad": 332,
     "componentes": {
       "amenaza": 0.945,
       "vulnerabilidad_fisica": 0.27,
@@ -34951,7 +35160,9 @@
     "medida": "obra",
     "puntaje_con_plan": 19.0,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "multiamenaza"
+    ]
   },
   {
     "id": "INM-00594",
@@ -34964,7 +35175,7 @@
     "nivel_amenaza": "media",
     "puntaje": 30.0,
     "nivel": "alto",
-    "prioridad": 332,
+    "prioridad": 333,
     "componentes": {
       "amenaza": 0.579,
       "vulnerabilidad_fisica": 0.547,
@@ -35073,7 +35284,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 29.8,
     "nivel": "medio",
-    "prioridad": 333,
+    "prioridad": 334,
     "componentes": {
       "amenaza": 0.96,
       "vulnerabilidad_fisica": 0.111,
@@ -35154,7 +35365,7 @@
     "nivel_amenaza": "baja",
     "puntaje": 29.7,
     "nivel": "medio",
-    "prioridad": 334,
+    "prioridad": 335,
     "componentes": {
       "amenaza": 0.395,
       "vulnerabilidad_fisica": 0.711,
@@ -35256,7 +35467,7 @@
     "nivel_amenaza": "media",
     "puntaje": 29.7,
     "nivel": "medio",
-    "prioridad": 335,
+    "prioridad": 336,
     "componentes": {
       "amenaza": 0.652,
       "vulnerabilidad_fisica": 0.495,
@@ -35358,7 +35569,7 @@
     "nivel_amenaza": "media",
     "puntaje": 29.7,
     "nivel": "medio",
-    "prioridad": 336,
+    "prioridad": 337,
     "componentes": {
       "amenaza": 0.753,
       "vulnerabilidad_fisica": 0.679,
@@ -35453,7 +35664,7 @@
     "nivel_amenaza": "baja",
     "puntaje": 29.6,
     "nivel": "medio",
-    "prioridad": 337,
+    "prioridad": 338,
     "componentes": {
       "amenaza": 0.426,
       "vulnerabilidad_fisica": 0.716,
@@ -35569,7 +35780,7 @@
     "nivel_amenaza": "media",
     "puntaje": 29.6,
     "nivel": "medio",
-    "prioridad": 338,
+    "prioridad": 339,
     "componentes": {
       "amenaza": 0.656,
       "vulnerabilidad_fisica": 0.6,
@@ -35678,7 +35889,7 @@
     "nivel_amenaza": "media",
     "puntaje": 29.5,
     "nivel": "medio",
-    "prioridad": 339,
+    "prioridad": 340,
     "componentes": {
       "amenaza": 0.661,
       "vulnerabilidad_fisica": 0.895,
@@ -35780,7 +35991,7 @@
     "nivel_amenaza": "media",
     "puntaje": 29.4,
     "nivel": "medio",
-    "prioridad": 340,
+    "prioridad": 341,
     "componentes": {
       "amenaza": 0.691,
       "vulnerabilidad_fisica": 0.295,
@@ -35875,7 +36086,7 @@
     "nivel_amenaza": "media",
     "puntaje": 29.4,
     "nivel": "medio",
-    "prioridad": 341,
+    "prioridad": 342,
     "componentes": {
       "amenaza": 0.567,
       "vulnerabilidad_fisica": 0.763,
@@ -35974,7 +36185,8 @@
     "calidad": [
       "construccion_nueva",
       "construccion_nueva_sin_visita",
-      "requiere_visita"
+      "requiere_visita",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -35988,7 +36200,7 @@
     "nivel_amenaza": "media",
     "puntaje": 29.3,
     "nivel": "medio",
-    "prioridad": 342,
+    "prioridad": 343,
     "componentes": {
       "amenaza": 0.646,
       "vulnerabilidad_fisica": 0.445,
@@ -36097,7 +36309,7 @@
     "nivel_amenaza": "media",
     "puntaje": 29.1,
     "nivel": "medio",
-    "prioridad": 343,
+    "prioridad": 344,
     "componentes": {
       "amenaza": 0.667,
       "vulnerabilidad_fisica": 0.689,
@@ -36199,7 +36411,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 29.1,
     "nivel": "medio",
-    "prioridad": 344,
+    "prioridad": 345,
     "componentes": {
       "amenaza": 0.923,
       "vulnerabilidad_fisica": 0.505,
@@ -36294,7 +36506,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 29.1,
     "nivel": "medio",
-    "prioridad": 345,
+    "prioridad": 346,
     "componentes": {
       "amenaza": 0.979,
       "vulnerabilidad_fisica": 0.579,
@@ -36389,7 +36601,7 @@
     "nivel_amenaza": "baja",
     "puntaje": 29.0,
     "nivel": "medio",
-    "prioridad": 346,
+    "prioridad": 347,
     "componentes": {
       "amenaza": 0.371,
       "vulnerabilidad_fisica": 0.83,
@@ -36498,7 +36710,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 29.0,
     "nivel": "medio",
-    "prioridad": 347,
+    "prioridad": 348,
     "componentes": {
       "amenaza": 0.901,
       "vulnerabilidad_fisica": 0.321,
@@ -36607,7 +36819,7 @@
     "nivel_amenaza": "media",
     "puntaje": 29.0,
     "nivel": "medio",
-    "prioridad": 348,
+    "prioridad": 349,
     "componentes": {
       "amenaza": 0.592,
       "vulnerabilidad_fisica": 0.925,
@@ -36709,7 +36921,7 @@
     "nivel_amenaza": "media",
     "puntaje": 29.0,
     "nivel": "medio",
-    "prioridad": 349,
+    "prioridad": 350,
     "componentes": {
       "amenaza": 0.745,
       "vulnerabilidad_fisica": 0.974,
@@ -36791,7 +37003,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 29.0,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00454",
@@ -36804,7 +37018,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 28.9,
     "nivel": "medio",
-    "prioridad": 350,
+    "prioridad": 351,
     "componentes": {
       "amenaza": 0.9,
       "vulnerabilidad_fisica": 0.28,
@@ -36906,7 +37120,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 28.9,
     "nivel": "medio",
-    "prioridad": 351,
+    "prioridad": 352,
     "componentes": {
       "amenaza": 0.913,
       "vulnerabilidad_fisica": 0.47,
@@ -37008,7 +37222,7 @@
     "nivel_amenaza": "baja",
     "puntaje": 28.9,
     "nivel": "medio",
-    "prioridad": 352,
+    "prioridad": 353,
     "componentes": {
       "amenaza": 0.515,
       "vulnerabilidad_fisica": 0.763,
@@ -37117,7 +37331,7 @@
     "nivel_amenaza": "baja",
     "puntaje": 28.8,
     "nivel": "medio",
-    "prioridad": 353,
+    "prioridad": 354,
     "componentes": {
       "amenaza": 0.389,
       "vulnerabilidad_fisica": 1.0,
@@ -37226,7 +37440,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 28.8,
     "nivel": "medio",
-    "prioridad": 354,
+    "prioridad": 355,
     "componentes": {
       "amenaza": 0.874,
       "vulnerabilidad_fisica": 0.575,
@@ -37321,7 +37535,7 @@
     "nivel_amenaza": "media",
     "puntaje": 28.8,
     "nivel": "medio",
-    "prioridad": 355,
+    "prioridad": 356,
     "componentes": {
       "amenaza": 0.64,
       "vulnerabilidad_fisica": 0.445,
@@ -37423,7 +37637,7 @@
     "nivel_amenaza": "media",
     "puntaje": 28.7,
     "nivel": "medio",
-    "prioridad": 356,
+    "prioridad": 357,
     "componentes": {
       "amenaza": 0.715,
       "vulnerabilidad_fisica": 0.547,
@@ -37518,7 +37732,7 @@
     "nivel_amenaza": "media",
     "puntaje": 28.6,
     "nivel": "medio",
-    "prioridad": 357,
+    "prioridad": 358,
     "componentes": {
       "amenaza": 0.61,
       "vulnerabilidad_fisica": 0.442,
@@ -37606,7 +37820,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 28.6,
     "nivel": "medio",
-    "prioridad": 358,
+    "prioridad": 359,
     "componentes": {
       "amenaza": 0.923,
       "vulnerabilidad_fisica": 0.45,
@@ -37701,7 +37915,7 @@
     "nivel_amenaza": "media",
     "puntaje": 28.6,
     "nivel": "medio",
-    "prioridad": 359,
+    "prioridad": 360,
     "componentes": {
       "amenaza": 0.733,
       "vulnerabilidad_fisica": 0.321,
@@ -37796,7 +38010,7 @@
     "nivel_amenaza": "alta",
     "puntaje": 28.6,
     "nivel": "medio",
-    "prioridad": 360,
+    "prioridad": 361,
     "componentes": {
       "amenaza": 0.913,
       "vulnerabilidad_fisica": 0.626,
@@ -37872,104 +38086,6 @@
     "puntaje_con_plan": 28.6,
     "nivel_con_plan": "medio",
     "calidad": []
-  },
-  {
-    "id": "INM-00117",
-    "lat": 10.982875,
-    "lon": -74.77958,
-    "id_zona": "ZI-02",
-    "barrio": "El Carmen",
-    "localidad": "Localidad Centro",
-    "tipo_amenaza": "inundacion",
-    "nivel_amenaza": "alta",
-    "puntaje": 28.4,
-    "nivel": "medio",
-    "prioridad": 361,
-    "componentes": {
-      "amenaza": 0.912,
-      "vulnerabilidad_fisica": 0.62,
-      "vulnerabilidad_social": 0.35,
-      "exposicion": 0.625
-    },
-    "aportes": [
-      {
-        "variable": "nivel_amenaza",
-        "componente": "amenaza",
-        "valor": "alta",
-        "puntos": 10.9,
-        "texto": "Amenaza alta en el sitio"
-      },
-      {
-        "variable": "estado_estructural",
-        "componente": "vulnerabilidad_fisica",
-        "valor": "Malo",
-        "puntos": 9.9,
-        "texto": "Estado estructural malo"
-      },
-      {
-        "variable": "distancia_cauce_m",
-        "componente": "amenaza",
-        "valor": "5",
-        "puntos": 8.7,
-        "texto": "A 5 m del cauce"
-      },
-      {
-        "variable": "grupo_sisben",
-        "componente": "vulnerabilidad_social",
-        "valor": "100 %",
-        "puntos": 5.1,
-        "texto": "Hogares en SISBÉN A o B"
-      },
-      {
-        "variable": "tipo_ocupacion",
-        "componente": "vulnerabilidad_fisica",
-        "valor": "Informal",
-        "puntos": 4.7,
-        "texto": "Ocupación informal"
-      },
-      {
-        "variable": "tenencia",
-        "componente": "vulnerabilidad_social",
-        "valor": "100 %",
-        "puntos": 3.8,
-        "texto": "Tenencia sin título o en arriendo"
-      },
-      {
-        "variable": "num_personas",
-        "componente": "exposicion",
-        "valor": "2",
-        "puntos": 2.8,
-        "texto": "2 personas en la vivienda"
-      },
-      {
-        "variable": "historial_zona",
-        "componente": "amenaza",
-        "valor": "0.42",
-        "puntos": 1.9,
-        "texto": "Zona con emergencias registradas"
-      },
-      {
-        "variable": "eventos_previos",
-        "componente": "vulnerabilidad_fisica",
-        "valor": "2",
-        "puntos": 1.6,
-        "texto": "2 eventos previos en el inmueble"
-      }
-    ],
-    "hogares": 1,
-    "personas": 2,
-    "menores_5": 0,
-    "adultos_mayores": 0,
-    "discapacidad": 0,
-    "tipo_ocupacion": "Informal",
-    "requiere_visita": true,
-    "medida": "vigilar",
-    "puntaje_con_plan": 28.4,
-    "nivel_con_plan": "medio",
-    "calidad": [
-      "dato_imputado",
-      "requiere_visita"
-    ]
   },
   {
     "id": "INM-00596",
@@ -38553,7 +38669,9 @@
     "medida": "vigilar",
     "puntaje_con_plan": 28.0,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00034",
@@ -39050,8 +39168,8 @@
     "puntaje_con_plan": 27.6,
     "nivel_con_plan": "medio",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -39242,7 +39360,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 27.5,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00610",
@@ -39359,8 +39479,8 @@
     "puntaje_con_plan": 27.4,
     "nivel_con_plan": "medio",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -39565,7 +39685,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 27.4,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00522",
@@ -40770,7 +40892,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 26.8,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "multiamenaza"
+    ]
   },
   {
     "id": "INM-00677",
@@ -41435,7 +41559,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 26.6,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "multiamenaza"
+    ]
   },
   {
     "id": "INM-00795",
@@ -41745,7 +41871,8 @@
       "barrio_normalizado",
       "construccion_nueva",
       "construccion_nueva_sin_visita",
-      "requiere_visita"
+      "requiere_visita",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -42502,8 +42629,8 @@
     "puntaje_con_plan": 26.1,
     "nivel_con_plan": "medio",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -42708,7 +42835,10 @@
     "medida": "comunicar",
     "puntaje_con_plan": 26.1,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "visita_anterior_a_construccion",
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00399",
@@ -43000,7 +43130,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 25.9,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00424",
@@ -44915,8 +45047,9 @@
     "puntaje_con_plan": 25.0,
     "nivel_con_plan": "medio",
     "calidad": [
+      "requiere_visita",
       "dato_imputado",
-      "requiere_visita"
+      "multiamenaza"
     ]
   },
   {
@@ -45604,8 +45737,8 @@
     "puntaje_con_plan": 24.7,
     "nivel_con_plan": "medio",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -45997,7 +46130,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 24.5,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00488",
@@ -46283,8 +46418,8 @@
     "puntaje_con_plan": 24.4,
     "nivel_con_plan": "medio",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -47251,7 +47386,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 23.8,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00717",
@@ -47766,8 +47903,8 @@
     "puntaje_con_plan": 23.7,
     "nivel_con_plan": "medio",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -48901,7 +49038,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 23.3,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "multiamenaza"
+    ]
   },
   {
     "id": "INM-00461",
@@ -49186,7 +49325,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 23.1,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "multiamenaza"
+    ]
   },
   {
     "id": "INM-00048",
@@ -49390,7 +49531,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 23.1,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00232",
@@ -50685,7 +50828,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 22.5,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "direccion_repetida"
+    ]
   },
   {
     "id": "INM-00637",
@@ -50794,7 +50939,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 22.5,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00134",
@@ -52092,7 +52239,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 22.0,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00120",
@@ -52197,7 +52346,8 @@
     "calidad": [
       "construccion_nueva",
       "construccion_nueva_sin_visita",
-      "requiere_visita"
+      "requiere_visita",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -53448,10 +53598,11 @@
     "puntaje_con_plan": 21.5,
     "nivel_con_plan": "medio",
     "calidad": [
-      "dato_imputado",
       "requiere_visita",
+      "dato_imputado",
       "construccion_nueva",
-      "construccion_nueva_sin_visita"
+      "construccion_nueva_sin_visita",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -54177,7 +54328,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 21.3,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00628",
@@ -54641,7 +54794,9 @@
     "puntaje_con_plan": 21.2,
     "nivel_con_plan": "medio",
     "calidad": [
-      "construccion_nueva"
+      "construccion_nueva",
+      "visita_anterior_a_construccion",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -54839,7 +54994,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 21.1,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "multiamenaza"
+    ]
   },
   {
     "id": "INM-00542",
@@ -55417,7 +55574,9 @@
     "puntaje_con_plan": 21.0,
     "nivel_con_plan": "medio",
     "calidad": [
-      "construccion_nueva"
+      "construccion_nueva",
+      "visita_anterior_a_construccion",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -55865,7 +56024,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 20.8,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "visita_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00640",
@@ -56143,7 +56304,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 20.7,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00013",
@@ -56245,7 +56408,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 20.7,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00223",
@@ -56889,7 +57054,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 20.5,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "visita_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00686",
@@ -58143,8 +58310,8 @@
     "puntaje_con_plan": 20.0,
     "nivel_con_plan": "medio",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -58837,7 +59004,10 @@
     "medida": "comunicar",
     "puntaje_con_plan": 19.8,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "visita_anterior_a_construccion",
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00355",
@@ -59439,7 +59609,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 19.5,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "multiamenaza"
+    ]
   },
   {
     "id": "INM-00751",
@@ -61994,7 +62166,10 @@
     "medida": "comunicar",
     "puntaje_con_plan": 18.6,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "visita_anterior_a_construccion",
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00103",
@@ -63180,7 +63355,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 18.3,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00185",
@@ -63269,8 +63446,8 @@
     "puntaje_con_plan": 18.3,
     "nivel_con_plan": "medio",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -63366,7 +63543,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 18.3,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00750",
@@ -63475,7 +63654,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 18.3,
     "nivel_con_plan": "medio",
-    "calidad": []
+    "calidad": [
+      "multiamenaza"
+    ]
   },
   {
     "id": "INM-00672",
@@ -63761,8 +63942,8 @@
     "puntaje_con_plan": 18.2,
     "nivel_con_plan": "medio",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -66047,7 +66228,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 17.1,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00868",
@@ -67163,7 +67346,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 16.8,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00332",
@@ -67353,7 +67538,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 16.7,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "visita_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00857",
@@ -67786,7 +67973,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 16.5,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "multiamenaza"
+    ]
   },
   {
     "id": "INM-00627",
@@ -70075,7 +70264,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 15.2,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "multiamenaza"
+    ]
   },
   {
     "id": "INM-00398",
@@ -70251,7 +70442,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 15.1,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "visita_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00862",
@@ -70684,7 +70877,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 15.0,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "multiamenaza"
+    ]
   },
   {
     "id": "INM-00806",
@@ -70942,8 +71137,8 @@
     "puntaje_con_plan": 14.9,
     "nivel_con_plan": "bajo",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -72128,8 +72323,8 @@
     "puntaje_con_plan": 14.2,
     "nivel_con_plan": "bajo",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -72401,7 +72596,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 14.2,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "multiamenaza"
+    ]
   },
   {
     "id": "INM-00233",
@@ -73416,8 +73613,8 @@
     "puntaje_con_plan": 13.7,
     "nivel_con_plan": "bajo",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -74426,7 +74623,9 @@
     "puntaje_con_plan": 13.3,
     "nivel_con_plan": "bajo",
     "calidad": [
-      "construccion_nueva"
+      "construccion_nueva",
+      "visita_anterior_a_construccion",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -75406,7 +75605,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 12.6,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "direccion_repetida"
+    ]
   },
   {
     "id": "INM-00394",
@@ -75973,7 +76174,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 12.4,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00882",
@@ -76217,8 +76420,8 @@
     "puntaje_con_plan": 12.2,
     "nivel_con_plan": "bajo",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -76544,8 +76747,8 @@
     "puntaje_con_plan": 11.9,
     "nivel_con_plan": "bajo",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -77032,7 +77235,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 11.7,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00614",
@@ -77298,7 +77503,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 11.5,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "multiamenaza"
+    ]
   },
   {
     "id": "INM-00465",
@@ -77536,7 +77743,8 @@
     "nivel_con_plan": "bajo",
     "calidad": [
       "construccion_nueva",
-      "sin_poblacion"
+      "sin_poblacion",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -77942,7 +78150,10 @@
     "medida": "comunicar",
     "puntaje_con_plan": 11.0,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "visita_anterior_a_construccion",
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00183",
@@ -78246,8 +78457,8 @@
     "puntaje_con_plan": 10.9,
     "nivel_con_plan": "bajo",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -78897,8 +79108,8 @@
     "puntaje_con_plan": 10.4,
     "nivel_con_plan": "bajo",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -78981,8 +79192,8 @@
     "puntaje_con_plan": 10.4,
     "nivel_con_plan": "bajo",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -79615,8 +79826,8 @@
     "puntaje_con_plan": 10.0,
     "nivel_con_plan": "bajo",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -79772,7 +79983,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 9.8,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00209",
@@ -81032,7 +81245,8 @@
       "construccion_nueva",
       "construccion_nueva_sin_visita",
       "requiere_visita",
-      "sin_poblacion"
+      "sin_poblacion",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -82271,8 +82485,8 @@
     "puntaje_con_plan": 7.9,
     "nivel_con_plan": "bajo",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -83917,7 +84131,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 6.5,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00060",
@@ -84321,7 +84537,8 @@
       "construccion_nueva",
       "construccion_nueva_sin_visita",
       "requiere_visita",
-      "sin_poblacion"
+      "sin_poblacion",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -84533,8 +84750,8 @@
     "puntaje_con_plan": 5.3,
     "nivel_con_plan": "bajo",
     "calidad": [
-      "dato_imputado",
-      "requiere_visita"
+      "requiere_visita",
+      "dato_imputado"
     ]
   },
   {
@@ -84627,7 +84844,8 @@
       "construccion_nueva",
       "construccion_nueva_sin_visita",
       "requiere_visita",
-      "sin_poblacion"
+      "sin_poblacion",
+      "evento_anterior_a_construccion"
     ]
   },
   {
@@ -84822,7 +85040,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 4.7,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "multiamenaza"
+    ]
   },
   {
     "id": "INM-00569",
@@ -85699,7 +85919,9 @@
     "medida": "comunicar",
     "puntaje_con_plan": 3.0,
     "nivel_con_plan": "bajo",
-    "calidad": []
+    "calidad": [
+      "evento_anterior_a_construccion"
+    ]
   },
   {
     "id": "INM-00316",

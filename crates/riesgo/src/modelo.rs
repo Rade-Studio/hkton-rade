@@ -228,7 +228,7 @@ fn lineal(x: f64, cerca: f64, lejos: f64, minimo: f64) -> f64 {
     1.0 - t * (1.0 - minimo)
 }
 
-fn valor_material(m: &str) -> f64 {
+pub(crate) fn valor_material(m: &str) -> f64 {
     match m {
         "Bloque/concreto" => 0.2,
         "Mixto" => 0.5,
@@ -239,7 +239,7 @@ fn valor_material(m: &str) -> f64 {
     }
 }
 
-fn valor_estado(e: &str) -> f64 {
+pub(crate) fn valor_estado(e: &str) -> f64 {
     match e {
         "Bueno" => 0.1,
         "Regular" => 0.5,

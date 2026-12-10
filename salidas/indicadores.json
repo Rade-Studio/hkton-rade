@@ -8,8 +8,8 @@
   },
   "por_nivel": {
     "alto": {
-      "inmuebles": 244,
-      "personas": 1433,
+      "inmuebles": 245,
+      "personas": 1435,
       "menores_5": 299,
       "adultos_mayores": 138,
       "discapacidad": 25
@@ -29,8 +29,8 @@
       "discapacidad": 17
     },
     "medio": {
-      "inmuebles": 312,
-      "personas": 1519,
+      "inmuebles": 311,
+      "personas": 1517,
       "menores_5": 280,
       "adultos_mayores": 143,
       "discapacidad": 28
@@ -411,8 +411,8 @@
       },
       "por_nivel": {
         "alto": {
-          "inmuebles": 12,
-          "personas": 71,
+          "inmuebles": 13,
+          "personas": 73,
           "menores_5": 17,
           "adultos_mayores": 3,
           "discapacidad": 3
@@ -432,14 +432,14 @@
           "discapacidad": 2
         },
         "medio": {
-          "inmuebles": 21,
-          "personas": 92,
+          "inmuebles": 20,
+          "personas": 90,
           "menores_5": 12,
           "adultos_mayores": 9,
           "discapacidad": 0
         }
       },
-      "puntaje_medio": 25.6,
+      "puntaje_medio": 25.8,
       "puntaje_max": 67.7
     },
     {

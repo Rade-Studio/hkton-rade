@@ -198,9 +198,9 @@
       "med": "obra",
       "mez": {
         "reubicar": 4,
-        "obra": 8,
+        "obra": 9,
         "mejoramiento": 5,
-        "vigilar": 2,
+        "vigilar": 1,
         "comunicar": 36
       },
       "obra": {
@@ -209,19 +209,19 @@
         "unidad": "m",
         "costo": 39509.62745160301
       },
-      "costo": 40190.3,
-      "ncrub": 17,
-      "creub": 2295.0,
+      "costo": 40190.0,
+      "ncrub": 18,
+      "creub": 2430.0,
       "ca": 5,
       "cd": 0,
       "pa": 30,
       "pd": 0,
       "va": 12,
       "vd": 0,
-      "pprot": 101,
-      "beneficio": 1346.1,
-      "ratio": 0.033493133431693654,
-      "regla": "4 reubicaciones: viviendas críticas en amenaza alta, sitio no mitigable y vivienda frágil; canalización de cauce (2.195 m): la amenaza domina en 8 inmuebles críticos o altos; 5 mejoramientos: domina la fragilidad de la vivienda; 2 visitas de control de ocupación (construcciones 2026 o informales sin visita).",
+      "pprot": 103,
+      "beneficio": 1361.3999999999999,
+      "ratio": 0.03387411703923958,
+      "regla": "4 reubicaciones: viviendas críticas en amenaza alta, sitio no mitigable y vivienda frágil; canalización de cauce (2.195 m): la amenaza domina en 9 inmuebles críticos o altos; 5 mejoramientos: domina la fragilidad de la vivienda; 1 visitas de control de ocupación (construcciones 2026 o informales sin visita).",
       "orden": 7
     },
     {
@@ -456,8 +456,8 @@
       "m5": 138,
       "ma": 85,
       "di": 17,
-      "alto": 244,
-      "palto": 1433
+      "alto": 245,
+      "palto": 1435
     },
     "despues": {
       "crit": 2,
@@ -468,13 +468,13 @@
       "alto": 46,
       "palto": 383
     },
-    "costo": 270784.8,
+    "costo": 270784.5,
     "medidas": {
       "comunicar": 556,
       "mejoramiento": 57,
-      "obra": 226,
+      "obra": 227,
       "reubicar": 49,
-      "vigilar": 22
+      "vigilar": 21
     }
   }
 }
