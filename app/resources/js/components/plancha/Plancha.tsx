@@ -206,7 +206,10 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
     const mejora = useCallback((i: Inmueble) => RN[nivelPlan(fin, i)] > RN[i.n], [fin]);
     const clima = modo === 'clima';
 
-    const lista = TABS[rol].filter((k) => (k !== 'zona' || zonaSel) && (k !== 'inmueble' || inmSel));
+    // Campo ve Zona e Inmueble desde que entra (S10); Planeación, al elegir algo, como el diseño.
+    const lista = TABS[rol].filter(
+        (k) => rol === 'campo' || ((k !== 'zona' || zonaSel) && (k !== 'inmueble' || inmSel)),
+    );
     // Pestañas de texto horizontal (S8): 44 px de alto; las ocho caben desde 420 px de alto.
     const hPest = 44;
     const usuario = auth.usuario;
@@ -276,6 +279,7 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
                     const h = Math.min(ALTO[k], alto - 32);
                     const desplazar = Math.min(0, alto - 16 - top - h);
                     const Hoja = HOJAS[k];
+                    const vacia = (k === 'zona' && !zonaSel) || (k === 'inmueble' && !inmSel);
                     return (
                         <div
                             key={k}
@@ -320,7 +324,37 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
                                     role="region"
                                     aria-label={NOMBRE[k]}
                                 >
-                                    {(abierta === k || ultima === k) && (
+                                    {(abierta === k || ultima === k) &&
+                                        vacia &&
+                                        (k === 'zona' ? (
+                                            <>
+                                                <p className="pl-nota">Elige una zona para ver su detalle:</p>
+                                                <div className="pl-vacia-zonas">
+                                                    {Object.keys(d.zonas)
+                                                        .sort()
+                                                        .map((id) => (
+                                                            <button
+                                                                key={id}
+                                                                type="button"
+                                                                className="sec"
+                                                                onClick={() => elegirZona(id)}
+                                                            >
+                                                                <b>{id}</b> · {d.zonas[id].nom}
+                                                            </button>
+                                                        ))}
+                                                </div>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <p className="pl-nota">
+                                                    Elige una vivienda en el mapa o en la lista de Visitas.
+                                                </p>
+                                                <button type="button" className="prim" onClick={() => abrir('visitas')}>
+                                                    Ir a Visitas
+                                                </button>
+                                            </>
+                                        ))}
+                                    {(abierta === k || ultima === k) && !vacia && (
                                         <Hoja
                                             rol={rol}
                                             elegirZona={elegirZona}
