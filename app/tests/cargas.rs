@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use app::config::panel::PanelConfig;
 use app::models::{Rol, User, VersionDatos};
 use laravel::http::client::Attachment;
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::TestRequest;
 use laravel::testing::prelude::*;
 use serde_json::Value;
@@ -342,5 +342,52 @@ async fn si_falta_la_carpeta_de_la_version_activa_arranca_con_el_sample(app: App
 
     assert_eq!(viviendas_en_el_panel(&app, &user).await, 910);
 
+    Ok(())
+}
+
+#[laravel::test(app = app_con_cargas)]
+async fn dos_cargas_a_la_vez_no_se_pisan(app: Application) -> laravel::Result<()> {
+    let user = User::factory().con_rol(Rol::Planeacion).create().await?;
+    let subir = || {
+        app.post("/api/cargas")
+            .acting_as(&user)
+            .attach("archivos[]", reto("inmuebles.csv"))
+            .attach("archivos[]", reto("hogares.csv"))
+            .attach("archivos[]", reto("zonas_amenaza.geojson"))
+    };
+
+    let (a, b) = tokio::join!(subir(), subir());
+    for response in [a, b] {
+        response.assert_ok();
+        assert_eq!(response.json()["errores"], json!([]));
+        assert_eq!(response.json()["nueva"]["viviendas"], 910);
+    }
+
+    borrar_cargas(&app);
+    Ok(())
+}
+
+#[laravel::test(app = app_con_cargas)]
+async fn una_version_publicada_con_otra_forma_de_ruta_no_se_borra(app: Application) -> laravel::Result<()> {
+    let user = User::factory().con_rol(Rol::Planeacion).create().await?;
+    let cargas = app.config().section::<PanelConfig>().ruta_cargas();
+    let publicada = subir_muestra(&app, &user).await;
+    app.post(format!("/api/cargas/{publicada}/publicar"))
+        .acting_as(&user)
+        .await
+        .assert_created();
+    let otra_forma = cargas
+        .join("..")
+        .join(cargas.file_name().unwrap())
+        .join(publicada.to_string());
+    update!(VersionDatos::query().filter(VersionDatos::v.eq(2)) {
+        carpeta: otra_forma.to_string_lossy().into_owned()
+    })
+    .await?;
+
+    subir_muestra(&app, &user).await;
+    assert!(cargas.join(publicada.to_string()).is_dir());
+
+    borrar_cargas(&app);
     Ok(())
 }

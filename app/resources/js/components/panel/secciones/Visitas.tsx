@@ -5,6 +5,10 @@ import { useEstado } from '../estado';
 import { MapaSvg, ZoomCtl } from '../MapaSvg';
 import { PN } from '../Pastillas';
 
+// Encuadre del localizador al entrar a la visita, como en el lienzo: 1/5 del ancho del territorio y proporción 5:3...
+const ZOOM_VISITA = 5;
+const PROPORCION_VISITA = 0.6;
+
 const sinTilde = (t: string) =>
     t
         .normalize('NFD')
@@ -207,8 +211,8 @@ function Formulario({ k, volver, guardar }: { k: number; volver: () => void; gua
 
     useEffect(() => {
         const vista = antes.current;
-        const w = vb0[2] / 5,
-            h = w * 0.6;
+        const w = vb0[2] / ZOOM_VISITA,
+            h = w * PROPORCION_VISITA;
         setVb([i.x - w / 2, i.y - h / 2, w, h]);
         return () => setVb(vista);
     }, [i, vb0, setVb]);
@@ -259,7 +263,7 @@ function Formulario({ k, volver, guardar }: { k: number; volver: () => void; gua
                                 <h2 className="h">Por qué se visita</h2>
                                 <p>{motivo(i)}</p>
                             </div>
-                            {/* La vista de campo no recibe personas (T2): sin datos no se muestran casillas vacías. */}
+                            {/* Campo y Planeación reciben las personas (pe, m5, ma, di); si una vivienda no las trae, no se muestran casillas vacías. */}
                             {i.pe != null && (
                                 <div>
                                     <h2 className="h">Personas</h2>
@@ -370,7 +374,7 @@ function Formulario({ k, volver, guardar }: { k: number; volver: () => void; gua
                         Funciona sin conexión: se sincroniza al volver la señal y el puntaje se recalcula con lo
                         observado.
                     </p>
-                    <button type="button" className="btn" data-acc="vis-volver" onClick={volver}>
+                    <button type="button" className="btn" data-acc="vis-cancelar" onClick={volver}>
                         Cancelar
                     </button>
                     <button type="button" className="btn prim" onClick={guardar}>
