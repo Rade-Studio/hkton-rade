@@ -37,10 +37,10 @@ Pruebas: las mismas órdenes que corre el CI, una vez en local; y la primera cor
 
 | ID | Specs | Ruta | Commit |
 |---|---|---|---|
-| T1 | S2, S3, S6 | README ordenado con equipo y `CHANGELOG.md` | pendiente |
-| T2 | S4, S5, S6 | `.github/workflows/ci.yml` y `release.yml` | pendiente |
-| T3 | S5, S6, S7 | Secretos de Actions, ficha y temas, etiqueta `v0.1.0` y release | pendiente |
-| T4 | S8 | Propiedades personalizadas | pendiente |
+| T1 | S2, S3, S6 | README ordenado con equipo y `CHANGELOG.md` | e08a95a |
+| T2 | S4, S5, S6 | `.github/workflows/ci.yml` y `release.yml` | e08a95a |
+| T3 | S5, S6, S7 | Secretos de Actions, ficha y temas, etiqueta `v0.1.0` y release | e08a95a |
+| T4 | S8 | Propiedades personalizadas | e08a95a |
 
 ## Log
 
