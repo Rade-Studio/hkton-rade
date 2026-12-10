@@ -273,7 +273,8 @@ export function textoGuardada(guardadaEn: string, coincide: boolean, criterio: C
     const fecha = Number.isNaN(d.getTime())
         ? guardadaEn
         : d.toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Bogota' });
-    const base = `Opinión guardada el ${fecha}.`;
+    // La hora en español termina en «a. m.» o «p. m.»: no se le suma otro punto.
+    const base = `Opinión guardada el ${fecha}${fecha.endsWith('.') ? '' : '.'}`;
     return coincide
         ? base
         : `${base} Es sobre ${CRITERIOS[criterio]} con ${dinero(monto)}, no sobre la estrategia y el monto elegidos.`;

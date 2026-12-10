@@ -338,5 +338,6 @@ describe('última opinión guardada', () => {
         expect(otra).toContain('Es sobre Más vulnerables primero con');
         expect(otra).toContain('no sobre la estrategia y el monto elegidos.');
         expect(textoGuardada('no es fecha', true, 'criticos', 1)).toBe('Opinión guardada el no es fecha.');
+        expect(fecha).not.toMatch(/\.\./);
     });
 });
