@@ -38,3 +38,10 @@ Rama base: `main` después de #53. Sigue a `odd/tasks/rework-plancha.md` (Log L1
 | T5 | S3, S4 | Reportes: `POST /api/reportes` (tipo, barrio o zona, descripción, contacto opcional, aceptación) devuelve número. «Reporte listo». `GET /api/reportes` solo para Planeación y Campo. Límite de peticiones. | feat/ciudadania-consentimiento |
 
 ## Log
+- **L1** T1–T2: la vista pública recibe por zona `niv`, `pniv`, `pt`, `vc` y `plan` (`ord`, `med`, `obra`, `mez`, `np`), sin costos. 21 pruebas de privacidad.
+  - Revisiones nativas (ítem 2) aprobadas: review-43ca9929522aaae2, review-5cf42c81d898af26.
+  - Corregido tras la revisión:
+    - las personas por nivel se ocultan con sus viviendas;
+    - la vista falla cerrada si faltan datos o el total no cuadra;
+    - el nivel después del plan exige 5 viviendas con puntaje.
+
