@@ -3,7 +3,7 @@ use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
 use serde_json::{Value, json};
 
-use crate::models::Rol;
+use crate::models::{Consentimiento, Finalidad, Rol};
 use crate::services::panel::Panel;
 
 /// Mi vivienda: la familia elige su barrio y, si tiene la clave que le dejó la visita, escribe
@@ -22,6 +22,8 @@ pub struct Consulta {
     zona: Option<String>,
     #[validate(max_length(80).message("Elige tu barrio de la lista."))]
     barrio: Option<String>,
+    #[validate(accepted.message("Para seguir, acepta la política de tratamiento de datos."))]
+    acepta: bool,
 }
 
 const BARRIO_DESCONOCIDO: &str = "Elige tu barrio de la lista.";
@@ -43,6 +45,8 @@ pub async fn store(consulta: ValidRequest<Consulta>) -> laravel::Result<Response
     {
         return Ok((StatusCode::TOO_MANY_REQUESTS, Json(json!({ "message": DEMASIADOS }))).into_response());
     }
+
+    Consentimiento::registrar(Finalidad::Vivienda, ip).await?;
 
     let panel = laravel::resolve::<Panel>().await?;
     let zonas_barrio = match consulta.barrio.as_deref() {

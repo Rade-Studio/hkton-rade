@@ -3,7 +3,8 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    avisos, carga_publicaciones, cargas, escenarios, panel, panel_datos, sessions, version_activaciones, versiones, visitas,
+    avisos, carga_publicaciones, cargas, escenarios, panel, panel_datos, politica, reportes, sessions,
+    version_activaciones, versiones, visitas,
 };
 
 pub fn routes(route: &mut Router) {
@@ -30,6 +31,8 @@ pub fn routes(route: &mut Router) {
         .middleware(Throttle::per_minute(6).bucket("avisos"));
     route.get("/api/visitas", visitas::index);
     route.post("/api/visitas", visitas::store);
+    route.get("/api/reportes", reportes::index);
+    route.get("/politica-de-datos", politica::show);
 
     route.get("/{seccion?}", panel::show);
 
