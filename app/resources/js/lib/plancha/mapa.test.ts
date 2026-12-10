@@ -102,8 +102,8 @@ describe('anchoPanel', () => {
         expect(anchoPanel(1100)).toBe(560);
         expect(anchoPanel(2000)).toBe(820);
     });
-    test('bajo 1100 px toma más ancho sin tapar todo el mapa', () => {
-        expect(anchoPanel(1024)).toBe(635);
-        expect(anchoPanel(720)).toBe(512);
+    test('bajo 1100 px queda en 560 px sin tapar el rótulo y deja 160 px de mapa', () => {
+        expect(anchoPanel(1024)).toBe(560);
+        expect(anchoPanel(720)).toBe(424);
     });
 });

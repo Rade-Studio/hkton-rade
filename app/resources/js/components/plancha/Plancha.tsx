@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 
 import { centro, limites } from '../../lib/mapa';
 import { ENCUADRE, acercar, escalaBarra, volarA, zoomAjuste } from '../../lib/plancha/capas';
-import { anchoPanel, horaCorta } from '../../lib/plancha/mapa';
+import { anchoPanel, horaCorta, MARGEN_PEST } from '../../lib/plancha/mapa';
 import { NIVELES, NOM, RN, ROLES, type Rol, type Seccion } from '../../lib/panel';
 import { nivelPlan } from '../../lib/presupuesto';
 import type { Usuario } from '../../pages/Panel';
@@ -122,7 +122,7 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
             const b = limites(d);
             // Pasos de zoom del diseño sobre el encuadre de la ciudad; Zona e Inmueble abren el panel ancho,
             // así que el destino se centra en la parte del mapa que queda libre a la izquierda.
-            const corrida = estrecho ? 0 : -(anchoPanel(ancho) + 48) / 2;
+            const corrida = estrecho ? 0 : -(anchoPanel(ancho) + MARGEN_PEST) / 2;
             volarA(m, { lon: c[0], lat: c[1] }, paso, corrida, b ? zoomAjuste(m, b) : undefined);
         },
         [m, d, estrecho, ancho],
@@ -190,8 +190,8 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
     const clima = modo === 'clima';
 
     const lista = TABS[rol].filter((k) => (k !== 'zona' || zonaSel) && (k !== 'inmueble' || inmSel));
-    // En pantallas bajas las pestañas se acortan para que las ocho quepan.
-    const hPest = alto < 820 ? 84 : 88;
+    // Pestañas de texto horizontal (S8): 44 px de alto; las ocho caben desde 420 px de alto.
+    const hPest = 44;
     const usuario = auth.usuario;
 
     return (
@@ -467,7 +467,7 @@ function Convenciones({
 }
 
 /** Encuadre de la ciudad con un panel ancho de `panel` px abierto a la derecha (0 = sin panel). */
-const encuadre = (panel: number) => (panel ? { ...ENCUADRE, right: panel + 48 + ENCUADRE.left } : ENCUADRE);
+const encuadre = (panel: number) => (panel ? { ...ENCUADRE, right: panel + MARGEN_PEST + ENCUADRE.left } : ENCUADRE);
 
 function BarraPlancha({ m, cod, nom, panel }: { m: Mapa | null; cod: string; nom: string; panel: number }) {
     const { d } = useEstado();
