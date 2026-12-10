@@ -273,7 +273,8 @@ for zid, z in zonas.items():
 
 MARCAS_PUBLICAS = {"coordenadas_invertidas_corregidas", "barrio_normalizado", "dato_imputado", "construccion_nueva",
                    "construccion_nueva_sin_visita", "amenaza_inconsistente_con_poligono", "multiamenaza",
-                   "sin_poblacion"}
+                   "sin_poblacion", "visita_anterior_a_construccion", "evento_anterior_a_construccion",
+                   "direccion_repetida"}
 INM = []
 for i in inmuebles:
     x, y = xy(i["lon"], i["lat"])
@@ -292,15 +293,23 @@ orden_prioridad = sorted(range(len(INM)), key=lambda k: INM[k]["pr"])
 TITULOS = {
     "filas_duplicadas": "Filas duplicadas", "coordenadas_invertidas": "Latitud y longitud invertidas",
     "barrios_inconsistentes": "Barrios mal escritos", "material_vacio": "Material sin dato",
-    "estado_estructural_vacio": "Estado estructural sin dato", "construccion_nueva": "Construcciones de 2026",
+    "estado_estructural_vacio": "Estado estructural sin dato", "imputacion_con_empate": "Relleno con empate",
+    "vacio_sin_imputar": "Vacío sin rellenar", "construccion_nueva": "Construcciones de 2026",
     "construccion_nueva_sin_visita": "Construcciones de 2026 sin visita",
     "amenaza_inconsistente_con_poligono": "Amenaza distinta a su polígono",
     "multiamenaza": "Dentro del polígono de otra amenaza",
+    "fecha_invalida": "Fecha ilegible",
     "evento_posterior_al_corte": "Evento con fecha posterior al corte",
     "sin_poblacion": "Inmuebles sin población", "hogares_huerfanos": "Hogares sin inmueble",
-    "descuadre_inmueble_hogares": "Conteos que no cuadran con hogares"}
+    "descuadre_inmueble_hogares": "Conteos que no cuadran con hogares",
+    "visita_anterior_a_construccion": "Visita antes de la construcción",
+    "evento_anterior_a_construccion": "Evento antes de la construcción",
+    "jefe_mayor_sin_adultos_mayores": "Jefe de 60+ sin adultos mayores",
+    "direccion_repetida": "Dirección repetida en dos barrios"}
 # Reglas que encontramos en los datos y que el organizador no anunció.
-REGLAS_NO_ANUNCIADAS = {"amenaza_inconsistente_con_poligono", "multiamenaza", "evento_posterior_al_corte"}
+REGLAS_NO_ANUNCIADAS = {"amenaza_inconsistente_con_poligono", "multiamenaza", "evento_posterior_al_corte",
+                        "visita_anterior_a_construccion", "evento_anterior_a_construccion",
+                        "jefe_mayor_sin_adultos_mayores", "direccion_repetida"}
 CAL = {"leidas": calidad["filas_leidas"], "tot": calidad["totales"],
        "reglas": [{**r, "titulo": TITULOS.get(r["regla"], r["regla"]), "nueva": r["regla"] in REGLAS_NO_ANUNCIADAS}
                   for r in calidad["reglas"]]}
@@ -662,7 +671,7 @@ const NOM={critico:'Crítico',alto:'Alto',medio:'Medio',bajo:'Bajo'};
 const TIPO={inundacion:'Inundación',deslizamiento:'Deslizamiento',incendio_forestal:'Incendio forestal'};
 const MED={reubicar:'Reubicar',obra:'Mitigar con obra',mejoramiento:'Mitigar: mejoramiento',vigilar:'Vigilar y controlar ocupación',comunicar:'Comunicar'};
 const COMP=['Amenaza','Vulnerabilidad física','Vulnerabilidad social','Exposición'];
-const MARCA={coordenadas_invertidas_corregidas:'Coordenadas corregidas',barrio_normalizado:'Barrio normalizado',dato_imputado:'Dato imputado',construccion_nueva:'Construcción 2026',construccion_nueva_sin_visita:'2026 sin visita',amenaza_inconsistente_con_poligono:'Amenaza distinta al polígono',multiamenaza:'Dos amenazas',sin_poblacion:'Sin población'};
+const MARCA={coordenadas_invertidas_corregidas:'Coordenadas corregidas',barrio_normalizado:'Barrio normalizado',dato_imputado:'Dato imputado',construccion_nueva:'Construcción 2026',construccion_nueva_sin_visita:'2026 sin visita',amenaza_inconsistente_con_poligono:'Amenaza distinta al polígono',multiamenaza:'Dos amenazas',sin_poblacion:'Sin población',visita_anterior_a_construccion:'Visita antes de construir',evento_anterior_a_construccion:'Evento antes de construir',direccion_repetida:'Dirección repetida'};
 const ROLES={planeacion:{nom:'Planeación',desc:'Equipo de prevención: decide zonas, medidas y orden',grupos:[
     {nom:'Riesgo',ico:'mapa',tabs:[['mapa','Mapa'],['plan','Plan por zona']]},
     {nom:'Clima',ico:'condicion',tabs:[['condicion','Condición de hoy'],['escenarios','Escenarios']]},

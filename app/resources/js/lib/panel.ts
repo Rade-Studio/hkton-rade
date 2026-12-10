@@ -26,6 +26,9 @@ export const MARCA: Record<string, string> = {
     amenaza_inconsistente_con_poligono: 'Amenaza distinta al polígono',
     multiamenaza: 'Dos amenazas',
     sin_poblacion: 'Sin población',
+    visita_anterior_a_construccion: 'Visita antes de construir',
+    evento_anterior_a_construccion: 'Evento antes de construir',
+    direccion_repetida: 'Dirección repetida',
 };
 /** Rango de nivel: mayor es mejor (crítico 0 … bajo 3). */
 export const RN: Record<Nivel, number> = { critico: 0, alto: 1, medio: 2, bajo: 3 };

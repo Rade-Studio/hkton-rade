@@ -27,8 +27,17 @@ cargo test --manifest-path crates/riesgo/Cargo.toml
 | Barrios con otra grafía (MAYÚSCULAS) | 6 | Grafía más frecuente del barrio |
 | `material_predominante` vacío | 15 | Moda de la zona y tipo de ocupación; marca `requiere_visita` |
 | `estado_estructural` vacío | 22 | Moda del material y tipo de ocupación; marca `requiere_visita` |
+| Relleno con empate en la moda (`imputacion_con_empate`) | 1 | Gana la categoría más vulnerable según la escala del modelo |
+| Vacío sin grupo para rellenar (`vacio_sin_imputar`) | 0 | Queda vacío, sin `dato_imputado`; marca `requiere_visita` |
 | Construcciones 2026 / sin visita | 41 / 30 | Marca para control de ocupación / visita |
 | Nivel de amenaza distinto del polígono (no anunciado) | 7 | Se conserva el declarado y se marca para verificar |
+| Dentro del polígono de otra amenaza (`multiamenaza`, no anunciado) | 19 | Se marca para revisar las dos amenazas |
+| Fecha que no se lee como `AAAA-MM-DD` (`fecha_invalida`) | 0 | No se compara con el corte ni con el año de construcción |
+| Evento posterior al corte 2026-12-09 (no anunciado) | 1 | Se conserva y se marca |
+| Visita anterior al año de construcción (no anunciado) | 27 | Se marca para verificar |
+| Último evento anterior al año de construcción (no anunciado) | 85 | Se marca para verificar |
+| Jefe de hogar 60+ con 0 adultos mayores (no anunciado) | 148 | Solo el total, sin ids ni marcas (privacidad) |
+| Misma dirección en dos barrios (`direccion_repetida`, no anunciado) | 2 | Se marcan para verificar |
 | Inmuebles sin población (comerciales) | 23 | Exposición de bienes (0,3) |
 | Hogares huérfanos / descuadres inmueble–hogares | 0 / 0 | Verificado |
 
@@ -52,8 +61,8 @@ Distribución v0: mín 1,2 · p25 16,4 · p50 23,9 · p75 34,5 · p90 44,1 · m�
 | Nivel | Inmuebles | Personas | <5 | Mayores | Discapacidad |
 |---|---|---|---|---|---|
 | Crítico | 88 | 711 | 138 | 85 | 17 |
-| Alto | 244 | 1.433 | 299 | 138 | 25 |
-| Medio | 312 | 1.519 | 280 | 143 | 28 |
+| Alto | 245 | 1.435 | 299 | 138 | 25 |
+| Medio | 311 | 1.517 | 280 | 143 | 28 |
 | Bajo | 266 | 897 | 148 | 65 | 15 |
 
 **Explicación por inmueble (`aportes`)**: para cada variable, cuántos puntos bajaría el puntaje si tuviera su valor de menor riesgo (por ejemplo, «A 12 m del cauce: 18,4 puntos»). Ordenados de mayor a menor.

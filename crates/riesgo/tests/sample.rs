@@ -190,3 +190,55 @@ fn las_salidas_no_contienen_datos_personales_de_hogares() {
         assert!(!texto.contains(prohibido), "aparece {prohibido}");
     }
 }
+
+#[test]
+fn reglas_no_anunciadas_del_sample() {
+    let (datos, calidad, _) = calcular(&dir_datos(), &Pesos::default()).unwrap();
+    let conteo = |r: &str| calidad.regla(r).unwrap().conteo;
+    assert_eq!(conteo("visita_anterior_a_construccion"), 27);
+    assert_eq!(conteo("evento_anterior_a_construccion"), 85);
+    assert_eq!(conteo("fecha_invalida"), 0);
+    assert_eq!(conteo("vacio_sin_imputar"), 0);
+    let mut repetidas = calidad.regla("direccion_repetida").unwrap().ids.clone();
+    repetidas.sort();
+    assert_eq!(repetidas, ["INM-00001", "INM-00469"]);
+    assert_eq!(
+        calidad.regla("imputacion_con_empate").unwrap().ids,
+        ["INM-00117"]
+    );
+    for nombre in [
+        "visita_anterior_a_construccion",
+        "evento_anterior_a_construccion",
+        "direccion_repetida",
+    ] {
+        let regla = calidad.regla(nombre).unwrap();
+        let marcados = datos
+            .inmuebles
+            .iter()
+            .filter(|i| i.calidad.iter().any(|m| m == nombre))
+            .count();
+        assert_eq!(marcados, regla.conteo, "{nombre}");
+    }
+}
+
+#[test]
+fn la_regla_del_jefe_solo_publica_el_total() {
+    let (datos, calidad, resultados) = calcular(&dir_datos(), &Pesos::default()).unwrap();
+    let regla = calidad.regla("jefe_mayor_sin_adultos_mayores").unwrap();
+    assert_eq!(regla.conteo, 148);
+    assert!(regla.ids.is_empty());
+    assert!(
+        datos
+            .inmuebles
+            .iter()
+            .all(|i| !i.calidad.iter().any(|m| m.contains("jefe")))
+    );
+    for texto in [
+        serde_json::to_string(&calidad).unwrap(),
+        serde_json::to_string(&resultados).unwrap(),
+    ] {
+        assert!(!texto.contains("jefe_hogar"));
+        assert!(!texto.contains("60+"));
+        assert!(!texto.contains("HOG-"));
+    }
+}

@@ -23,7 +23,7 @@ pub struct Rutas<'a> {
 const MARGEN: f64 = 30.0;
 const HORA_INICIAL: &str = "2026-09-20 13:00";
 const COMBINACIONES_CLIMA: [&str; 4] = ["11", "01", "10", "00"];
-const MARCAS_PUBLICAS: [&str; 8] = [
+const MARCAS_PUBLICAS: [&str; 11] = [
     "coordenadas_invertidas_corregidas",
     "barrio_normalizado",
     "dato_imputado",
@@ -32,12 +32,19 @@ const MARCAS_PUBLICAS: [&str; 8] = [
     "amenaza_inconsistente_con_poligono",
     "multiamenaza",
     "sin_poblacion",
+    "visita_anterior_a_construccion",
+    "evento_anterior_a_construccion",
+    "direccion_repetida",
 ];
 /// Reglas que encontramos en los datos y que el organizador no anunció.
-const REGLAS_NO_ANUNCIADAS: [&str; 3] = [
+const REGLAS_NO_ANUNCIADAS: [&str; 7] = [
     "amenaza_inconsistente_con_poligono",
     "multiamenaza",
     "evento_posterior_al_corte",
+    "visita_anterior_a_construccion",
+    "evento_anterior_a_construccion",
+    "jefe_mayor_sin_adultos_mayores",
+    "direccion_repetida",
 ];
 
 pub fn armar(rutas: &Rutas) -> Result<Value, Error> {
@@ -376,14 +383,21 @@ fn titulo_regla(regla: &str) -> &str {
         "barrios_inconsistentes" => "Barrios mal escritos",
         "material_vacio" => "Material sin dato",
         "estado_estructural_vacio" => "Estado estructural sin dato",
+        "imputacion_con_empate" => "Relleno con empate",
+        "vacio_sin_imputar" => "Vacío sin rellenar",
         "construccion_nueva" => "Construcciones de 2026",
         "construccion_nueva_sin_visita" => "Construcciones de 2026 sin visita",
         "amenaza_inconsistente_con_poligono" => "Amenaza distinta a su polígono",
         "multiamenaza" => "Dentro del polígono de otra amenaza",
+        "fecha_invalida" => "Fecha ilegible",
         "evento_posterior_al_corte" => "Evento con fecha posterior al corte",
         "sin_poblacion" => "Inmuebles sin población",
         "hogares_huerfanos" => "Hogares sin inmueble",
         "descuadre_inmueble_hogares" => "Conteos que no cuadran con hogares",
+        "visita_anterior_a_construccion" => "Visita antes de la construcción",
+        "evento_anterior_a_construccion" => "Evento antes de la construcción",
+        "jefe_mayor_sin_adultos_mayores" => "Jefe de 60+ sin adultos mayores",
+        "direccion_repetida" => "Dirección repetida en dos barrios",
         otra => otra,
     }
 }

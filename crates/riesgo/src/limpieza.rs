@@ -1,13 +1,15 @@
 //! Limpieza del sample: cada regla deja constancia de qué encontró y qué hizo.
 
 use crate::datos::{Datos, Inmueble, punto_en_poligono};
+use crate::modelo::{valor_estado, valor_material};
 use serde::Serialize;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 /// Año de corte: el diccionario define 2026 como "construcción nueva detectada este año".
 pub const ANIO_CONSTRUCCION_NUEVA: u32 = 2026;
-/// Corte de los datos del reto: fecha en que se entregó el sample (inicio de la hackatón).
-/// El README no declara una fecha de corte; un evento posterior no pudo haber ocurrido aún.
+/// Corte de los datos del reto: 2026-12-09, el día en que se entregó el sample según la agenda
+/// del reto. Es una suposición del equipo: el README del sample solo dice «2015–2026».
+/// Se compara como fecha `AAAA-MM-DD`, nunca como texto.
 pub const FECHA_CORTE: &str = "2026-12-09";
 /// Margen en grados alrededor del GeoJSON para aceptar una coordenada como del territorio.
 const MARGEN_TERRITORIO_GRADOS: f64 = 0.1;
@@ -44,6 +46,50 @@ impl Calidad {
     }
 }
 
+/// Fecha estricta `AAAA-MM-DD` como (año, mes, día); `None` si no es una fecha del calendario.
+pub fn leer_fecha(texto: &str) -> Option<(u32, u32, u32)> {
+    let b = texto.as_bytes();
+    let digitos = |r: std::ops::Range<usize>| b[r].iter().all(u8::is_ascii_digit);
+    if b.len() != 10
+        || b[4] != b'-'
+        || b[7] != b'-'
+        || !digitos(0..4)
+        || !digitos(5..7)
+        || !digitos(8..10)
+    {
+        return None;
+    }
+    let anio: u32 = texto[0..4].parse().ok()?;
+    let mes: u32 = texto[5..7].parse().ok()?;
+    let dia: u32 = texto[8..10].parse().ok()?;
+    let bisiesto =
+        anio.is_multiple_of(4) && (!anio.is_multiple_of(100) || anio.is_multiple_of(400));
+    let dias_mes = match mes {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if bisiesto => 29,
+        2 => 28,
+        _ => return None,
+    };
+    (1..=dias_mes).contains(&dia).then_some((anio, mes, dia))
+}
+
+/// Fecha opcional legible; vacía o ilegible da `None` (la ilegible la reporta `fecha_invalida`).
+fn fecha_legible(fecha: &Option<String>) -> Option<(u32, u32, u32)> {
+    fecha.as_deref().and_then(leer_fecha)
+}
+
+/// Regla que publica solo el total, sin ids (por privacidad).
+fn regla_solo_conteo(regla: &str, descripcion: &str, accion: &str, conteo: usize) -> ReglaCalidad {
+    ReglaCalidad {
+        regla: regla.into(),
+        descripcion: descripcion.into(),
+        accion: accion.into(),
+        conteo,
+        ids: Vec::new(),
+    }
+}
+
 fn regla(regla: &str, descripcion: &str, accion: &str, ids: Vec<String>) -> ReglaCalidad {
     ReglaCalidad {
         regla: regla.into(),
@@ -61,15 +107,21 @@ pub fn limpiar(mut datos: Datos) -> (Datos, Calidad) {
         quitar_duplicados(&mut datos.inmuebles),
         corregir_coordenadas(&mut datos),
         normalizar_barrios(&mut datos.inmuebles),
-        imputar_material(&mut datos.inmuebles),
-        imputar_estado(&mut datos.inmuebles),
     ];
+    let mut imputacion = Imputacion::default();
+    reglas.push(imputar_material(&mut datos.inmuebles, &mut imputacion));
+    reglas.push(imputar_estado(&mut datos.inmuebles, &mut imputacion));
+    reglas.extend(imputacion.reglas());
     reglas.extend(marcar_construcciones_nuevas(&mut datos.inmuebles));
     reglas.push(verificar_amenaza_geometrica(&mut datos));
     reglas.push(marcar_multiamenaza(&mut datos));
+    reglas.push(marcar_fechas_invalidas(&datos));
     reglas.push(marcar_eventos_posteriores_al_corte(&mut datos));
     reglas.push(marcar_sin_poblacion(&mut datos.inmuebles));
     reglas.extend(verificar_hogares(&datos));
+    reglas.extend(marcar_fechas_antes_de_construccion(&mut datos.inmuebles));
+    reglas.push(marcar_jefe_mayor_sin_adultos_mayores(&datos));
+    reglas.push(marcar_direccion_repetida(&mut datos.inmuebles));
 
     let totales = Totales {
         inmuebles: datos.inmuebles.len(),
@@ -206,20 +258,78 @@ fn es_mayusculas(s: &str) -> bool {
     s.chars().any(char::is_alphabetic) && s.chars().all(|c| !c.is_lowercase())
 }
 
-/// Moda determinista: mayor frecuencia y, en empate, el valor alfabéticamente menor.
-fn moda<'a>(valores: impl Iterator<Item = &'a str>) -> Option<String> {
+/// Moda determinista con desempate conservador: mayor frecuencia; en empate, la categoría más
+/// vulnerable según la escala del modelo y, si aún empatan, la alfabéticamente menor.
+/// El `bool` indica si hubo empate en frecuencia.
+fn moda<'a>(
+    valores: impl Iterator<Item = &'a str>,
+    escala: fn(&str) -> f64,
+) -> Option<(String, bool)> {
     let mut conteo: BTreeMap<&str, usize> = BTreeMap::new();
     for v in valores {
         *conteo.entry(v).or_default() += 1;
     }
-    conteo
-        .into_iter()
-        .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.0.cmp(a.0)))
-        .map(|(v, _)| v.to_string())
+    let maximo = conteo.values().copied().max()?;
+    let empatadas: Vec<&str> = conteo
+        .iter()
+        .filter(|(_, n)| **n == maximo)
+        .map(|(v, _)| *v)
+        .collect();
+    let elegida = empatadas
+        .iter()
+        .copied()
+        .max_by(|a, b| escala(a).total_cmp(&escala(b)).then_with(|| b.cmp(a)))?;
+    Some((elegida.to_string(), empatadas.len() > 1))
 }
 
-fn imputar_material(inmuebles: &mut [Inmueble]) -> ReglaCalidad {
-    let mut grupos: HashMap<(String, String), Vec<String>> = HashMap::new();
+/// Lo que dejan las dos imputaciones: empates resueltos y vacíos sin valor.
+#[derive(Default)]
+struct Imputacion {
+    empates: Vec<String>,
+    sin_imputar: Vec<String>,
+}
+
+impl Imputacion {
+    /// Asigna la moda del grupo; si no hay, deja el vacío y lo reporta.
+    fn asignar(&mut self, i: &mut Inmueble, moda: Option<(String, bool)>) -> Option<String> {
+        i.marcar("requiere_visita");
+        match moda {
+            Some((valor, empate)) => {
+                i.marcar("dato_imputado");
+                if empate && !self.empates.contains(&i.id_inmueble) {
+                    self.empates.push(i.id_inmueble.clone());
+                }
+                Some(valor)
+            }
+            None => {
+                if !self.sin_imputar.contains(&i.id_inmueble) {
+                    self.sin_imputar.push(i.id_inmueble.clone());
+                }
+                None
+            }
+        }
+    }
+
+    fn reglas(self) -> [ReglaCalidad; 2] {
+        [
+            regla(
+                "imputacion_con_empate",
+                "Al rellenar material o estado, dos o más categorías empataron en frecuencia en el grupo.",
+                "Se elige la más vulnerable según la escala del modelo (desempate conservador).",
+                self.empates,
+            ),
+            regla(
+                "vacio_sin_imputar",
+                "Material o estado vacío sin otros inmuebles del mismo grupo de donde tomar el valor.",
+                "Se deja vacío y se marca para visita técnica.",
+                self.sin_imputar,
+            ),
+        ]
+    }
+}
+
+fn imputar_material(inmuebles: &mut [Inmueble], imputacion: &mut Imputacion) -> ReglaCalidad {
+    let mut grupos: BTreeMap<(String, String), Vec<String>> = BTreeMap::new();
     for i in inmuebles.iter() {
         if let Some(m) = &i.material_predominante {
             grupos
@@ -234,23 +344,22 @@ fn imputar_material(inmuebles: &mut [Inmueble]) -> ReglaCalidad {
         .filter(|i| i.material_predominante.is_none())
     {
         let clave = (i.id_zona.clone(), i.tipo_ocupacion.clone());
-        i.material_predominante = grupos
+        let moda = grupos
             .get(&clave)
-            .and_then(|v| moda(v.iter().map(String::as_str)));
-        i.marcar("dato_imputado");
-        i.marcar("requiere_visita");
+            .and_then(|v| moda(v.iter().map(String::as_str), valor_material));
+        i.material_predominante = imputacion.asignar(i, moda);
         ids.push(i.id_inmueble.clone());
     }
     regla(
         "material_vacio",
         "material_predominante sin dato.",
-        "Se imputa la moda de inmuebles de la misma zona y tipo de ocupación, y se marca para visita técnica.",
+        "Se imputa la moda de inmuebles de la misma zona y tipo de ocupación (en empate, la más vulnerable), y se marca para visita técnica.",
         ids,
     )
 }
 
-fn imputar_estado(inmuebles: &mut [Inmueble]) -> ReglaCalidad {
-    let mut grupos: HashMap<(String, String), Vec<String>> = HashMap::new();
+fn imputar_estado(inmuebles: &mut [Inmueble], imputacion: &mut Imputacion) -> ReglaCalidad {
+    let mut grupos: BTreeMap<(String, String), Vec<String>> = BTreeMap::new();
     for i in inmuebles.iter() {
         if let (Some(m), Some(e)) = (&i.material_predominante, &i.estado_estructural) {
             grupos
@@ -268,17 +377,16 @@ fn imputar_estado(inmuebles: &mut [Inmueble]) -> ReglaCalidad {
             i.material_predominante.clone().unwrap_or_default(),
             i.tipo_ocupacion.clone(),
         );
-        i.estado_estructural = grupos
+        let moda = grupos
             .get(&clave)
-            .and_then(|v| moda(v.iter().map(String::as_str)));
-        i.marcar("dato_imputado");
-        i.marcar("requiere_visita");
+            .and_then(|v| moda(v.iter().map(String::as_str), valor_estado));
+        i.estado_estructural = imputacion.asignar(i, moda);
         ids.push(i.id_inmueble.clone());
     }
     regla(
         "estado_estructural_vacio",
         "estado_estructural sin dato.",
-        "Se imputa la moda de inmuebles del mismo material y tipo de ocupación, y se marca para visita técnica.",
+        "Se imputa la moda de inmuebles del mismo material y tipo de ocupación (en empate, la más vulnerable), y se marca para visita técnica.",
         ids,
     )
 }
@@ -370,10 +478,38 @@ fn marcar_multiamenaza(datos: &mut Datos) -> ReglaCalidad {
     )
 }
 
+/// Fechas con contenido que no se pueden leer como `AAAA-MM-DD`. Las vacías opcionales son válidas.
+fn marcar_fechas_invalidas(datos: &Datos) -> ReglaCalidad {
+    let mut ids: Vec<String> = datos
+        .eventos
+        .iter()
+        .filter(|e| leer_fecha(&e.fecha).is_none())
+        .map(|e| e.id_evento.clone())
+        .collect();
+    let ilegible = |f: &Option<String>| {
+        f.as_deref()
+            .is_some_and(|t| !t.is_empty() && leer_fecha(t).is_none())
+    };
+    ids.extend(
+        datos
+            .inmuebles
+            .iter()
+            .filter(|i| ilegible(&i.fecha_ultimo_evento) || ilegible(&i.fecha_ultima_visita))
+            .map(|i| i.id_inmueble.clone()),
+    );
+    regla(
+        "fecha_invalida",
+        "Fecha de evento, de último evento o de última visita que no se puede leer como AAAA-MM-DD.",
+        "Se conserva el registro; la fecha no se compara con el corte ni con el año de construcción.",
+        ids,
+    )
+}
+
 fn marcar_eventos_posteriores_al_corte(datos: &mut Datos) -> ReglaCalidad {
+    let corte = leer_fecha(FECHA_CORTE);
     let mut ids = Vec::new();
     for e in &mut datos.eventos {
-        if e.fecha.as_str() > FECHA_CORTE {
+        if leer_fecha(&e.fecha).is_some_and(|f| Some(f) > corte) {
             e.posterior_al_corte = true;
             ids.push(e.id_evento.clone());
         }
@@ -382,6 +518,86 @@ fn marcar_eventos_posteriores_al_corte(datos: &mut Datos) -> ReglaCalidad {
         "evento_posterior_al_corte",
         "Evento histórico con fecha posterior al corte de los datos (no anunciado por el organizador).",
         "Se conserva en el historial de la zona y se marca para verificar la fecha con el organizador.",
+        ids,
+    )
+}
+
+/// Visitas y eventos con año anterior al de construcción (no anunciado por el organizador).
+fn marcar_fechas_antes_de_construccion(inmuebles: &mut [Inmueble]) -> [ReglaCalidad; 2] {
+    let (mut visitas, mut eventos) = (Vec::new(), Vec::new());
+    for i in inmuebles.iter_mut() {
+        let antes = |f: &Option<String>| {
+            fecha_legible(f).is_some_and(|(a, _, _)| a < i.anio_construccion_aprox)
+        };
+        let (visita, evento) = (antes(&i.fecha_ultima_visita), antes(&i.fecha_ultimo_evento));
+        if visita {
+            i.marcar("visita_anterior_a_construccion");
+            visitas.push(i.id_inmueble.clone());
+        }
+        if evento {
+            i.marcar("evento_anterior_a_construccion");
+            eventos.push(i.id_inmueble.clone());
+        }
+    }
+    [
+        regla(
+            "visita_anterior_a_construccion",
+            "Última visita técnica con año anterior al año de construcción (no anunciado por el organizador).",
+            "Se conserva el dato y se marca para verificar la fecha o el año de construcción.",
+            visitas,
+        ),
+        regla(
+            "evento_anterior_a_construccion",
+            "Último evento con año anterior al año de construcción (no anunciado por el organizador).",
+            "Se conserva el dato y se marca para verificar la fecha o el año de construcción.",
+            eventos,
+        ),
+    ]
+}
+
+/// Hogares con jefe en el rango `60+` y 0 adultos mayores. Por privacidad (nunca se expone la
+/// edad del jefe de hogar) solo se publica el total: sin ids ni marcas.
+fn marcar_jefe_mayor_sin_adultos_mayores(datos: &Datos) -> ReglaCalidad {
+    let conteo = datos
+        .hogares
+        .iter()
+        .filter(|h| h.jefe_hogar_rango_edad == "60+" && h.adultos_mayores == 0)
+        .count();
+    regla_solo_conteo(
+        "jefe_mayor_sin_adultos_mayores",
+        "Hogares cuyo jefe está en el rango de 60 o más años y que registran 0 adultos mayores (no anunciado por el organizador).",
+        "Se reporta solo el total, sin identificar hogares; no se corrige porque el rango incluye 60 años exactos.",
+        conteo,
+    )
+}
+
+/// La misma dirección (sin espacios sobrantes) en inmuebles de barrios distintos. Corre después
+/// de quitar duplicados y de normalizar barrios.
+fn marcar_direccion_repetida(inmuebles: &mut [Inmueble]) -> ReglaCalidad {
+    let mut barrios: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    for i in inmuebles.iter() {
+        barrios
+            .entry(i.direccion_aprox.trim())
+            .or_default()
+            .insert(i.barrio.as_str());
+    }
+    let repetidas: HashSet<String> = barrios
+        .into_iter()
+        .filter(|(_, b)| b.len() > 1)
+        .map(|(d, _)| d.to_string())
+        .collect();
+    let mut ids = Vec::new();
+    for i in inmuebles
+        .iter_mut()
+        .filter(|i| repetidas.contains(i.direccion_aprox.trim()))
+    {
+        i.marcar("direccion_repetida");
+        ids.push(i.id_inmueble.clone());
+    }
+    regla(
+        "direccion_repetida",
+        "La misma dirección aparece en inmuebles de barrios distintos (no anunciado por el organizador).",
+        "Se conservan los inmuebles y se marcan para verificar la dirección en campo.",
         ids,
     )
 }
