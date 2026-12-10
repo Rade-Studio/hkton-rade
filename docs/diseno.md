@@ -1,4 +1,4 @@
-# Diseño de Territorio Previene — para aprobación
+# Diseño de Jiala — para aprobación
 
 Este documento define **qué se construye, cómo fluye, qué algoritmos usa y cómo se ve**.
 Lo que se apruebe aquí es la referencia de dev1 y dev2: las maquetas dan la intención visual; los **tokens, textos y reglas de este documento mandan** cuando haya diferencias.

@@ -95,7 +95,7 @@ Seguimos a una sola familia de principio a fin. Los datos son sintéticos; no se
 
 Detalle y fuentes en [investigacion-contexto.md](investigacion-contexto.md).
 
-**Frase para el jurado:** «La Ley 1523 pide prevenir, pero en la práctica las alcaldías actúan después de la lluvia: inspeccionan cuando ya hubo un derrumbe y guardan fichas en PDF sin ubicar. Territorio Previene hace el cruce que hoy no existe, entre amenaza, estado de la vivienda y vulnerabilidad del hogar, antes del evento.»
+**Frase para el jurado:** «La Ley 1523 pide prevenir, pero en la práctica las alcaldías actúan después de la lluvia: inspeccionan cuando ya hubo un derrumbe y guardan fichas en PDF sin ubicar. Jiala hace el cruce que hoy no existe, entre amenaza, estado de la vivienda y vulnerabilidad del hogar, antes del evento.»
 
 | Proceso de la Ley 1523 | Qué muestra la app |
 |---|---|
