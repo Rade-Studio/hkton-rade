@@ -1,9 +1,7 @@
 use std::time::Instant;
 
 use laravel::auth::Auth;
-use laravel::db::Json as JsonColumna;
 use laravel::http::Created;
-use laravel::model::create;
 use laravel::prelude::*;
 use serde_json::json;
 
@@ -40,15 +38,9 @@ pub async fn store(auth: Auth<User>, Params(id): Params<u64>) -> laravel::Result
     };
 
     let con_ia = redaccion.texto_de == "ia";
-    let acta = create!(Acta {
-        decision_id: id,
-        contenido: JsonColumna(actas::contenido(id, &datos, &redaccion)),
-        modelo: if con_ia { modelo.ok() } else { None },
-        origen: con_ia.then(|| config.origen.clone()),
-        ms: redaccion.ms,
-        creado_por: user_id,
-    })
-    .await?;
+    let modelo = if con_ia { modelo.ok() } else { None };
+    let origen = con_ia.then(|| config.origen.clone());
+    let acta = actas::guardar(id, &datos, &redaccion, modelo, origen, user_id).await?;
     Ok(Created(actas::json(&acta)).into_response())
 }
 

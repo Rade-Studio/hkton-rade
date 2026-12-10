@@ -165,3 +165,13 @@ async fn sin_configurar_tambien_es_404(app: Application) -> laravel::Result<()> 
     response.assert_not_found();
     Ok(())
 }
+
+#[laravel::test(app = con_reinicio)]
+async fn el_septimo_reinicio_en_un_minuto_recibe_429(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    for _ in 0..6 {
+        app.post("/api/demo/reinicio").acting_as(&planeacion).await.assert_ok();
+    }
+    app.post("/api/demo/reinicio").acting_as(&planeacion).await.assert_status(429);
+    Ok(())
+}

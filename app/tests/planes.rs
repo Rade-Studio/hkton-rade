@@ -156,6 +156,9 @@ async fn dos_aprobaciones_seguidas_no_dejan_una_zona_con_dos_intervenciones(app:
     let user = planeacion().await?;
     let cuerpo = json!({ "monto": CINCO_MIL, "criterio": "costo_beneficio" });
 
+    // Qué prueba: dos aprobaciones lanzadas a la vez no dejan una zona repetida. Qué no prueba: que
+    // el cerrojo `panel.cambio` sea lo que lo impide, porque SQLite serializa las escrituras y este
+    // test pasaría también sin el cerrojo; probarlo exigiría una base con escrituras concurrentes.
     let (a, b) = tokio::join!(
         app.post("/api/decisiones").acting_as(&user).json(cuerpo.clone()),
         app.post("/api/decisiones").acting_as(&user).json(json!({ "monto": 80_000_000, "criterio": "criticos" })),
@@ -243,5 +246,28 @@ async fn la_segunda_opinion_compara_y_sigue_sobre_las_zonas_sin_plan(_app: Appli
         assert_ne!(&siguiente, z);
     }
     assert_eq!(valor("¿Se puede aprobar «Mejor costo-beneficio»?"), "sí");
+    Ok(())
+}
+
+#[laravel::test]
+async fn una_zona_verificada_por_campo_no_la_financia_un_plan_posterior(app: Application) -> laravel::Result<()> {
+    let user = planeacion().await?;
+    let campo = User::factory().con_rol(Rol::Campo).create().await?;
+    let primero = aprobar(&app, &user, CINCO_MIL, "costo_beneficio").await;
+    let intervencion = &primero["intervenciones"][0];
+    let zona = intervencion["zona"].as_str().unwrap().to_owned();
+    avanzar(&app, &user, &intervencion["id"], "en_ejecucion").await;
+    app.post(format!("/api/intervenciones/{}/avanzar", intervencion["id"]))
+        .acting_as(&campo)
+        .json(json!({ "a": "verificada", "nota": "Listo" }))
+        .await
+        .assert_ok();
+
+    let segundo = aprobar(&app, &user, 80_000_000, "criticos").await;
+
+    let zonas = zonas_de(&segundo);
+    assert!(!zonas.is_empty());
+    assert!(!zonas.contains(&zona), "{zona} ya verificada: {zonas:?}");
+    assert!(zonas.iter().all(|z| !zonas_de(&primero).contains(z)), "{zonas:?}");
     Ok(())
 }

@@ -95,7 +95,9 @@ pub fn routes(route: &mut Router) {
         .post("/api/intervenciones/{id}/avanzar", intervencion_avances::store)
         .middleware(Throttle::per_minute(20).bucket("intervenciones"));
     route.get("/api/reportes", reportes::index);
-    route.post("/api/demo/reinicio", demo_reinicios::store);
+    route
+        .post("/api/demo/reinicio", demo_reinicios::store)
+        .middleware(Throttle::per_minute(6).bucket("demo"));
     route.get("/politica-de-datos", politica::show);
 
     route.get("/{seccion?}", panel::show);

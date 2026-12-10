@@ -25,6 +25,10 @@ Varios planes de ejecución y una hoja Plan ordenada.
 
 - La regla que rechazaba una decisión entera si alguna de sus zonas ya tenía una intervención.
 
+### Corregido
+
+- El reinicio de la demostración espera a que termine cualquier aprobación o cambio de estado en curso, admite 6 por minuto, y un acta o boletín que se redactaba mientras se reiniciaba responde 404 en vez de un error del servidor.
+
 ## [0.1.2] - 2026-12-10
 
 ### Cambiado

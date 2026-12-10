@@ -938,3 +938,20 @@ async fn cada_plan_redacta_los_boletines_de_sus_zonas(app: Application) -> larav
     }
     Ok(())
 }
+
+/// Si la decisión se borró mientras se redactaba (reinicio de la demo), guardar responde 404 y no deja borradores.
+#[laravel::test(app = con_ia)]
+async fn guardar_boletines_de_una_decision_borrada_es_404_sin_fila(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let (decision, intervenciones) = aprobar(&app, &planeacion).await;
+    let d = Decision::find_or_fail(decision).await?;
+    let z = Zona { codigo: intervenciones[0]["zona"].as_str().unwrap().to_owned(), ..zona_de_prueba() };
+    let redaccion = boletines::con_plantilla(&z, boletines::SIN_SERVIDOR, std::time::Instant::now());
+    for tabla in ["intervencion_eventos", "intervenciones", "decisiones"] {
+        laravel::db::table(tabla).delete().await?;
+    }
+    let error = boletines::guardar(&d, vec![(z, redaccion)], Some(planeacion.id)).await.unwrap_err();
+    assert_eq!(error.status().as_u16(), 404);
+    assert_eq!(laravel::db::table("boletines").count().await?, 0);
+    Ok(())
+}

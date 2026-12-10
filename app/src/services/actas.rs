@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use serde_json::{Value, json};
 
 use crate::config::ia::Ia;
-use crate::models::{Criterio, Decision, Intervencion, SegundaOpinion};
+use crate::models::{Acta, Criterio, Decision, Intervencion, SegundaOpinion};
 use crate::services::decisiones::con_puntos;
 use crate::services::ia::marcas::{self, Hecho};
 use crate::services::ia::{self, Fallo};
@@ -421,4 +421,31 @@ pub fn json(acta: &crate::models::Acta) -> Value {
         "ms": acta.ms,
         "creada_en": acta.created_at,
     })
+}
+
+/// Guarda el acta en una transacción que antes comprueba que la decisión sigue existiendo: la
+/// redacción tarda hasta 130 s y el reinicio de la demo pudo borrarla entretanto (404, sin fila huérfana).
+pub async fn guardar(
+    id: u64,
+    datos: &Datos,
+    redaccion: &Redaccion,
+    modelo: Option<String>,
+    origen: Option<String>,
+    user_id: Option<u64>,
+) -> laravel::Result<Acta> {
+    laravel::db::transaction(async |_| {
+        if Decision::find(id).await?.is_none() {
+            return Err(laravel::abort(404));
+        }
+        laravel::model::create!(Acta {
+            decision_id: id,
+            contenido: laravel::db::Json(contenido(id, datos, redaccion)),
+            modelo: modelo.clone(),
+            origen: origen.clone(),
+            ms: redaccion.ms,
+            creado_por: user_id,
+        })
+        .await
+    })
+    .await
 }
