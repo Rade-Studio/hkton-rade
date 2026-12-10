@@ -91,13 +91,12 @@ export default function Familia() {
                         </div>
                         {form.conClave ? (
                             <DireccionCampos valor={dir} onCambio={setDir} />
-                        ) : (
-                            <p className="fam-ayuda">Con la clave y tu dirección verás la ficha de tu casa.</p>
-                        )}
-                        {form.direccionSinClave && (
+                        ) : form.direccionSinClave ? (
                             <p className="fam-ayuda fam-aviso" role="status">
                                 Tu dirección solo se usa con la clave. Sin ella te mostramos tu zona.
                             </p>
+                        ) : (
+                            <p className="fam-ayuda">Con la clave y tu dirección verás la ficha de tu casa.</p>
                         )}
                     </div>
                     <div className="fam-acc">
