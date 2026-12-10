@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::http::handlers::boletines::de_la_version;
-use crate::models::{Boletin, EstadoBoletin, PanelPolicy, User};
+use crate::models::{Boletin, EstadoBoletin, Intervencion, PanelPolicy, User};
 use crate::services::boletines;
 
 const SOLO_BORRADOR: &str = "Solo se publica un borrador.";
@@ -17,6 +17,18 @@ pub async fn store(auth: Auth<User>, Params(id): Params<u64>) -> laravel::Result
     let boletin = de_la_version(id).await?;
     if boletin.estado != EstadoBoletin::Borrador {
         invalid!(estado => SOLO_BORRADOR);
+    }
+    if boletines::en_blanco(&boletin) {
+        invalid!(estado => boletines::EN_BLANCO);
+    }
+    let activa = Intervencion::query()
+        .filter(Intervencion::decision_id.eq(boletin.decision_id) & Intervencion::zona.eq(boletin.zona.clone()))
+        .order_by(Intervencion::id.desc())
+        .first()
+        .await?
+        .is_some_and(|i| i.estado.es_activa());
+    if !activa {
+        invalid!(estado => boletines::CANCELADA);
     }
 
     let ahora = laravel::now();

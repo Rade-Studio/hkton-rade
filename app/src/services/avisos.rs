@@ -79,7 +79,7 @@ async fn enviar_a(
     propio: Option<String>,
 ) -> laravel::Result<(Aviso, Vec<AvisoEnvio>)> {
     let config = laravel::config().section::<Avisos>().clone();
-    let texto = propio.unwrap_or_else(|| texto(zona, nivel));
+    let texto = propio.map_or_else(|| texto(zona, nivel), |t| gsm(&t));
 
     let mut aviso = create!(Aviso {
         zona: zona.id.clone(),
@@ -278,7 +278,7 @@ fn nivel(v: &Value) -> NivelAviso {
 }
 
 /// Las vocales con tilde (salvo la é) no están en GSM-7 y harían el SMS de 70 caracteres...
-fn gsm(texto: &str) -> String {
+pub fn gsm(texto: &str) -> String {
     texto
         .chars()
         .map(|c| match c {
