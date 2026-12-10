@@ -491,13 +491,8 @@ fn las_cifras_en_palabras_se_rechazan_y_los_articulos_y_ordinales_pasan() {
 }
 
 #[test]
-fn un_id_de_guia_sin_revisar_dentro_del_texto_se_rechaza() {
-    let sin_revisar = serde_json::from_str::<Value>(include_str!("../data/guias.json")).unwrap()["guias"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|g| g["revisado_por"].is_null())
-        .map(|g| g["id"].as_str().unwrap().to_owned())
-        .unwrap();
-    assert_eq!(explicaciones::verificar(&texto(&format!("Lee {sin_revisar}.")), "inundacion"), Err(explicaciones::ID_GUIA));
+fn un_id_de_guia_dentro_del_texto_se_rechaza() {
+    // Desde planes S6 todas están revisadas: vale cualquier id del archivo.
+    let id = app::services::guias::ids().last().unwrap();
+    assert_eq!(explicaciones::verificar(&texto(&format!("Lee {id}.")), "inundacion"), Err(explicaciones::ID_GUIA));
 }

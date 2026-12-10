@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { type Acta, leerActa, nombreArchivo, origenActa, redactarActa, urlMarkdown } from '../../lib/actas';
 import { fecha } from '../../lib/clima';
+import { Espera } from './Espera';
 
 /** Acta de una decisión (S8): redactar, ver y descargar en Markdown. No depende de la IA. */
 export function ActaDecision({ decision }: { decision: number }) {
@@ -61,13 +62,14 @@ export function ActaDecision({ decision }: { decision: number }) {
             {abierto && (
                 <div className="act-cuerpo">
                     {esperando !== null ? (
-                        <p className="act-progreso" role="status">
-                            <span className="act-barra" aria-hidden="true" />
-                            Redactando el acta… {esperando} s.{' '}
+                        <>
+                            <Espera segundos={esperando} clase="act-progreso">
+                                Redactando el acta.
+                            </Espera>
                             <button type="button" className="sec act-cancelar" onClick={() => ctl.current?.abort()}>
                                 Dejar de esperar
                             </button>
-                        </p>
+                        </>
                     ) : (
                         acta !== undefined && (
                             <button type="button" className="prim act-redactar" onClick={redactar}>

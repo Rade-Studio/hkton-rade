@@ -8,8 +8,8 @@ Planeación escoge una estrategia con un presupuesto, la aprueba y cada zona ava
    - **Más críticos primero** (`criticos`): el orden del plan.
    - **Más vulnerables primero** (`vulnerables`): menores de 5, adultos mayores y discapacidad en críticos (`va`).
    - **Mejor costo-beneficio** (`costo_beneficio`): beneficio por millón (`ratio`).
-2. El servidor reordena el plan con `riesgo::reordenar` y llama a `riesgo::presupuesto` sin cambios: financia cada zona completa que quepa, en ese orden. Si el monto no cubre la primera zona, la estrategia no se puede aprobar.
-3. Al aprobar se guardan la decisión, una intervención `aprobada` por zona financiada y su evento de creación. Si alguna zona ya tiene una intervención aprobada, en ejecución o verificada, se rechaza entera (422). Una zona cancelada se puede volver a aprobar.
+2. El servidor reordena con `riesgo::reordenar` las zonas que no están en un plan vigente y llama a `riesgo::presupuesto` sin cambios: financia cada zona completa que quepa, en ese orden. Si el monto no cubre la primera zona, la estrategia no se puede aprobar.
+3. Al aprobar se guardan la decisión, una intervención `aprobada` por zona financiada y su evento de creación. Se pueden aprobar varios planes: una zona con intervención aprobada, en ejecución o verificada ya está en un plan y no entra en el cálculo de los siguientes, así que cada plan nuevo financia las zonas que quedan. «Críticos antes» descuenta lo que ya bajarían los planes vigentes. Una zona cancelada vuelve a estar disponible. Cuando no queda ninguna zona, ninguna estrategia se puede aprobar (422).
 4. Todo va atado a la versión de datos activa (`version`): al activar otra, sus intervenciones dejan de verse; vuelven al reactivarla.
 
 ## Rutas

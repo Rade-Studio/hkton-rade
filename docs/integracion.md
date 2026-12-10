@@ -50,8 +50,10 @@ Contrato de la API (rutas reales de `app/src/routes/web.rs` y `app/src/routes/ap
 | `POST /api/avisos` | Planeación; 6 por minuto | Aviso enviado o anotado; con `boletin_id`, el SMS es el `sms` de ese boletín publicado |
 | `GET /api/visitas` | Campo y Planeación | Inmuebles visitados en la versión activa |
 | `POST /api/visitas` | Campo y Planeación; 20 por minuto | Visita guardada |
-| `GET /api/estrategias?monto=` | Planeación; 60 por minuto | Las tres estrategias con el mismo monto (miles de pesos) |
+| `GET /api/estrategias?monto=` | Planeación; 60 por minuto | Las tres estrategias con el mismo monto (miles de pesos) sobre las zonas sin plan vigente; `en_plan` (`[{zona, estado}]`) y `sin_plan` (cuántas quedan) |
 | `POST /api/decisiones` | Planeación; 6 por minuto | Decisión y una intervención `aprobada` por zona (ver `decision-del-plan.md`) |
+| `POST /api/decisiones` (varios planes) | — | Se aprueban tantos planes como zonas sin plan queden: una zona aprobada, en ejecución o verificada no entra en otro; cancelarla la devuelve. «Críticos antes» descuenta los planes vigentes |
+| `POST /api/demo/reinicio` | Planeación; solo con `DEMO_REINICIO=true` (si no, 404) | Borra actas, boletines, eventos, intervenciones y decisiones; responde `{ borradas: { tabla: filas } }` |
 | `GET /api/ia`, `POST /api/ia` | Planeación; 60 y 20 por minuto | Estado del interruptor de la IA; encenderla o apagarla |
 | `POST /api/segunda-opinion` | Planeación, con la IA encendida; 6 por minuto | Objeciones y una mejora con cifras del motor (ver `arquitectura-ia.md`) |
 | `GET /api/segunda-opinion/ultima?criterio=&monto=` | Planeación, aun con la IA apagada o sin configurar; 60 por minuto | Última opinión guardada de la versión activa, sin llamar al modelo; 404 si no hay |

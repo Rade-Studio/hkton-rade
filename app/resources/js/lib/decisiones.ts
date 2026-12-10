@@ -20,6 +20,8 @@ export interface Estrategia {
     motivo: string | null;
     gasto: number;
     zonas: ZonaEstrategia[];
+    /** críticos esperados con los planes vigentes, antes de sumar esta estrategia */
+    criticos_antes: number;
     criticos_despues: number;
     personas: number;
     menores_5: number;
@@ -33,6 +35,10 @@ export interface Estrategias {
     monto: number;
     criticos_antes: number;
     estrategias: Estrategia[];
+    /** zonas con plan vigente (S2 de odd/tasks/planes.md); pueden faltar en servidores anteriores */
+    en_plan?: { zona: string; estado: EstadoIntervencion }[];
+    /** cuántas zonas quedan sin plan */
+    sin_plan?: number;
 }
 
 export interface Evento {

@@ -23,6 +23,7 @@ import { leerIa, type EstadoIa } from '../../lib/ia';
 import { TarjetaBoletin } from '../ciudadania/TarjetaBoletin';
 import { EnviarAviso } from '../panel/avisos/EnviarAviso';
 import { Modal } from './DecisionesPlan';
+import { Espera } from './Espera';
 
 const ORDEN = { borrador: 0, publicado: 1, retirado: 2 } as const;
 
@@ -99,14 +100,14 @@ export function BoletinesDecision({ decision }: { decision: number }) {
                                 existentes funciona sin ella.
                             </p>
                         ) : esperando !== null ? (
-                            <p className="bol-progreso" role="status">
-                                <span className="bol-barra" aria-hidden="true" />
-                                Redactando boletines, zona por zona… {esperando} s. Con varias zonas puede tardar más de
-                                un minuto.{' '}
+                            <>
+                                <Espera segundos={esperando} clase="bol-progreso">
+                                    Redactando boletines, zona por zona. Con varias zonas puede tardar más de un minuto.
+                                </Espera>
                                 <button type="button" className="sec bol-cancelar" onClick={() => ctl.current?.abort()}>
                                     Dejar de esperar
                                 </button>
-                            </p>
+                            </>
                         ) : (
                             <button type="button" className="prim bol-redactar" onClick={redactar}>
                                 {falla ? 'Reintentar la redacción' : 'Redactar boletines'}

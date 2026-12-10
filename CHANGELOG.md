@@ -4,6 +4,27 @@ Todos los cambios relevantes del proyecto se registran en este archivo.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
+## [0.1.3] - 2026-12-10
+
+Varios planes de ejecución y una hoja Plan ordenada.
+
+### Añadido
+
+- Varios planes: cada plan nuevo se calcula sobre las zonas que aún no están en un plan vigente; cancelar la intervención de una zona la devuelve a las disponibles. `GET /api/estrategias` agrega `en_plan` y `sin_plan`.
+- Espera visible de la IA con el tiempo transcurrido. La segunda opinión sigue en segundo plano al cambiar de parte o de hoja, con un indicador en la pestaña Plan.
+- `POST /api/demo/reinicio` para ensayar la demostración: solo Planeación y solo con `DEMO_REINICIO=true` en el servidor; borra decisiones, intervenciones, boletines y actas.
+
+### Cambiado
+
+- La hoja Plan se divide en tres partes: «Planear», «Planes aprobados» (el seguimiento de cada plan, con sus boletines y su acta) y «Plan completo». Al aprobar, la hoja pasa a «Planes aprobados».
+- La hoja Plan amplia ocupa todo el ancho disponible; las dos columnas (decisión e IA) se ven desde 1280 px.
+- «Críticos antes» de un plan nuevo descuenta lo que ya bajarían los planes vigentes.
+- Las cinco guías de la Alcaldía de Barranquilla pasan a revisadas por el líder; las 36 guías quedan en uso.
+
+### Eliminado
+
+- La regla que rechazaba una decisión entera si alguna de sus zonas ya tenía una intervención.
+
 ## [0.1.2] - 2026-12-10
 
 ### Cambiado
@@ -64,6 +85,7 @@ Primera versión entregada en la hackatón. Resume los pull requests fusionados 
 - La franja cortafuego de una zona sin polígono medio cuesta cero (#54).
 - Formato de cuatro archivos para que pase `npm run check` (#66).
 
+[0.1.3]: https://github.com/Rade-Studio/hkton-rade/releases/tag/v0.1.3
 [0.1.2]: https://github.com/Rade-Studio/hkton-rade/releases/tag/v0.1.2
 [0.1.1]: https://github.com/Rade-Studio/hkton-rade/releases/tag/v0.1.1
 [0.1.0]: https://github.com/Rade-Studio/hkton-rade/releases/tag/v0.1.0

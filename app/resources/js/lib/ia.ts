@@ -1,5 +1,6 @@
 import { xsrf } from './clima';
 import { CRITERIOS, type Criterio, dinero } from './decisiones';
+import { crearConsultas } from './plancha/consulta';
 
 /** Contrato de S14 (odd/tasks/segunda-opinion.md). Montos en miles de pesos, enteros. */
 export interface EstadoIa {
@@ -300,3 +301,9 @@ async function fallo(r: Response, prohibido: string, otro: string): Promise<stri
     const c = (await r.json().catch(() => null)) as { errors?: Record<string, string[]>; message?: string } | null;
     return Object.values(c?.errors ?? {})[0]?.[0] ?? c?.message ?? otro;
 }
+
+/** Segundas opiniones pedidas en esta página, por estrategia y monto: siguen aunque se cambie de parte o de hoja (S5 de
+ *  odd/tasks/planes.md). */
+export const consultasIa = crearConsultas<{ criterio: Criterio; monto: number }, SegundaOpinion>(
+    (p) => `${p.criterio}:${p.monto}`,
+);

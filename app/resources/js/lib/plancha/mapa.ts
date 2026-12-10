@@ -150,14 +150,17 @@ export function horaCorta(h: string): string {
  *  Las hojas abren a la izquierda de ese hueco (`right: 136px` en app.css). */
 export const MARGEN_PEST = 136;
 
-/** Desde aquí la hoja Plan puede ocupar cerca del 70 % del ancho (S2 de odd/tasks/plan-amplio.md). */
+/** Desde aquí la hoja Plan puede ampliarse (S2 de odd/tasks/plan-amplio.md). */
 export const DESDE_PLAN_AMPLIO = 1280;
 
+/** Margen izquierdo de la hoja Plan ampliada, el mismo del rótulo. */
+const MARGEN_IZQ = 16;
+
 /** Ancho del panel ancho de la derecha (S7), el mismo que fija app.css para `.pl-card.amplia`.
- *  `amplio`: la hoja Plan ampliada, 70 % del ancho sin pasar del borde del rótulo (416 px libres a la izquierda,
- *  `.pl-card.amplio` en app.css). */
+ *  `amplio`: la hoja Plan ampliada ocupa todo el ancho junto a las pestañas (S4 de odd/tasks/planes.md); empieza
+ *  bajo el rótulo, así que no lo tapa (`.pl-card.amplio` en app.css). */
 export function anchoPanel(vw: number, amplio = false): number {
-    if (amplio && vw >= DESDE_PLAN_AMPLIO) return Math.round(Math.min(vw * 0.7, vw - 416));
+    if (amplio && vw >= DESDE_PLAN_AMPLIO) return vw - MARGEN_PEST - MARGEN_IZQ;
     const a = vw < 1100 ? Math.min(vw - 296, 560) : Math.min(820, Math.max(560, vw * 0.48));
     return Math.round(a);
 }

@@ -613,3 +613,23 @@ async fn las_cifras_en_palabras_y_los_resultados_logrados_se_rechazan(app: Appli
     }
     Ok(())
 }
+
+// ------------------------------------------------------------------ varios planes (planes S2)
+
+#[laravel::test(app = con_ia)]
+async fn cada_plan_tiene_su_acta(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let _http = servidor(valido);
+    encender(&app, &planeacion).await;
+    let primera = aprobar(&app, &planeacion).await;
+    let segunda = aprobar(&app, &planeacion).await;
+
+    for decision in [primera, segunda] {
+        let response = redactar(&app, &planeacion, decision).await;
+        response.assert_created();
+        assert_eq!(response.json()["titulo"], format!("Acta de la decisión {decision}"));
+        app.get(format!("/api/decisiones/{decision}/acta")).acting_as(&planeacion).await.assert_ok();
+    }
+    app.assert_database_count("actas", 2).await;
+    Ok(())
+}

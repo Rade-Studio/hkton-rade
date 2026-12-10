@@ -1,12 +1,13 @@
 import '../../../css/ia.css';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import { CRITERIOS, type Criterio, dinero } from '../../lib/decisiones';
 import {
     agruparEvidencia,
     cambiarIa,
     conUnidad,
+    consultasIa,
     type EstadoIa,
     GRAVEDADES,
     hechosCitados,
@@ -29,6 +30,7 @@ import {
     textoInterruptor,
     VEREDICTOS,
 } from '../../lib/ia';
+import { Espera, useSegundos } from './Espera';
 
 interface Pedido {
     criterio: Criterio;
@@ -43,9 +45,15 @@ export default function SegundaOpinion({ criterio, monto }: Pedido) {
     const [ia, setIa] = useState<EstadoIa | null | undefined>(undefined);
     const [cambiando, setCambiando] = useState(false);
     const [errorIa, setErrorIa] = useState<string | null>(null);
-    const [esperando, setEsperando] = useState<Pedido | null>(null);
-    const [res, setRes] = useState<(Pedido & { opinion: Opinion; guardadaEn?: string }) | null>(null);
-    const [error, setError] = useState<(Pedido & { msg: string }) | null>(null);
+    // La consulta vive en `consultasIa` (fuera del árbol): cambiar de parte o de hoja no la cancela (S5).
+    const foto = useSyncExternalStore(consultasIa.suscribir, consultasIa.leer);
+    const u = foto.ultima;
+    const [guardada, setGuardada] = useState<(Pedido & { opinion: Opinion; guardadaEn: string }) | null>(null);
+    const esperando = u?.estado === 'esperando' ? u.pedido : null;
+    const segs = useSegundos(esperando && u ? u.inicio : null);
+    const res: (Pedido & { opinion: Opinion; guardadaEn?: string }) | null =
+        guardada ?? (u?.estado === 'lista' ? { ...u.pedido, opinion: u.valor } : null);
+    const error = !guardada && u?.estado === 'error' ? { ...u.pedido, msg: u.msg } : null;
     const [leyendo, setLeyendo] = useState(false);
     const [aviso, setAviso] = useState<string | null>(null);
     const vivo = useRef(true);
@@ -72,16 +80,13 @@ export default function SegundaOpinion({ criterio, monto }: Pedido) {
         else setIa(r);
     };
 
-    const pedir = async () => {
-        const p = { criterio, monto };
-        setEsperando(p);
-        setError(null);
+    const pedir = () => {
+        setGuardada(null);
         setAviso(null);
-        const r = await pedirSegundaOpinion(p.monto, p.criterio);
-        if (!vivo.current) return;
-        setEsperando(null);
-        if (typeof r === 'string') setError({ ...p, msg: r });
-        else setRes({ ...p, opinion: r });
+        void consultasIa.pedir({ criterio, monto }, async (p) => {
+            const r = await pedirSegundaOpinion(p.monto, p.criterio);
+            return typeof r === 'string' ? { error: r } : r;
+        });
     };
 
     const verGuardada = async () => {
@@ -91,8 +96,7 @@ export default function SegundaOpinion({ criterio, monto }: Pedido) {
         if (!vivo.current) return;
         setLeyendo(false);
         if (typeof r === 'string') return setAviso(r);
-        setError(null);
-        setRes({ criterio: r.criterio, monto: r.monto, opinion: r, guardadaEn: r.guardada_en });
+        setGuardada({ criterio: r.criterio, monto: r.monto, opinion: r, guardadaEn: r.guardada_en });
     };
 
     const botonGuardada = (
@@ -146,7 +150,7 @@ export default function SegundaOpinion({ criterio, monto }: Pedido) {
             )}
             <div className="ia-botones">
                 {ia.encendida && (
-                    <button type="button" className="sec ia-pedir" disabled={esperando !== null} onClick={pedir}>
+                    <button type="button" className="sec ia-pedir" disabled={foto.enCurso} onClick={pedir}>
                         {res || error ? 'Pedir otra segunda opinión' : 'Pedir segunda opinión'}
                     </button>
                 )}
@@ -179,15 +183,12 @@ export default function SegundaOpinion({ criterio, monto }: Pedido) {
                             </ul>
                         </div>
                     )}
-                    <div role="status">
-                        {esperando && (
-                            <p className={'ia-espera' + (res ? '' : ' hueco')}>
-                                El modelo está consultando el motor sobre {CRITERIOS[esperando.criterio]} con{' '}
-                                {dinero(esperando.monto)}. Puede tardar hasta dos minutos; puedes seguir usando la hoja
-                                y aprobar sin esperar.
-                            </p>
-                        )}
-                    </div>
+                    {esperando && (
+                        <Espera segundos={segs} fondo tarjetas={res ? 0 : 3} clase="ia-espera">
+                            El modelo está consultando el motor sobre {CRITERIOS[esperando.criterio]} con{' '}
+                            {dinero(esperando.monto)}. Puede tardar hasta dos minutos; puedes aprobar sin esperar.
+                        </Espera>
+                    )}
                     {error && !esperando && (
                         <div className="ia-error" role="alert">
                             <p>

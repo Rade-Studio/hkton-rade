@@ -7,6 +7,7 @@ pub mod cargas;
 pub mod decision_actas;
 pub mod decision_boletines;
 pub mod decisiones;
+pub mod demo_reinicios;
 pub mod escenarios;
 pub mod estrategias;
 pub mod explicacion_aprobaciones;

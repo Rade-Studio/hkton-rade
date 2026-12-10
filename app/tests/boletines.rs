@@ -283,15 +283,6 @@ fn la_verificacion_rechaza_cifras_marcas_ids_meses_plazos_y_zonas_ajenas() {
     assert_eq!(motivo(&guias_malas).as_deref(), Some(boletines::GUIA), "guía de otra amenaza");
     guias_malas.guias = vec!["no-existe".to_owned()];
     assert_eq!(motivo(&guias_malas).as_deref(), Some(boletines::GUIA));
-    let sin_revisar = serde_json::from_str::<Value>(include_str!("../data/guias.json")).unwrap()["guias"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|g| g["amenaza"] == "deslizamiento" && g["revisado_por"].is_null())
-        .map(|g| g["id"].as_str().unwrap().to_owned())
-        .unwrap();
-    guias_malas.guias = vec![sin_revisar];
-    assert_eq!(motivo(&guias_malas).as_deref(), Some(boletines::GUIA), "guía sin revisar");
     let una = guias::para("deslizamiento")[0].id.clone();
     guias_malas.guias = vec![una.clone(), una];
     assert_eq!(motivo(&guias_malas).as_deref(), Some(boletines::GUIA), "repetida");
@@ -760,18 +751,13 @@ fn una_plantilla_que_no_pasa_no_se_guarda() {
 }
 
 #[test]
-fn marcas_unidas_por_barra_o_dos_puntos_ids_sin_revisar_y_que_haremos_vacio() {
+fn marcas_unidas_por_barra_o_dos_puntos_ids_de_guias_y_que_haremos_vacio() {
     assert_eq!(motivo(&texto("Son {H1}/{H1} casas.")).as_deref(), Some(boletines::MARCA));
     assert_eq!(motivo(&texto("Son {H1}:{H1} casas.")).as_deref(), Some(boletines::MARCA));
     assert_eq!(motivo(&texto("Son {H1}/ casas.")), None);
-    let sin_revisar = serde_json::from_str::<Value>(include_str!("../data/guias.json")).unwrap()["guias"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|g| g["revisado_por"].is_null())
-        .map(|g| g["id"].as_str().unwrap().to_owned())
-        .unwrap();
-    assert_eq!(motivo(&texto(&format!("Lee {sin_revisar}."))).as_deref(), Some(boletines::ID_GUIA));
+    // Desde planes S6 todas están revisadas: vale cualquier id del archivo.
+    let id = guias::ids().last().unwrap();
+    assert_eq!(motivo(&texto(&format!("Lee {id}."))).as_deref(), Some(boletines::ID_GUIA));
     let mut vacio = texto("Bien.");
     vacio.que_haremos = Vec::new();
     assert_eq!(motivo(&vacio), None, "S5: hasta tres, también ninguna");
@@ -930,4 +916,25 @@ fn las_cifras_en_palabras_se_rechazan_en_cada_texto_y_al_editar() {
     for frase in ["Un plan para una zona: primero la obra y luego la segunda visita.", "Uno de los barrios tiene una obra; la tercera fase sigue."] {
         assert_eq!(motivo(&texto(frase)), None, "{frase}");
     }
+}
+
+// ------------------------------------------------------------------ varios planes (planes S2)
+
+#[laravel::test(app = con_ia)]
+async fn cada_plan_redacta_los_boletines_de_sus_zonas(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let _http = servidor_valido();
+    encender(&app, &planeacion, true).await;
+    let (primera, de_la_primera) = aprobar(&app, &planeacion).await;
+    let (segunda, de_la_segunda) = aprobar(&app, &planeacion).await;
+    let zonas = |l: &[Value]| l.iter().map(|i| i["zona"].as_str().unwrap().to_owned()).collect::<Vec<_>>();
+    assert!(zonas(&de_la_segunda).iter().all(|z| !zonas(&de_la_primera).contains(z)));
+
+    for (decision, intervenciones) in [(primera, &de_la_primera), (segunda, &de_la_segunda)] {
+        let response = redactar(&app, &planeacion, decision).await;
+        response.assert_ok();
+        let lista = response.json()["boletines"].as_array().unwrap().clone();
+        assert_eq!(zonas(&lista), zonas(intervenciones), "decisión {decision}");
+    }
+    Ok(())
 }
