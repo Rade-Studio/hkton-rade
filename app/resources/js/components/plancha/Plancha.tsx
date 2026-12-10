@@ -1,12 +1,14 @@
 import { router, usePage } from '@inertiajs/react';
 import type { Feature } from 'geojson';
 import type { Map as Mapa } from 'maplibre-gl';
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 
 import { centro, limites } from '../../lib/mapa';
 import { ENCUADRE, acercar, escalaBarra, volarA, zoomAjuste } from '../../lib/plancha/capas';
 import { almacenLocal, guardarPlanReducida, leerPlanReducida } from '../../lib/plancha/preferencia';
 import { anchoPanel, DESDE_PLAN_AMPLIO, horaCorta, MARGEN_PEST } from '../../lib/plancha/mapa';
+import { columnasPlan } from '../../lib/plancha/planes';
+import { consultasIa } from '../../lib/ia';
 import { NIVELES, NOM, RN, ROLES, type Rol, type Seccion } from '../../lib/panel';
 import { nivelPlan } from '../../lib/presupuesto';
 import type { Usuario } from '../../pages/Panel';
@@ -94,6 +96,8 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
     const [m, setM] = useState<Mapa | null>(null);
     const [pedida, setPedida] = useState<Pedida | null>(null);
     const [planReducida, setPlanReducida] = useState(() => leerPlanReducida(almacenLocal()));
+    // La segunda opinión sigue en segundo plano aunque la hoja Plan se cierre: la pestaña lo indica (S5).
+    const iaEnCurso = useSyncExternalStore(consultasIa.suscribir, consultasIa.leer).enCurso;
     // La hoja Plan amplia solo existe desde 1280 px; por debajo, todo queda como antes.
     const puedeAmpliar = ancho >= DESDE_PLAN_AMPLIO;
     const planAmplio = puedeAmpliar && !planReducida;
@@ -326,6 +330,14 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
                                     <path d="M15 6l-6 6 6 6" />
                                 </svg>
                                 <span className="nom">{NOMBRE[k]}</span>
+                                {k === 'plan' && iaEnCurso && (
+                                    <span
+                                        className="pest-ia"
+                                        role="img"
+                                        aria-label="Segunda opinión de la IA en curso"
+                                        title="Segunda opinión de la IA en curso"
+                                    />
+                                )}
                             </button>
                             <div
                                 className="caja"
@@ -392,7 +404,11 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
                                             setHora={setHora}
                                             plan={
                                                 puedeAmpliar && !estrecho
-                                                    ? { amplio: planAmplio, alternar: alternarPlan }
+                                                    ? {
+                                                          amplio: planAmplio,
+                                                          alternar: alternarPlan,
+                                                          columnas: columnasPlan(ancho, planAmplio),
+                                                      }
                                                     : null
                                             }
                                         />
@@ -545,7 +561,12 @@ function Convenciones({
 }
 
 /** Encuadre de la ciudad con un panel ancho de `panel` px abierto a la derecha (0 = sin panel). */
-const encuadre = (panel: number) => (panel ? { ...ENCUADRE, right: panel + MARGEN_PEST + ENCUADRE.left } : ENCUADRE);
+/** Margen del mapa para el panel abierto; si el panel casi lo tapa todo (hoja Plan a todo el ancho), la ciudad se
+ *  encuadra centrada debajo, porque un margen mayor que el mapa no deja encuadrar. */
+const encuadre = (panel: number) =>
+    panel && innerWidth - panel - MARGEN_PEST - 2 * ENCUADRE.left >= 240
+        ? { ...ENCUADRE, right: panel + MARGEN_PEST + ENCUADRE.left }
+        : ENCUADRE;
 
 function BarraPlancha({ m, cod, nom, panel }: { m: Mapa | null; cod: string; nom: string; panel: number }) {
     const { d } = useEstado();

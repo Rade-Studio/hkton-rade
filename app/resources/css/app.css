@@ -4300,9 +4300,9 @@ button {
     text-align: left;
 }
 
-/* Hoja Plan ampliada (S2 y S3 de odd/tasks/plan-amplio.md): 70 % del ancho desde 1280 px. Empieza bajo el
-   rótulo (16 + 48 + 8 px) para no tapar la cuenta ni «Salir», y su borde izquierdo (≥ 280 px) queda a la derecha
-   de las convenciones (16 + 256 px). El ancho es el de anchoPanel(vw, true) en lib/plancha/mapa.ts. */
+/* Hoja Plan ampliada (S4 de odd/tasks/planes.md): todo el ancho junto a las pestañas desde 1280 px. Empieza bajo
+   el rótulo (16 + 48 + 8 px) para no tapar la cuenta ni «Salir». El ancho es el de anchoPanel(vw, true) en
+   lib/plancha/mapa.ts. */
 .pl-ampliar {
     display: flex;
     align-items: center;
@@ -4315,20 +4315,15 @@ button {
 .pl-ampliar .et {
     margin: 0;
 }
-/* Una columna (hoja reducida, bajo 1280 px o sin sitio para dos): la segunda opinión debajo de la decisión. */
+/* Una columna (hoja reducida o bajo 1280 px): la segunda opinión debajo de «Aprobar este plan». */
 .pl-plan-dos {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'dec' 'ia' 'extras';
+    grid-template-areas: 'dec' 'ia';
 }
 .pl-plan-dec {
     grid-area: dec;
     min-width: 0;
-}
-.pl-plan-extras {
-    grid-area: extras;
-    min-width: 0;
-    margin-top: 12px;
 }
 .pl-plan-ia {
     grid-area: ia;
@@ -4345,57 +4340,30 @@ button {
         top: 72px;
     }
     .pl-card.amplia.amplio {
-        width: min(70vw, calc(100vw - 416px));
-        container-type: inline-size;
+        width: calc(100vw - 152px);
     }
-    /* Dos columnas solo si caben holgadas (contenido de la hoja ≥ 940 px): decisión 2 partes, opinión 3. */
-    @container (min-width: 940px) {
-        .pl-plan-dos {
-            grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-            grid-template-rows: auto 1fr;
-            grid-template-areas: 'dec ia' 'extras ia';
-            gap: 0 28px;
-            align-items: start;
-        }
-        .pl-plan-dos:has(> .pl-plan-ia:empty) {
-            grid-template-columns: minmax(0, 1fr);
-            grid-template-rows: auto;
-            grid-template-areas: 'dec' 'extras';
-        }
-        .pl-plan-ia {
-            position: sticky;
-            top: 0;
-            max-height: calc(100vh - 240px);
-            overflow-y: auto;
-            margin-top: 0;
-            padding: 0 0 0 28px;
-            border-top: 0;
-            border-left: 1px solid var(--filete);
-        }
-        .pl-plan-dos .dec-tarjetas {
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-        }
-        /* Columna de la decisión (≈ 372 px a 1440): nada cruza el filete ni el borde de la hoja. */
-        .pl-plan-dec .pl-cols {
-            grid-template-columns: minmax(0, 1fr);
-        }
-        /* Tabla de zonas del plan en una línea por fila: medida sin cortar y cifras ajustadas. */
-        .pl-plan-dec .pl-plan-cab,
-        .plancha .pl-card.amplia .pl-plan-dec .pl-plan-fila {
-            grid-template-columns: 18px 46px minmax(0, 1fr) 60px 52px;
-            gap: 6px;
-            padding-left: 4px;
-            padding-right: 4px;
-            font-size: 13px;
-            font-variant-numeric: tabular-nums;
-        }
-        .plancha .pl-card.amplia .pl-plan-dec .pl-plan-fila > span:nth-child(3) {
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .plancha .pl-card.amplia .pl-plan-dec .pl-plan-fila > span:nth-child(4) {
-            white-space: nowrap;
-        }
+    /* Dos columnas (columnasPlan en lib/plancha/planes.ts): decisión 2 partes, opinión 3. */
+    .pl-plan-dos.dos {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        grid-template-areas: 'dec ia';
+        gap: 0 28px;
+        align-items: start;
+    }
+    .pl-plan-dos.dos:has(> .pl-plan-ia:empty) {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: 'dec';
+    }
+    .pl-plan-dos.dos .pl-plan-ia {
+        position: sticky;
+        top: 0;
+        max-height: calc(100vh - 260px);
+        overflow-y: auto;
+        margin-top: 0;
+        padding: 0 0 0 28px;
+        border-top: 0;
+        border-left: 1px solid var(--filete);
+    }
+    .pl-plan-dos.dos .dec-tarjetas {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     }
 }

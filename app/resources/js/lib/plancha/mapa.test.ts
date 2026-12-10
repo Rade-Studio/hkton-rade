@@ -106,10 +106,11 @@ describe('anchoPanel', () => {
         expect(anchoPanel(1024)).toBe(560);
         expect(anchoPanel(720)).toBe(424);
     });
-    test('la hoja Plan ampliada ocupa el 70 % desde 1280 px sin tapar el rótulo', () => {
-        expect(anchoPanel(1440, true)).toBe(1008);
-        expect(anchoPanel(1920, true)).toBe(1344);
-        expect(anchoPanel(1280, true)).toBe(864);
+    test('la hoja Plan ampliada ocupa todo el ancho junto a las pestañas desde 1280 px', () => {
+        expect(anchoPanel(1280, true)).toBe(1128);
+        expect(anchoPanel(1366, true)).toBe(1214);
+        expect(anchoPanel(1440, true)).toBe(1288);
+        expect(anchoPanel(1920, true)).toBe(1768);
         expect(anchoPanel(1279, true)).toBe(anchoPanel(1279));
     });
 });

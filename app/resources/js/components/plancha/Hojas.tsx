@@ -46,8 +46,9 @@ export interface PropsHoja {
     /** hora de la lluvia de septiembre (índice en d.ll.H) */
     hora: number;
     setHora: (h: number) => void;
-    /** hoja Plan desde 1280 px: si está ampliada y cómo alternar; `null` cuando no puede ampliarse */
-    plan: { amplio: boolean; alternar: () => void } | null;
+    /** hoja Plan desde 1280 px: si está ampliada, cómo alternar y en cuántas columnas va «Planear»;
+     *  `null` cuando no puede ampliarse */
+    plan: { amplio: boolean; alternar: () => void; columnas: 1 | 2 } | null;
 }
 
 const NIV: Record<string, string> = { critico: '#a61b1b', alto: '#dd5a12', medio: '#e3a008', bajo: '#2a8c80' };
@@ -246,7 +247,29 @@ function Plan({ elegirZona, plan }: PropsHoja) {
     const m = d.meta;
     const fin = financ.fin;
     const paso = 500;
-    const antes = (
+    const presupuesto = (
+        <div className="pl-plan-pres">
+            <label className="et" htmlFor="pres">
+                Presupuesto disponible · {fmt(pres)} M
+            </label>
+            <input
+                id="pres"
+                type="range"
+                className="pl-rango"
+                min={0}
+                max={Math.ceil(m.costo / paso) * paso}
+                step={paso}
+                value={pres}
+                onChange={(e) => {
+                    setPres(Number(e.target.value));
+                    setCort(0);
+                }}
+                style={{ margin: '8px 0 4px' }}
+            />
+        </div>
+    );
+    // «Plan completo» (S3): la lista de referencia de todas las zonas con su medida y su costo.
+    const completo = (
         <>
             <div className="pl-cols">
                 <div>
@@ -266,29 +289,10 @@ function Plan({ elegirZona, plan }: PropsHoja) {
                         ))}
                     </div>
                 </div>
-                <div className="regla pl-plan-pres" style={{ paddingTop: 12 }}>
-                    <label className="et" htmlFor="pres">
-                        Presupuesto disponible · {fmt(pres)} M
-                    </label>
-                    <input
-                        id="pres"
-                        type="range"
-                        className="pl-rango"
-                        min={0}
-                        max={Math.ceil(m.costo / paso) * paso}
-                        step={paso}
-                        value={pres}
-                        onChange={(e) => {
-                            setPres(Number(e.target.value));
-                            setCort(0);
-                        }}
-                        style={{ margin: '8px 0 4px' }}
-                    />
-                    <p style={{ marginBottom: 12, fontSize: 13 }}>
-                        Quedan <b style={{ color: '#a61b1b' }}>{fmt(metaPres(d.inm, fin).crit)}</b> críticos · alcanza
-                        para {fin.size} zonas
-                    </p>
-                </div>
+                <p className="regla" style={{ paddingTop: 12, fontSize: 13 }}>
+                    Con {fmt(pres)} M quedan <b style={{ color: '#a61b1b' }}>{fmt(metaPres(d.inm, fin).crit)}</b>{' '}
+                    críticos · alcanza para {fin.size} zonas en el orden de esta lista
+                </p>
             </div>
             <div className="pl-plan-cab">
                 <span>#</span>
@@ -313,6 +317,7 @@ function Plan({ elegirZona, plan }: PropsHoja) {
                     <span style={{ textAlign: 'right' }}>{fmt(r.costo)}</span>
                 </button>
             ))}
+            <PlanExtras />
         </>
     );
     return (
@@ -326,7 +331,7 @@ function Plan({ elegirZona, plan }: PropsHoja) {
                         aria-label={
                             plan.amplio
                                 ? 'Reducir la hoja Plan al ancho de siempre'
-                                : 'Ampliar la hoja Plan a cerca del 70 % de la pantalla'
+                                : 'Ampliar la hoja Plan a todo el ancho de la pantalla'
                         }
                         onClick={plan.alternar}
                     >
@@ -334,22 +339,20 @@ function Plan({ elegirZona, plan }: PropsHoja) {
                     </button>
                 </div>
             )}
-            {/* Un solo árbol en los dos anchos: decisión, opinión y resto son hermanos y el CSS decide si la
-                opinión va al lado (hoja ampliada con 940 px de contenido) o entre los dos; cambiar de ancho no
-                desmonta nada (pedido en curso, confirmación, aviso). */}
-            <div className="pl-plan-dos">
-                <DecisionesPlan
-                    elegida={elegida}
-                    elegir={setElegida}
-                    antes={antes}
-                    opinion={
-                        <aside className="pl-plan-ia" aria-label="Segunda opinión de la IA">
-                            <SegundaOpinion criterio={elegida} monto={millonesAMiles(pres)} />
-                        </aside>
-                    }
-                    despues={<PlanExtras />}
-                />
-            </div>
+            {/* Un solo árbol en los dos anchos y en las tres partes: cambiar de ancho o de parte no desmonta nada
+                (pedido en curso, confirmación, aviso). */}
+            <DecisionesPlan
+                elegida={elegida}
+                elegir={setElegida}
+                presupuesto={presupuesto}
+                columnas={plan?.columnas ?? 1}
+                opinion={
+                    <aside className="pl-plan-ia" aria-label="Segunda opinión de la IA">
+                        <SegundaOpinion criterio={elegida} monto={millonesAMiles(pres)} />
+                    </aside>
+                }
+                completo={completo}
+            />
         </>
     );
 }

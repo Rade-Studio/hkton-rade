@@ -1,0 +1,243 @@
+/* Hoja Plan en tres partes y espera de la IA (S3 y S5 de odd/tasks/planes.md), con el sistema de la plancha. */
+
+/* Selector de partes */
+.pl-partes {
+    display: flex;
+    gap: 0;
+    margin: 0 0 14px;
+    border-bottom: 1px solid var(--tinta);
+}
+.plancha .pl-parte-tab {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-bottom: 0;
+    border-radius: 2px 2px 0 0;
+    background: none;
+    color: var(--tinta-suave);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.plancha .pl-parte-tab:hover {
+    background: var(--hover-plancha);
+    color: var(--tinta);
+}
+.plancha .pl-parte-tab[aria-selected='true'] {
+    border-color: var(--tinta);
+    background: var(--tinta);
+    color: #fff;
+}
+.pl-parte-tab:focus-visible,
+.plan-tarjeta:focus-visible {
+    outline: 2px solid var(--foco-plancha);
+    outline-offset: 2px;
+}
+.pl-parte[hidden] {
+    display: none !important;
+}
+
+/* Planear */
+.pl-card .dec-en-plan {
+    margin-top: 4px;
+}
+.dec-financia {
+    margin-top: 10px;
+}
+.dec-financia ol {
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+}
+.dec-financia li {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto auto;
+    gap: 8px;
+    align-items: baseline;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--filete-suave);
+    font-variant-numeric: tabular-nums;
+}
+.dec-financia li > span:nth-child(2) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.dec-financia li > span:last-child {
+    color: var(--tinta-suave);
+}
+
+/* Planes aprobados */
+.pl-card .dec-hecho {
+    margin: 0 0 8px !important;
+    padding: 6px 8px;
+    border-left: 4px solid #2f7d4a;
+    background: #e6f1e9;
+    color: var(--tinta);
+    font-size: 13px;
+}
+.plan-vacio {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px dashed var(--filete);
+    border-radius: 2px;
+}
+.plan-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+}
+.plan-tarjeta {
+    padding: 12px 14px;
+    border: 1px solid var(--tinta);
+    border-radius: 2px;
+    background: #fff;
+    scroll-margin-top: 8px;
+}
+.pl-card .plan-cab {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    font-size: 15px;
+}
+.plan-cab .pl-sub {
+    margin-left: auto;
+    font-size: 12px;
+}
+.plan-datos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 6px 12px;
+    margin: 8px 0;
+}
+.plan-datos dt {
+    font-size: 12px;
+    color: var(--tinta-suave);
+}
+.plan-datos dd {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.plan-tarjeta .dec-eventos {
+    flex-basis: 100%;
+    margin: 0;
+    padding: 0 0 0 10px;
+    border-left: 1px solid var(--filete);
+    list-style: none;
+}
+
+/* Espera de una consulta larga: barra indeterminada, segundos y tarjetas de relleno. */
+.espera {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 13px;
+}
+.espera-barra {
+    position: relative;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--filete);
+}
+.espera-barra > span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 35%;
+    background: var(--tinta);
+    animation: espera-va 1.4s var(--curva-plancha) infinite;
+}
+@keyframes espera-va {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(300%);
+    }
+}
+.pl-card .espera-texto {
+    margin: 0;
+}
+.espera-s {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.espera-tarjetas {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.espera-tarjeta {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid var(--filete);
+    border-radius: 2px;
+}
+.espera-tarjeta > span {
+    height: 10px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--filete-suave) 0%, var(--seleccion) 50%, var(--filete-suave) 100%);
+    background-size: 200% 100%;
+    animation: espera-brillo 1.6s ease-in-out infinite;
+}
+.espera-tarjeta > span:first-child {
+    width: 30%;
+}
+.espera-tarjeta > span:nth-child(2) {
+    width: 90%;
+}
+.espera-tarjeta > span:last-child {
+    width: 70%;
+}
+@keyframes espera-brillo {
+    from {
+        background-position: 100% 0;
+    }
+    to {
+        background-position: -100% 0;
+    }
+}
+
+/* Indicador en la pestaña Plan mientras corre la segunda opinión. */
+.pest-ia {
+    width: 8px;
+    height: 8px;
+    margin-right: auto;
+    border-radius: 50%;
+    background: var(--foco-plancha);
+    animation: espera-late 1.2s ease-in-out infinite;
+}
+.pl-fila.abierta .pest-ia {
+    background: #fff;
+}
+@keyframes espera-late {
+    50% {
+        opacity: 0.3;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .espera-barra > span {
+        width: 100%;
+        animation: none;
+        opacity: 0.5;
+    }
+    .espera-tarjeta > span,
+    .pest-ia {
+        animation: none;
+    }
+}

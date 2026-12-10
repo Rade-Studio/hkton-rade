@@ -1,4 +1,5 @@
 import '../../../css/decisiones.css';
+import '../../../css/planes.css';
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -22,10 +23,18 @@ import {
     millonesAMiles,
     resumenConfirmacion,
     siguientesPasos,
-    ultimaPorZona,
     vulnerables,
 } from '../../lib/decisiones';
-import { fmt } from '../../lib/panel';
+import { fmt, MED } from '../../lib/panel';
+import {
+    contarPlanes,
+    nombreParte,
+    parteConTecla,
+    type Parte,
+    PARTES,
+    recientes,
+    textoEnPlan,
+} from '../../lib/plancha/planes';
 
 /** Intervenciones con boletín posible (S9). */
 const ACTIVAS: EstadoIntervencion[] = ['aprobada', 'en_ejecucion', 'verificada'];
@@ -66,23 +75,29 @@ function useIntervenciones() {
     return { datos, recargar };
 }
 
-/** Bloque de decisión de la hoja Plan (S2, S7): estrategias, aprobar, estados por zona, cronología y cifras.
- *  La estrategia elegida vive en la hoja: la segunda opinión va aparte, en `.pl-plan-ia` (Hojas.tsx). */
+/**
+ * Hoja Plan en tres partes (S3 de odd/tasks/planes.md): «Planear», «Planes aprobados» y «Plan completo», con un
+ * selector arriba. Las tres quedan montadas y solo se ocultan: la segunda opinión, el diálogo de aprobar, un pedido
+ * en curso y los avisos siguen vivos al cambiar de parte. Cambiar de ancho solo cambia clases (no desmonta nada).
+ */
 export default function DecisionesPlan({
     elegida,
     elegir: setElegida,
-    antes,
+    presupuesto,
     opinion,
-    despues,
+    completo,
+    columnas,
 }: {
     elegida: Criterio;
     elegir: (c: Criterio) => void;
-    /** lo que va arriba de las estrategias en el bloque de la decisión (presupuesto y tabla de zonas) */
-    antes: ReactNode;
-    /** la segunda opinión, hermana de los dos bloques */
+    /** lo que va arriba de las estrategias en «Planear» (el presupuesto) */
+    presupuesto: ReactNode;
+    /** la segunda opinión, al lado o debajo de la decisión */
     opinion: ReactNode;
-    /** lo que va después del seguimiento */
-    despues: ReactNode;
+    /** la lista de referencia de todas las zonas */
+    completo: ReactNode;
+    /** «Planear» en una o dos columnas (columnasPlan) */
+    columnas: 1 | 2;
 }) {
     const { pres } = useEstado();
     const monto = millonesAMiles(pres);
@@ -91,6 +106,9 @@ export default function DecisionesPlan({
     const [est, setEst] = useState<Estrategias | null | undefined>(undefined);
     const [confirmar, setConfirmar] = useState(false);
     const [hecho, setHecho] = useState<string | null>(null);
+    const [parte, setParte] = useState<Parte>('planear');
+    const [nuevo, setNuevo] = useState<number | null>(null);
+    const pestanas = useRef(new Map<Parte, HTMLButtonElement>());
 
     useEffect(() => {
         if (monto <= 0) {
@@ -110,88 +128,165 @@ export default function DecisionesPlan({
         };
     }, [monto, rev]);
 
+    // El plan recién aprobado a la vista en cuanto llega en la lista.
+    const hayNuevo = nuevo !== null && !!inter.datos?.decisiones.some((d) => d.id === nuevo);
+    useEffect(() => {
+        if (!hayNuevo) return;
+        const el = document.getElementById(`plan-${nuevo}`);
+        el?.scrollIntoView({ block: 'start' });
+        el?.focus({ preventScroll: true });
+        setNuevo(null);
+    }, [hayNuevo, nuevo]);
+
     const e = est?.estrategias.find((x) => x.criterio === elegida);
-    const aprobada = (m: string) => {
+    const aprobada = (m: string, id: number) => {
         setConfirmar(false);
         setHecho(m);
+        setNuevo(id);
+        setParte('aprobados');
         inter.recargar();
         setRev((r) => r + 1);
     };
+    const planes = contarPlanes(inter.datos);
+    const enPlan = est ? textoEnPlan(est) : null;
+    const tecla = (ev: KeyboardEvent) => {
+        const p = parteConTecla(parte, ev.key);
+        if (!p) return;
+        ev.preventDefault();
+        setParte(p);
+        pestanas.current.get(p)?.focus();
+    };
+    const panel = (p: Parte) => ({
+        role: 'tabpanel' as const,
+        id: `plan-parte-${p}`,
+        'aria-labelledby': `plan-tab-${p}`,
+        hidden: parte !== p,
+        className: `pl-parte pl-parte-${p}`,
+    });
 
-    // Tres bloques hermanos, siempre en este orden y con el mismo padre (`.pl-plan-dos` en Hojas.tsx): la
-    // decisión hasta «Aprobar», la segunda opinión y el resto. El CSS los pone en una o dos columnas.
     return (
         <>
-            <div className="pl-plan-dec">
-                {antes}
-                <section className="dec" aria-labelledby="dec-estr">
-                    <p className="et" id="dec-estr">
-                        Estrategias con {dinero(monto)}
-                    </p>
-                    {monto <= 0 ? (
-                        <p className="pl-nota">Fija un presupuesto mayor que cero para comparar estrategias.</p>
-                    ) : est === undefined ? (
-                        <p className="pl-nota">Calculando estrategias…</p>
-                    ) : est === null ? (
-                        <p className="dec-error" role="alert">
-                            No se pudieron calcular las estrategias.{' '}
-                            <button type="button" className="seg" onClick={() => setRev((r) => r + 1)}>
-                                Reintentar
-                            </button>
+            <div className="pl-partes" role="tablist" aria-label="Partes de la hoja Plan" onKeyDown={tecla}>
+                {PARTES.map((p) => (
+                    <button
+                        key={p}
+                        ref={(b) => {
+                            if (b) pestanas.current.set(p, b);
+                        }}
+                        type="button"
+                        role="tab"
+                        id={`plan-tab-${p}`}
+                        className="pl-parte-tab"
+                        aria-selected={parte === p}
+                        aria-controls={`plan-parte-${p}`}
+                        tabIndex={parte === p ? 0 : -1}
+                        onClick={() => setParte(p)}
+                    >
+                        {nombreParte(p, planes)}
+                    </button>
+                ))}
+            </div>
+            <div {...panel('planear')}>
+                <div className={'pl-plan-dos' + (columnas === 2 ? ' dos' : '')}>
+                    <div className="pl-plan-dec">
+                        {presupuesto}
+                        <section className="dec" aria-labelledby="dec-estr">
+                            <p className="et" id="dec-estr">
+                                Estrategias con {dinero(monto)}
+                            </p>
+                            {enPlan && <p className="pl-sub dec-en-plan">{enPlan}</p>}
+                            {monto <= 0 ? (
+                                <p className="pl-nota">Fija un presupuesto mayor que cero para comparar estrategias.</p>
+                            ) : est === undefined ? (
+                                <p className="pl-nota">Calculando estrategias…</p>
+                            ) : est === null ? (
+                                <p className="dec-error" role="alert">
+                                    No se pudieron calcular las estrategias.{' '}
+                                    <button type="button" className="seg" onClick={() => setRev((r) => r + 1)}>
+                                        Reintentar
+                                    </button>
+                                </p>
+                            ) : (
+                                <>
+                                    <div className="dec-tarjetas" role="radiogroup" aria-label="Estrategia">
+                                        {est.estrategias.map((x) => (
+                                            <Tarjeta
+                                                key={x.criterio}
+                                                e={x}
+                                                antes={est.criticos_antes}
+                                                on={x.criterio === elegida}
+                                                elegir={() => setElegida(x.criterio)}
+                                            />
+                                        ))}
+                                    </div>
+                                    {e && <Financia e={e} />}
+                                    {e && !e.aprobable && e.motivo && (
+                                        <p className="dec-motivo" role="status">
+                                            {e.motivo}
+                                        </p>
+                                    )}
+                                    <button
+                                        type="button"
+                                        className="prim dec-aprobar"
+                                        disabled={!e?.aprobable}
+                                        onClick={() => {
+                                            setHecho(null);
+                                            setConfirmar(true);
+                                        }}
+                                    >
+                                        Aprobar este plan
+                                    </button>
+                                    {confirmar && e && (
+                                        <Confirmacion
+                                            monto={monto}
+                                            antes={est.criticos_antes}
+                                            e={e}
+                                            cerrar={() => setConfirmar(false)}
+                                            listo={aprobada}
+                                        />
+                                    )}
+                                </>
+                            )}
+                        </section>
+                    </div>
+                    {opinion}
+                </div>
+            </div>
+            <div {...panel('aprobados')}>
+                <div className="pl-plan-extras">
+                    {hecho && (
+                        <p className="pl-nota dec-hecho" role="status">
+                            {hecho}
                         </p>
-                    ) : (
-                        <>
-                            <div className="dec-tarjetas" role="radiogroup" aria-label="Estrategia">
-                                {est.estrategias.map((x) => (
-                                    <Tarjeta
-                                        key={x.criterio}
-                                        e={x}
-                                        antes={est.criticos_antes}
-                                        on={x.criterio === elegida}
-                                        elegir={() => setElegida(x.criterio)}
-                                    />
-                                ))}
-                            </div>
-                            {e && !e.aprobable && e.motivo && (
-                                <p className="dec-motivo" role="status">
-                                    {e.motivo}
-                                </p>
-                            )}
-                            <button
-                                type="button"
-                                className="prim dec-aprobar"
-                                disabled={!e?.aprobable}
-                                onClick={() => {
-                                    setHecho(null);
-                                    setConfirmar(true);
-                                }}
-                            >
-                                Aprobar esta estrategia
-                            </button>
-                            {hecho && (
-                                <p className="pl-nota" role="status">
-                                    {hecho}
-                                </p>
-                            )}
-                            {confirmar && e && (
-                                <Confirmacion
-                                    monto={monto}
-                                    antes={est.criticos_antes}
-                                    e={e}
-                                    cerrar={() => setConfirmar(false)}
-                                    listo={aprobada}
-                                />
-                            )}
-                        </>
                     )}
-                </section>
+                    <Seguimiento datos={inter.datos} recargar={inter.recargar} planear={() => setParte('planear')} />
+                </div>
             </div>
-            {opinion}
-            <div className="pl-plan-extras">
-                <Seguimiento datos={inter.datos} recargar={inter.recargar} />
-                {despues}
-            </div>
+            <div {...panel('completo')}>{completo}</div>
         </>
+    );
+}
+
+/** Zonas que financia la estrategia elegida, en su orden. */
+function Financia({ e }: { e: Estrategia }) {
+    return (
+        <div className="dec-financia">
+            <p className="et">Zonas que financia · {e.nombre}</p>
+            {e.zonas.length === 0 ? (
+                <p className="pl-nota">Con este monto no alcanza para ninguna zona.</p>
+            ) : (
+                <ol>
+                    {e.zonas.map((z) => (
+                        <li key={z.zona}>
+                            <b>{z.zona}</b>
+                            <span>{MED[z.medida]}</span>
+                            <span>{dinero(z.costo)}</span>
+                            <span>bajan {fmt(z.bajan)}</span>
+                        </li>
+                    ))}
+                </ol>
+            )}
+        </div>
     );
 }
 
@@ -302,7 +397,7 @@ function Confirmacion({
     antes: number;
     e: Estrategia;
     cerrar: () => void;
-    listo: (m: string) => void;
+    listo: (m: string, id: number) => void;
 }) {
     const [nota, setNota] = useState('');
     const [enviando, setEnviando] = useState(false);
@@ -313,10 +408,14 @@ function Confirmacion({
         const r = await aprobarEstrategia(monto, e.criterio, nota.trim() || null);
         setEnviando(false);
         if (typeof r === 'string') setError(r);
-        else listo(`Decisión ${r.decision.id} aprobada: ${r.intervenciones.length} zonas en estado Aprobada.`);
+        else
+            listo(
+                `Plan ${r.decision.id} aprobado: ${r.intervenciones.length} zonas en estado Aprobada.`,
+                r.decision.id,
+            );
     };
     return (
-        <Modal titulo="Aprobar esta estrategia" ocupado={enviando} cerrar={cerrar}>
+        <Modal titulo="Aprobar este plan" ocupado={enviando} cerrar={cerrar}>
             <p className="marca dec-simulado">Presupuesto simulado, no compromete recursos</p>
             <ul className="dec-resumen">
                 {resumenConfirmacion(monto, antes, e).map((l) => (
@@ -352,28 +451,29 @@ function Confirmacion({
     );
 }
 
-/** Estados por zona, siguiente paso, cifras y cronología (GET /api/intervenciones). */
+/** «Planes aprobados» (S3): cifras y una tarjeta por plan, del más nuevo al más viejo (GET /api/intervenciones). */
 function Seguimiento({
     datos,
     recargar,
+    planear,
 }: {
     datos: IntervencionesPlaneacion | null | undefined;
     recargar: () => void;
+    planear: () => void;
 }) {
     const [enCurso, setEnCurso] = useState<number | null>(null);
     const [error, setError] = useState<string | null>(null);
-    if (datos === undefined) return <p className="pl-nota">Cargando decisiones…</p>;
+    if (datos === undefined) return <p className="pl-nota">Cargando planes…</p>;
     if (datos === null)
         return (
             <p className="dec-error" role="alert">
-                No se pudieron cargar las decisiones.{' '}
+                No se pudieron cargar los planes.{' '}
                 <button type="button" className="seg" onClick={recargar}>
                     Reintentar
                 </button>
             </p>
         );
     const r = datos.resumen;
-    const zonas = [...ultimaPorZona(datos.decisiones).values()];
     const avanzar = async (id: number, a: EstadoIntervencion) => {
         setEnCurso(id);
         setError(null);
@@ -399,70 +499,80 @@ function Seguimiento({
                 Hoy hay {cifra(r.criticos_hoy)} críticos. Aprobar no cambia ningún puntaje: un riesgo cuenta como
                 resuelto solo cuando Campo lo verifica.
             </p>
-            <p className="et dec-tit">Estado por zona</p>
             {error && (
                 <p className="dec-error" role="alert">
                     {error}
                 </p>
             )}
-            {zonas.length === 0 ? (
-                <p className="pl-nota">Todavía no hay zonas aprobadas.</p>
-            ) : (
-                <ul className="dec-zonas">
-                    {zonas.map((i) => (
-                        <li key={i.id}>
-                            <b>{i.zona}</b>
-                            <PastillaEstado estado={i.estado} />
-                            <span className="dec-acc">
-                                {siguientesPasos(i.estado, 'planeacion').map((p) => (
-                                    <button
-                                        key={p.a}
-                                        type="button"
-                                        className={p.a === 'cancelada' ? 'sec' : 'prim'}
-                                        disabled={enCurso !== null}
-                                        aria-label={`${p.etiqueta} en ${i.zona}`}
-                                        onClick={() => avanzar(i.id, p.a)}
-                                    >
-                                        {enCurso === i.id ? 'Guardando…' : p.etiqueta}
-                                    </button>
-                                ))}
-                                {i.estado === 'en_ejecucion' && (
-                                    <span className="pl-sub">Espera la verificación de Campo</span>
-                                )}
-                            </span>
-                            {i.medida === 'comunicar' && (i.estado === 'aprobada' || i.estado === 'en_ejecucion') && (
-                                <div className="dec-avisar">
-                                    <EnviarAviso zona={i.zona} />
-                                </div>
-                            )}
-                        </li>
-                    ))}
-                </ul>
-            )}
-            <p className="et dec-tit">Decisiones</p>
             {datos.decisiones.length === 0 ? (
-                <p className="pl-nota">Todavía no hay decisiones registradas.</p>
+                <div className="plan-vacio">
+                    <p>Todavía no hay planes aprobados.</p>
+                    <p className="pl-sub">Elige una estrategia en «Planear» y apruébala; aquí seguirás su ejecución.</p>
+                    <button type="button" className="sec" onClick={planear}>
+                        Ir a Planear
+                    </button>
+                </div>
             ) : (
-                <ol className="dec-crono">
-                    {[...datos.decisiones]
-                        .sort((a, b) => b.id - a.id)
-                        .map((d) => (
-                            <li key={d.id}>
-                                <p>
-                                    <b>Decisión {d.id}</b> · {fecha(d.created_at)} · {CRITERIOS[d.criterio]}
-                                </p>
-                                <p className="pl-sub">
-                                    {dinero(d.monto)} aprobados · gasto {dinero(d.gasto)} · críticos{' '}
-                                    {fmt(d.criticos_antes)} → {fmt(d.criticos_despues)} · {fmt(d.personas)} personas
-                                </p>
-                                {d.nota && <p className="dec-nota">{d.nota}</p>}
-                                <ul>
-                                    {d.intervenciones.map((i) => (
-                                        <li key={i.id}>
-                                            <span className="dec-int">
-                                                <b>{i.zona}</b> · {dinero(i.costo)} · bajan {cifra(i.bajan)}
-                                                <PastillaEstado estado={i.estado} />
-                                            </span>
+                <ol className="plan-lista">
+                    {recientes(datos.decisiones).map((d) => (
+                        <li key={d.id} id={`plan-${d.id}`} className="plan-tarjeta" tabIndex={-1}>
+                            <p className="plan-cab">
+                                <b>Plan {d.id}</b> · {CRITERIOS[d.criterio]}
+                                <span className="pl-sub">{fecha(d.created_at)}</span>
+                            </p>
+                            <dl className="plan-datos">
+                                <div>
+                                    <dt>Monto</dt>
+                                    <dd>{dinero(d.monto)}</dd>
+                                </div>
+                                <div>
+                                    <dt>Gasto</dt>
+                                    <dd>{dinero(d.gasto)}</dd>
+                                </div>
+                                <div>
+                                    <dt>Críticos esperados</dt>
+                                    <dd>
+                                        {fmt(d.criticos_antes)} → {fmt(d.criticos_despues)}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt>Personas</dt>
+                                    <dd>{fmt(d.personas)}</dd>
+                                </div>
+                            </dl>
+                            {d.nota && <p className="dec-nota">{d.nota}</p>}
+                            <ul className="dec-zonas">
+                                {d.intervenciones.map((i) => (
+                                    <li key={i.id}>
+                                        <b>{i.zona}</b>
+                                        <PastillaEstado estado={i.estado} />
+                                        <span className="pl-sub">
+                                            {dinero(i.costo)} · bajan {cifra(i.bajan)}
+                                        </span>
+                                        <span className="dec-acc">
+                                            {siguientesPasos(i.estado, 'planeacion').map((p) => (
+                                                <button
+                                                    key={p.a}
+                                                    type="button"
+                                                    className={p.a === 'cancelada' ? 'sec' : 'prim'}
+                                                    disabled={enCurso !== null}
+                                                    aria-label={`${p.etiqueta} en ${i.zona}`}
+                                                    onClick={() => avanzar(i.id, p.a)}
+                                                >
+                                                    {enCurso === i.id ? 'Guardando…' : p.etiqueta}
+                                                </button>
+                                            ))}
+                                            {i.estado === 'en_ejecucion' && (
+                                                <span className="pl-sub">Espera la verificación de Campo</span>
+                                            )}
+                                        </span>
+                                        {i.medida === 'comunicar' &&
+                                            (i.estado === 'aprobada' || i.estado === 'en_ejecucion') && (
+                                                <div className="dec-avisar">
+                                                    <EnviarAviso zona={i.zona} />
+                                                </div>
+                                            )}
+                                        {i.eventos.length > 0 && (
                                             <ul className="dec-eventos">
                                                 {i.eventos.map((ev, k) => (
                                                     <li key={k}>
@@ -472,15 +582,16 @@ function Seguimiento({
                                                     </li>
                                                 ))}
                                             </ul>
-                                        </li>
-                                    ))}
-                                </ul>
-                                {d.intervenciones.some((i) => ACTIVAS.includes(i.estado)) && (
-                                    <BoletinesDecision decision={d.id} />
-                                )}
-                                <ActaDecision decision={d.id} />
-                            </li>
-                        ))}
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                            {d.intervenciones.some((i) => ACTIVAS.includes(i.estado)) && (
+                                <BoletinesDecision decision={d.id} />
+                            )}
+                            <ActaDecision decision={d.id} />
+                        </li>
+                    ))}
                 </ol>
             )}
         </>
