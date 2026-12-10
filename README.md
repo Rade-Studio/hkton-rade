@@ -2,9 +2,16 @@
 
 Herramienta web para planear la prevención del riesgo por zona: mapa de inmuebles en zona de amenaza, puntaje de riesgo explicable (0–100), plan por zona (mitigar, reubicar, vigilar y controlar la ocupación, comunicar), orden de intervención y meta de reducción.
 
-Hackatón Territorios Inteligentes — Reto Prevención del Riesgo en el Territorio. Todos los datos de `docs/sample_datos_reto_prevencion/` son **sintéticos** y los entrega el organizador.
+[![CI](https://github.com/Rade-Studio/hkton-rade/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Rade-Studio/hkton-rade/actions/workflows/ci.yml?query=branch%3Amain)
+[![Última versión](https://img.shields.io/github/v/release/Rade-Studio/hkton-rade)](https://github.com/Rade-Studio/hkton-rade/releases/latest)
 
-URL pública: https://previene.radestudio.org (despliegue en [docs/despliegue.md](docs/despliegue.md)).
+## Demo pública
+
+https://previene.radestudio.org (despliegue en [docs/despliegue.md](docs/despliegue.md)).
+
+## Qué es
+
+Hackatón Territorios Inteligentes — Reto Prevención del Riesgo en el Territorio. Todos los datos de `docs/sample_datos_reto_prevencion/` son **sintéticos** y los entrega el organizador.
 
 ## Entregables del reto
 
@@ -24,19 +31,6 @@ Antes de aprobar un presupuesto, Planeación puede pedir una **segunda opinión*
 - **Ruta de datos e inferencia, privacidad y límites:** [docs/arquitectura-ia.md](docs/arquitectura-ia.md).
 - **Configuración:** variables `QVAC_URL`, `QVAC_API_KEY` y `QVAC_MODELO` ([docs/despliegue.md](docs/despliegue.md)). Sin ellas la app funciona igual y la IA no aparece.
 - **Uso:** entrar como Planeación, abrir la hoja Plan, encender «IA» y pulsar «Pedir segunda opinión».
-
-## Estructura
-
-| Carpeta | Qué es |
-|---|---|
-| `crates/riesgo/` | Motor de riesgo en Rust puro: limpieza, puntaje, explicación, plan y meta. CLI que genera `salidas/` |
-| `crates/clima/` | Reglas de lluvia y clima por zona (Open-Meteo, NASA POWER) |
-| `app/` | App Laravel Rust (Inertia + React + TypeScript). Usa el motor en el mismo binario |
-| `salidas/` | Archivos generados por el motor |
-| `docs/` | Datos del reto, arquitectura, guías y documento de integración |
-| `design/` | Referencias de diseño de la interfaz |
-| `odd/` | Tareas y especificaciones de trabajo |
-| `Dockerfile` | Imagen para el despliegue en Coolify |
 
 ## Cómo ejecutar
 
@@ -63,6 +57,20 @@ laravel dev             # http://127.0.0.1:8000
 | `campo` | Lo necesario para las visitas de campo |
 | `publico` (o sin sesión) | Solo agregados por zona o barrio |
 
+## Estructura
+
+| Carpeta | Qué es |
+|---|---|
+| `crates/riesgo/` | Motor de riesgo en Rust puro: limpieza, puntaje, explicación, plan y meta. CLI que genera `salidas/` |
+| `crates/clima/` | Reglas de lluvia y clima por zona (Open-Meteo, NASA POWER) |
+| `app/` | App Laravel Rust (Inertia + React + TypeScript). Usa el motor en el mismo binario |
+| `salidas/` | Archivos generados por el motor |
+| `docs/` | Datos del reto, arquitectura, guías y documento de integración |
+| `design/` | Referencias de diseño de la interfaz |
+| `odd/` | Tareas y especificaciones de trabajo |
+| `.github/workflows/` | Integración continua, despliegue y releases |
+| `Dockerfile` | Imagen para el despliegue en Coolify |
+
 ## Salidas del motor (`salidas/`)
 
 | Archivo | Qué es |
@@ -72,8 +80,38 @@ laravel dev             # http://127.0.0.1:8000
 | `indicadores.json`, `calidad.json`, `inmuebles.json`, `pesos.json`, `zonas.geojson` | Indicadores, reporte de calidad, detalle por inmueble, pesos y capa de zonas ([crates/riesgo/README.md](crates/riesgo/README.md)) |
 | `robustez.json` | Cuánto aguanta el nivel de cada inmueble si cambian pesos, umbrales y datos rellenados (200 corridas con semilla fija) |
 
+## Integración y despliegue continuos
+
+El flujo [.github/workflows/ci.yml](.github/workflows/ci.yml) corre en cada pull request y en cada push a `main`; una corrida nueva de la misma rama cancela la anterior. Usa Rust 1.99 (la versión del `Dockerfile`) y Node 24.
+
+| Trabajo | Qué hace |
+|---|---|
+| `motor` | `cargo test` y `cargo clippy --all-targets -- -D warnings` de `crates/riesgo` y `crates/clima`; regenera `salidas/` con el CLI y falla si cambia algún archivo |
+| `app` | `cargo test -- --test-threads=1` y `cargo clippy --all-targets -- -D warnings` en `app/`, con `DB_CONNECTION=sqlite` |
+| `web` | `npm ci`, `npm run check`, `npm run types:check` y `npm test` en `app/` |
+| `deploy` | Solo en push a `main` y si pasaron los tres anteriores: pide el despliegue a Coolify, espera su resultado (hasta 25 minutos), comprueba que https://previene.radestudio.org/up responda 200 y queda registrado en el entorno `production` de GitHub. No despliega si el push solo tocó documentación (`docs/`, `odd/`, `design/`, `*.md`) |
+
+Los secretos `COOLIFY_URL`, `COOLIFY_TOKEN` y `COOLIFY_APP_UUID_PRODUCTION` son del entorno `production` de GitHub y nunca se guardan en el repositorio.
+
+## Versiones
+
+Las versiones usan etiquetas `vX.Y.Z` (serie 0.1.x). Para publicar una: se fusiona el PR con la entrada nueva en [CHANGELOG.md](CHANGELOG.md) y quien integra sube la etiqueta desde `main` (por ejemplo `git tag v0.1.0` y `git push origin v0.1.0`). El flujo [.github/workflows/release.yml](.github/workflows/release.yml) crea entonces el release de GitHub con notas generadas; si ya existe, no hace nada.
+
+## Equipo
+
+| Integrante | Nombre | Aporte |
+|---|---|---|
+| [@ahernand53](https://github.com/ahernand53) | Asdrubal Hernandez | Líder del equipo; motor de riesgo, app e integración |
+| [@RockMake](https://github.com/RockMake) | Duban Leonardo Ramirez Vasquez | Idea, conceptos y diseño |
+| [@LuisNunez3182](https://github.com/LuisNunez3182) | Luis Ernesto Nuñez Celis | Validación del modelo y calidad de datos |
+
 ## Más documentación
 
 - Arquitectura y decisiones: [docs/arquitectura-y-equipo.md](docs/arquitectura-y-equipo.md)
 - Carga de datos: [docs/carga-de-datos.md](docs/carga-de-datos.md) · Avisos por SMS: [docs/avisos-sms.md](docs/avisos-sms.md) · Visitas: [docs/visitas-de-campo.md](docs/visitas-de-campo.md)
 - Memoria compartida (Engram, proyecto `hkton-rade`): [docs/guia-engram.md](docs/guia-engram.md)
+- Historial de cambios: [CHANGELOG.md](CHANGELOG.md)
+
+## Licencia
+
+MIT, a nombre de Rade Studio: ver [LICENSE](LICENSE). `app/LICENSE.md` es la licencia del esqueleto de Laravel del que partió la app.

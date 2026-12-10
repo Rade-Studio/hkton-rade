@@ -1,0 +1,27 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Crear release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Crear el release con notas generadas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ETIQUETA: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$ETIQUETA" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "El release $ETIQUETA ya existe: no se hace nada."
+            exit 0
+          fi
+          gh release create "$ETIQUETA" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$ETIQUETA" --generate-notes
+          echo "Release $ETIQUETA creado."
