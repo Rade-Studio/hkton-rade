@@ -252,3 +252,48 @@
         0 -10px 0 0 var(--papel),
         0 28px 0 0 var(--papel);
 }
+
+/* Acordeón de planes aprobados (S3 de odd/tasks/biblioteca-acordeon.md). */
+.plan-todos {
+    margin-top: 12px;
+}
+.pl-card .plan-cab {
+    display: block;
+    margin: 0;
+}
+.plan-cab button {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.plan-cab button:disabled {
+    cursor: default;
+}
+.plan-cab button:focus-visible {
+    outline: 2px solid var(--foco-plancha);
+    outline-offset: 2px;
+}
+.plan-cab button[aria-expanded]:not(:disabled) .plan-cab-titulo::before {
+    content: '▸ ';
+}
+.plan-cab button[aria-expanded='true']:not(:disabled) .plan-cab-titulo::before {
+    content: '▾ ';
+}
+.plan-cab-resumen {
+    flex-basis: 100%;
+    font-size: 13px;
+    color: var(--tinta);
+    overflow-wrap: anywhere;
+}
+.plan-tarjeta [hidden] {
+    display: none !important;
+}

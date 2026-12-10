@@ -94,3 +94,68 @@
     border: 1px solid #ecece7;
     background: #f7f7f4;
 }
+
+/* Fila de la biblioteca (S2 de odd/tasks/biblioteca-acordeon.md): título arriba, acciones alineadas debajo o a la derecha. */
+.exp-fila {
+    container-type: inline-size;
+}
+.exp-fila > .bol-cab {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    min-width: 0;
+}
+.exp-fila > .bol-cab b {
+    overflow-wrap: anywhere;
+}
+.exp-acc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 8px;
+}
+.exp-ver {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--tinta);
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+.exp-ver:focus-visible {
+    outline: 2px solid var(--foco-plancha);
+    outline-offset: 2px;
+}
+.exp-revisar {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+.exp-leida {
+    min-height: 32px;
+    cursor: pointer;
+}
+.exp-revisar .exp-aprobar {
+    min-height: 32px;
+}
+@container (min-width: 640px) {
+    .exp-fila {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        column-gap: 16px;
+    }
+    .exp-acc {
+        margin-top: 0;
+        justify-content: flex-end;
+    }
+    .exp-fila > .exp-ejemplo {
+        grid-column: 1 / -1;
+    }
+}

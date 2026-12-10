@@ -45,3 +45,20 @@ export function textoEnPlan(e: { en_plan?: unknown[]; sin_plan?: number }): stri
 
 /** «Planear» va en dos columnas (decisión e IA) con la hoja amplia, que solo existe desde 1280 px. */
 export const columnasPlan = (vw: number, amplio: boolean): 1 | 2 => (amplio && vw >= DESDE_PLAN_AMPLIO ? 2 : 1);
+
+/** Acordeón de «Planes aprobados» (S3 de odd/tasks/biblioteca-acordeon.md): abierto por defecto el más nuevo. */
+export const abiertosIniciales = (ids: number[]): Set<number> => new Set(ids.length ? [Math.max(...ids)] : []);
+
+/** Al aprobar un plan, ese se abre y los demás quedan como estaban. */
+export const abiertosAlAprobar = (abiertos: Set<number>, id: number): Set<number> => new Set([...abiertos, id]);
+
+/** Abre o cierra un plan, sin tocar el conjunto recibido. */
+export function alternarPlan(abiertos: Set<number>, id: number): Set<number> {
+    const n = new Set(abiertos);
+    if (n.has(id)) n.delete(id);
+    else n.add(id);
+    return n;
+}
+
+/** «Abrir todos» (todos los ids) o «Cerrar todos» (ninguno). */
+export const todosLosPlanes = (ids: number[], abrir: boolean): Set<number> => new Set(abrir ? ids : []);
