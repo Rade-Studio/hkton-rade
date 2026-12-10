@@ -2,12 +2,16 @@ mod armado;
 pub mod carga;
 mod vivienda;
 
+use std::collections::{BTreeMap, HashMap};
+
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
 
 use laravel::time::Timestamp;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
+
+use riesgo::salidas::NIVELES;
 
 use crate::config::panel::PanelConfig;
 use crate::models::{Rol, VersionDatos};
@@ -229,16 +233,37 @@ fn vista_campo(completo: &Value) -> Value {
 
 fn vista_publico(completo: &Value) -> Value {
     let mut vista = solo(completo, &CLAVES_PUBLICO);
+    let cuentas = cuentas_por_zona(completo);
+    let planes = planes_por_zona(completo);
+    let mut zonas_sin_pca: Vec<String> = Vec::new();
     if let Some(zonas) = vista["zonas"].as_object_mut() {
-        for z in zonas.values_mut() {
+        for (id, z) in zonas.iter_mut() {
             *z = solo(z, &CAMPOS_ZONA_PUBLICO);
+            let inm = z["inm"].as_u64().filter(|&n| publicable(n));
             // Se oculta salvo que se sepa que la zona tiene al menos MINIMO_PUBLICO viviendas.
-            if !z["inm"].as_u64().is_some_and(|n| n >= MINIMO_PUBLICO) {
+            if !inm.is_some_and(|n| n >= MINIMO_PUBLICO) {
                 z["mp"] = json!(null);
             }
+            if let Some(cuentas) = &cuentas {
+                let pca_segura = agregar_conteos(z, cuentas.get(id.as_str()), inm);
+                if !pca_segura {
+                    z["pca"] = json!(null);
+                    zonas_sin_pca.push(id.clone());
+                }
+                z["plan"] = plan_publico(planes.get(id.as_str()).copied(), cuentas.get(id.as_str()), inm);
+            }
+        }
+        if cuentas.is_some() {
+            vista["pca"] = recolorear(zonas);
         }
     }
     if let Some(barrios) = vista["barrios"].as_array_mut() {
+        // El % de un barrio dentro de una zona sin % publicado dejaría deducirlo.
+        for b in barrios.iter_mut() {
+            if zonas_sin_pca.iter().any(|z| esta_en(b, z)) {
+                b["pca"] = json!(null);
+            }
+        }
         for b in barrios.iter_mut() {
             if b["n"].as_u64().is_some_and(|n| n < MINIMO_PUBLICO) {
                 ocultar(b);
@@ -247,6 +272,174 @@ fn vista_publico(completo: &Value) -> Value {
         ocultar_complementarios(barrios);
     }
     vista
+}
+
+/// Conteos públicos de una zona, sacados de los niveles del motor en `inm`.
+#[derive(Default)]
+struct Cuenta {
+    viviendas: [u64; 4],
+    personas: [u64; 4],
+    menores_5: u64,
+    mayores: u64,
+    discapacidad: u64,
+    puntaje_con_plan: f64,
+}
+
+/// Nulo si alguna vivienda no trae zona o nivel: sin cuentas completas no se publica ningún conteo.
+fn cuentas_por_zona(completo: &Value) -> Option<HashMap<String, Cuenta>> {
+    let mut cuentas: HashMap<String, Cuenta> = HashMap::new();
+    for i in completo["inm"].as_array()? {
+        let zona = i["z"].as_str()?;
+        let nivel = NIVELES.iter().position(|n| Some(*n) == i["n"].as_str())?;
+        let c = cuentas.entry(zona.to_owned()).or_default();
+        let personas = i["pe"].as_u64().unwrap_or(0);
+        c.viviendas[nivel] += 1;
+        c.personas[nivel] += personas;
+        if nivel == 0 {
+            c.menores_5 += i["m5"].as_u64().unwrap_or(0);
+            c.mayores += i["ma"].as_u64().unwrap_or(0);
+            c.discapacidad += i["di"].as_u64().unwrap_or(0);
+        }
+        c.puntaje_con_plan += i["pp"].as_f64().or_else(|| i["p"].as_f64()).unwrap_or(0.0);
+    }
+    Some(cuentas)
+}
+
+fn planes_por_zona(completo: &Value) -> HashMap<&str, &Value> {
+    completo["plan"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|p| Some((p["z"].as_str()?, p)))
+        .collect()
+}
+
+/// Agrega viviendas y personas por nivel y, en crítico, menores de 5, mayores y discapacidad.
+/// Devuelve si el % alto o crítico de la zona se puede publicar sin dejar deducir un conteo oculto.
+fn agregar_conteos(z: &mut Value, cuenta: Option<&Cuenta>, inm: Option<u64>) -> bool {
+    let vacia = Cuenta::default();
+    let c = cuenta.unwrap_or(&vacia);
+    let por_nivel = |valores: &[Option<u64>]| -> Value {
+        Value::Object(
+            NIVELES
+                .iter()
+                .zip(valores)
+                .map(|(n, v)| ((*n).to_owned(), json!(v)))
+                .collect(),
+        )
+    };
+
+    let ca = c.viviendas[0] + c.viviendas[1];
+    let mb = c.viviendas[2] + c.viviendas[3];
+    let viviendas = if inm.is_some() && publicable(ca) && publicable(mb) {
+        suprimir(&c.viviendas, true)
+    } else {
+        vec![None; NIVELES.len()]
+    };
+    let personas_total: u64 = c.personas.iter().sum();
+    let pt = Some(personas_total).filter(|&n| inm.is_some() && publicable(n));
+    let personas = if pt.is_some() {
+        suprimir(&c.personas, true)
+    } else {
+        vec![None; NIVELES.len()]
+    };
+    let critico_publicado = viviendas[0].is_some();
+    let en_critico = |n: u64| Some(n).filter(|&n| critico_publicado && publicable(n));
+
+    z["niv"] = por_nivel(&viviendas);
+    z["pniv"] = por_nivel(&personas);
+    z["pt"] = json!(pt);
+    z["vc"] = json!({ "m5": en_critico(c.menores_5), "ma": en_critico(c.mayores), "di": en_critico(c.discapacidad) });
+
+    let par = |a: usize, b: usize| viviendas[a].is_some() && viviendas[b].is_some();
+    inm.is_some() && publicable(ca) && publicable(mb) && (par(0, 1) || par(2, 3))
+}
+
+/// Plan público de la zona: orden, medida, obra, viviendas por medida y nivel después del plan.
+/// Sin costos: el diseño no los muestra al público.
+fn plan_publico(plan: Option<&Value>, cuenta: Option<&Cuenta>, inm: Option<u64>) -> Value {
+    let Some(plan) = plan else {
+        return Value::Null;
+    };
+    let (claves, valores): (Vec<&String>, Vec<u64>) = plan["mez"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(k, v)| (k, v.as_u64().unwrap_or(0)))
+        .unzip();
+    let medidas = if inm.is_some() {
+        suprimir(&valores, true)
+    } else {
+        vec![None; valores.len()]
+    };
+    let nivel = cuenta
+        .filter(|_| inm.is_some_and(|n| n >= MINIMO_PUBLICO))
+        .and_then(|c| {
+            let n: u64 = c.viviendas.iter().sum();
+            (n > 0).then(|| riesgo::Pesos::default().nivel(c.puntaje_con_plan / n as f64))
+        });
+
+    json!({
+        "ord": plan["orden"],
+        "med": plan["med"],
+        "obra": plan["obra"]["nombre"],
+        "mez": claves.into_iter().zip(medidas).collect::<BTreeMap<_, _>>(),
+        "np": nivel,
+    })
+}
+
+fn publicable(n: u64) -> bool {
+    n == 0 || n >= MINIMO_PUBLICO
+}
+
+/// Oculta los conteos de 1 a 4. Si el total del grupo es público, oculta además los menores
+/// hasta que la suma de los ocultos no deje deducir ninguno (al menos dos y que no sean todos 1).
+fn suprimir(valores: &[u64], total_publico: bool) -> Vec<Option<u64>> {
+    let mut salida: Vec<Option<u64>> = valores.iter().map(|&n| Some(n).filter(|&n| publicable(n))).collect();
+    if !total_publico {
+        return salida;
+    }
+    loop {
+        let ocultos: Vec<u64> = valores
+            .iter()
+            .zip(&salida)
+            .filter(|(_, s)| s.is_none())
+            .map(|(n, _)| *n)
+            .collect();
+        let (k, suma) = (ocultos.len() as u64, ocultos.iter().sum::<u64>());
+        if k == 0 || (k >= 2 && suma >= MINIMO_PUBLICO && suma > k) {
+            return salida;
+        }
+        let menor = (0..valores.len())
+            .filter(|&i| salida[i].is_some() && valores[i] > 0)
+            .min_by_key(|&i| valores[i]);
+        match menor {
+            Some(i) => salida[i] = None,
+            None => return vec![None; valores.len()],
+        }
+    }
+}
+
+/// Recalcula el color y el rango del % alto o crítico solo con las zonas que lo publican,
+/// para que ni el color ni los extremos dejen deducir un % oculto.
+fn recolorear(zonas: &mut Map<String, Value>) -> Value {
+    let publicados: Vec<f64> = zonas.values().filter_map(|z| z["pca"].as_f64()).collect();
+    let lo = publicados.iter().copied().fold(f64::MAX, f64::min);
+    let hi = publicados.iter().copied().fold(f64::MIN, f64::max);
+    for z in zonas.values_mut() {
+        z["coro"] = match z["pca"].as_f64() {
+            Some(p) => {
+                let t = if hi > lo { (p - lo) / (hi - lo) } else { 0.0 };
+                json!(format!("rgba(153,27,27,{:.2})", 0.12 + 0.5 * t))
+            }
+            None => json!("rgba(89,97,108,0.12)"),
+        };
+    }
+    if publicados.is_empty() {
+        json!([0, 0])
+    } else {
+        json!([lo, hi])
+    }
 }
 
 /// Supresión complementaria: oculta más barrios hasta que ninguno oculto se deduzca
