@@ -1,4 +1,5 @@
 import { xsrf } from './clima';
+import { plegar } from './direccion';
 
 export const MATERIALES = ['Bloque/concreto', 'Mixto', 'Bahareque', 'Madera', 'Materiales recuperados'] as const;
 export const ESTADOS = ['Bueno', 'Regular', 'Malo'] as const;
@@ -13,6 +14,8 @@ export const SENALES = [
 export interface NuevaVisita {
     id_inmueble: string;
     hay_personas: boolean;
+    /** cuántas personas hay (1–30) si `hay_personas`; `null` si no */
+    personas: number | null;
     material: (typeof MATERIALES)[number];
     estado: (typeof ESTADOS)[number];
     senales: string[];
@@ -25,6 +28,8 @@ export interface Visitados {
     version: number;
     inmuebles: string[];
     ultimas: Record<string, string>;
+    /** personas anotadas en la última visita de cada inmueble (`null` si no había) */
+    personas: Record<string, number | null>;
 }
 
 /** Inmuebles visitados → fecha de su última visita; `null` si no se pudo leer (red, 403, 5xx o cuerpo mal formado). */
@@ -74,4 +79,19 @@ export async function guardarVisita(visita: NuevaVisita): Promise<string | null>
         return Object.values(cuerpo?.errors ?? {})[0]?.[0] ?? 'Revisa los datos de la visita.';
     }
     return 'No se pudo guardar la visita. Intenta de nuevo.';
+}
+
+/** Si el inmueble coincide con lo buscado (código INM, dirección o barrio), sin distinguir tildes ni mayúsculas. */
+export function coincide(i: { id: string; dir: string; b: string }, q: string): boolean {
+    const t = plegar(q.trim());
+    return !t || [i.id, i.dir, i.b].some((x) => plegar(x).includes(t));
+}
+
+/** Lo que falta o sobra en el formulario antes de enviarlo; `null` si se puede guardar. */
+export function revisarVisita(v: Pick<NuevaVisita, 'hay_personas' | 'personas' | 'hogares'>): string | null {
+    if (v.hay_personas && (v.personas == null || !Number.isInteger(v.personas)))
+        return 'Escribe cuántas personas hay en la vivienda.';
+    if (v.hay_personas && (v.personas! < 1 || v.personas! > 30)) return 'El número de personas va de 1 a 30.';
+    if (!Number.isInteger(v.hogares)) return 'Escribe el número de hogares, de 0 en adelante.';
+    return null;
 }

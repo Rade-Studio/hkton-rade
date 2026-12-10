@@ -24,6 +24,7 @@ Mapa a pantalla completa con hojas flotantes, pestañas verticales a la derecha,
   - Tamaño elegido: «Panel ancho a la derecha» (≈45–50 % del ancho, el mapa sigue visible a la izquierda).
   - Despliegue: «Esperar todo junto».
 - **S8** «Necesito cambiar estos tabs, para que se vean apilados en la misma lateral derecha, pero los textos horizontales para mejor visibilidad» (captura: pestañas verticales de 40×88 al borde derecho —Resumen, Filtros, Prioridad, Plan, Clima, Datos— con el texto girado).
+- **S9** «Necesito que el usuario de campo, tenga algunos botones mas intuitivos para poder realizar la visita, ya que no tiene como buscar una zona, y cuando le da click a una zona no le sale ningun boton para realizar la visita y llenar los datos, tambien no veo un campo para que digiten cuantas personas hay cuando dicen que si hay personas».
 
 ## Tasks
 
@@ -37,6 +38,7 @@ Mapa a pantalla completa con hojas flotantes, pestañas verticales a la derecha,
 | T6 | S6, S1, S2, S5 | Vista ciudadana como Ciudadano.dc.html y CiudadanoMovil.dc.html: inicio, pasos 1–5, fin, reporte y ciudad (capturas 18–31), con los datos públicos agregados y la clave de visita actuales. | feat/rework-ciudadania (hecho) |
 | T7 | S7 | Panel ancho a la derecha (≈45–50 %) para Zona, Inmueble, Plan, Clima y Datos, con el contenido reorganizado para aprovechar el ancho; el resto de hojas sigue en 304 px. | feat/rework-panel-ancho |
 | T8 | S8 | Pestañas apiladas a la derecha con texto horizontal:<br>- 128×44 px, rótulo a la izquierda y chevron, activa invertida;<br>- mismo orden y reglas de visibilidad;<br>- hojas y panel ancho abren a la izquierda (`right: 136px`), `anchoPanel` y cámara con `MARGEN_PEST`;<br>- 720–1099 px: panel de `min(100vw − 296px, 560px)`; bajo 720 px sigue la barra inferior. | feat/pestanas-horizontales |
+| T9 | S9, S3, S5 | Campo más fácil de visitar:<br>- en Visitas, selector «Zona» (con «Todas») y búsqueda por código, dirección o barrio; elegir zona filtra la lista y vuela el mapa;<br>- «Realizar visita» en la hoja Inmueble y, en la hoja Zona, «Ver visitas de esta zona» con sus pendientes; la fila dice «Realizar visita» en vez de «Marcar hecha»;<br>- «¿Cuántas personas?» (1–30) obligatorio si hay personas: columna `personas` nueva, validada en el servidor y devuelta en `GET /api/visitas`. | feat/campo-visita-facil |
 
 ## Log
 

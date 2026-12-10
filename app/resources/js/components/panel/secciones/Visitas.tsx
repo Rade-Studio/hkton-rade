@@ -254,6 +254,7 @@ function Formulario({ k, volver, guardar }: { k: number; volver: () => void; gua
     const [abierta, setAbierta] = useState(() => matchMedia('(min-width: 1200px)').matches);
     const [v, setV] = useState<Omit<NuevaVisita, 'id_inmueble'>>({
         hay_personas: true,
+        personas: null,
         material: MATERIALES[0],
         estado: 'Regular',
         senales: [],

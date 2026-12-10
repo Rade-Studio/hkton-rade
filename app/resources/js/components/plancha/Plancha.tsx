@@ -14,7 +14,7 @@ import { useEstado } from '../panel/estado';
 import { MapaBase } from '../panel/MapaBase';
 import { useZonas } from '../panel/secciones/Condicion';
 import { useSerie } from '../panel/secciones/Escenarios';
-import { HOJAS, type Pest, type VistaClima, type VistaDatos } from './Hojas';
+import { HOJAS, type Pedida, type Pest, type VistaClima, type VistaDatos } from './Hojas';
 import { Logo } from './Logo';
 
 /** Pestañas de cada rol, en el orden fijo del diseño (TABS de Main.dc.html). */
@@ -91,6 +91,7 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
     const [zonaSel, setZonaSel] = useState(false);
     const [inmSel, setInmSel] = useState(false);
     const [m, setM] = useState<Mapa | null>(null);
+    const [pedida, setPedida] = useState<Pedida | null>(null);
 
     // MapaBase registra su mapa al montarse (sus efectos corren antes que los del padre).
     useEffect(() => setM(mapas.current.values().next().value ?? null), [mapas]);
@@ -151,6 +152,22 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
         },
         [d, setSel, setZona, volar],
     );
+
+    const verZona = useCallback(
+        (z: string) => {
+            setZona(z);
+            setZonaSel(true);
+            volar(centro((d.zonas[z]?.geo?.features ?? []) as Feature[]), 2);
+        },
+        [d, setZona, volar],
+    );
+    // Campo: abre la hoja Visitas en el formulario de un inmueble o en la lista de una zona.
+    const visitar = useCallback((p: Pedida) => {
+        setPedida(p);
+        setAbierta('visitas');
+        setUltima('visitas');
+    }, []);
+    const atender = useCallback(() => setPedida(null), []);
 
     const zonasClima = useZonas();
     const clave = zonasClima.map((z) => `${z.id_zona}:${z.nivel}`).join();
@@ -308,6 +325,10 @@ export default function Plancha({ seccion, rol }: { seccion: Seccion; rol: Exclu
                                             rol={rol}
                                             elegirZona={elegirZona}
                                             elegirInm={elegirInm}
+                                            verZona={verZona}
+                                            visitar={visitar}
+                                            pedida={pedida}
+                                            atender={atender}
                                             vc={vc}
                                             setVc={(v) => {
                                                 setVc(v);
