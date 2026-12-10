@@ -5,13 +5,15 @@
 - **Aplicación desplegada:** https://previene.radestudio.org
 - **Código fuente:** repositorio público [Rade-Studio/hkton-rade](https://github.com/Rade-Studio/hkton-rade), con licencia MIT.
 
-| Perfil | Usuario | Acceso |
-|---|---|---|
-| Planeación | `planeacion@previene.test` | Mapa, plan, presupuesto, calidad de datos, carga de datos, escenarios y avisos |
-| Campo | `campo@previene.test` | Visitas técnicas desde el celular |
-| Público | `publico@previene.test`, o sin sesión | Solo agregados por zona o barrio |
+Credenciales de demostración para el jurado:
 
-Las contraseñas se configuran en el despliegue (`DEMO_CLAVE_*`, ver [../despliegue.md](../despliegue.md)) y se entregan al jurado por separado.
+| Perfil | Usuario | Contraseña | Acceso |
+|---|---|---|---|
+| Planeación | `planeacion@previene.test` | `q2x7x3E6MfO5jeTV` | Mapa, plan, presupuesto, calidad de datos, carga de datos, escenarios y avisos |
+| Campo | `campo@previene.test` | `w9VNZmmARCWOu42q` | Visitas técnicas desde el celular |
+| Público | `publico@previene.test` | `hXEiaUVzVS6Ab0tA` | Solo agregados por zona o barrio; también se puede entrar sin sesión |
+
+Las contraseñas se configuran en el despliegue con las variables `DEMO_CLAVE_*` (ver [../despliegue.md](../despliegue.md)). Son exclusivas de esta demostración, que usa datos ficticios.
 
 ## Funcionalidades obligatorias
 
