@@ -1,9 +1,11 @@
-use app::models::{Aviso, AvisoEnvio, EstadoAviso, EstadoEnvio, OrigenAviso, Rol, User};
+use app::models::{Aviso, AvisoEnvio, EstadoAviso, EstadoEnvio, NivelAviso, OrigenAviso, Rol, User};
 use app::services::avisos::{self, TAREA};
 use app::services::panel::Panel;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
+use laravel::db;
 use laravel::http::client;
+use laravel::model::create;
 use laravel::testing::prelude::*;
 use ring::signature::{Ed25519KeyPair, KeyPair};
 
@@ -62,9 +64,29 @@ fn panel_con_alerta() -> Panel {
             "ZT-01": { "nom": "Cañada Río Ánimas", "tipo": "inundacion", "hog": 80, "acep": 59 },
             "ZT-02": { "nom": "Ladera Sur", "tipo": "deslizamiento", "hog": 20, "acep": 12 },
         },
+        "cond": { "var": {
+            "11": [
+                { "id_zona": "ZT-01", "nivel": "alerta", "resumen": "Lluvia por encima del umbral." },
+                { "id_zona": "ZT-02", "nivel": "normal", "resumen": "Sin lluvia importante." },
+            ],
+            "01": [
+                { "id_zona": "ZT-01", "nivel": "normal", "resumen": "Sin lluvia importante." },
+                { "id_zona": "ZT-02", "nivel": "atencion", "resumen": "Suelo saturado según NASA POWER." },
+            ],
+        } },
+    }))
+}
+
+/// Panel con dos zonas en Alerta: ZT-01 y ZT-03.
+fn panel_con_dos_alertas() -> Panel {
+    Panel::desde(json!({
+        "zonas": {
+            "ZT-01": { "nom": "Cañada", "tipo": "inundacion", "hog": 80, "acep": 59 },
+            "ZT-03": { "nom": "Loma", "tipo": "deslizamiento", "hog": 10, "acep": 4 },
+        },
         "cond": { "var": { "11": [
             { "id_zona": "ZT-01", "nivel": "alerta", "resumen": "Lluvia por encima del umbral." },
-            { "id_zona": "ZT-02", "nivel": "normal", "resumen": "Sin lluvia importante." },
+            { "id_zona": "ZT-03", "nivel": "alerta", "resumen": "Lluvia por encima del umbral." },
         ] } },
     }))
 }
@@ -332,16 +354,27 @@ async fn aviso_enviado(app: &Application) -> laravel::Result<String> {
     Ok(AvisoEnvio::query().first_or_fail().await?.telnyx_id.unwrap())
 }
 
-#[laravel::test(app = con_telnyx)]
+fn firma(momento: &str, cuerpo: &str) -> String {
+    let llave = Ed25519KeyPair::from_seed_unchecked(&SEMILLA).unwrap();
+    STANDARD.encode(llave.sign(format!("{momento}|{cuerpo}").as_bytes()).as_ref())
+}
+
+async fn webhook_firmado(app: &Application, cuerpo: String) -> laravel::testing::TestResponse {
+    let momento = laravel::now().timestamp().as_second().to_string();
+    app.post("/api/telnyx/webhook")
+        .header("content-type", "application/json")
+        .header("telnyx-timestamp", &momento)
+        .header("telnyx-signature-ed25519", firma(&momento, &cuerpo))
+        .body(cuerpo)
+        .await
+}
+
+#[laravel::test(app = con_firma)]
 async fn el_webhook_marca_el_envio_entregado(app: Application) -> laravel::Result<()> {
     let _http = telnyx_falso();
     let id = aviso_enviado(&app).await?;
 
-    let response = app
-        .post("/api/telnyx/webhook")
-        .header("content-type", "application/json")
-        .body(finalizado(&id, "delivered"))
-        .await;
+    let response = webhook_firmado(&app, finalizado(&id, "delivered")).await;
 
     response.assert_no_content();
     let envio = AvisoEnvio::first_where(AvisoEnvio::telnyx_id.eq(id.as_str()))
@@ -351,16 +384,12 @@ async fn el_webhook_marca_el_envio_entregado(app: Application) -> laravel::Resul
     Ok(())
 }
 
-#[laravel::test(app = con_telnyx)]
+#[laravel::test(app = con_firma)]
 async fn el_webhook_ignora_ids_desconocidos_sin_devolver_datos(app: Application) -> laravel::Result<()> {
     let _http = telnyx_falso();
     aviso_enviado(&app).await?;
 
-    let response = app
-        .post("/api/telnyx/webhook")
-        .header("content-type", "application/json")
-        .body(finalizado("otro", "delivered"))
-        .await;
+    let response = webhook_firmado(&app, finalizado("otro", "delivered")).await;
 
     response.assert_not_found();
     assert_eq!(response.text(), "");
@@ -409,5 +438,165 @@ async fn con_llave_publica_el_webhook_exige_la_firma(app: Application) -> larave
         .unwrap();
     assert_eq!(envio.estado, EstadoEnvio::Fallido);
 
+    Ok(())
+}
+
+#[laravel::test(app = con_telnyx)]
+async fn con_telnyx_y_sin_llave_publica_el_webhook_se_rechaza(app: Application) -> laravel::Result<()> {
+    let _http = telnyx_falso();
+    let id = aviso_enviado(&app).await?;
+
+    app.post("/api/telnyx/webhook")
+        .header("content-type", "application/json")
+        .body(finalizado(&id, "delivered"))
+        .await
+        .assert_unauthorized();
+
+    let envio = AvisoEnvio::first_where(AvisoEnvio::telnyx_id.eq(id.as_str()))
+        .await?
+        .unwrap();
+    assert_eq!(envio.estado, EstadoEnvio::Enviado);
+    Ok(())
+}
+
+#[laravel::test(app = con_firma)]
+async fn una_firma_valida_pero_vieja_se_rechaza(app: Application) -> laravel::Result<()> {
+    let _http = telnyx_falso();
+    let id = aviso_enviado(&app).await?;
+    let cuerpo = finalizado(&id, "delivered");
+    let momento = (laravel::now().timestamp().as_second() - 600).to_string();
+
+    app.post("/api/telnyx/webhook")
+        .header("content-type", "application/json")
+        .header("telnyx-timestamp", &momento)
+        .header("telnyx-signature-ed25519", firma(&momento, &cuerpo))
+        .body(cuerpo)
+        .await
+        .assert_forbidden();
+
+    let envio = AvisoEnvio::first_where(AvisoEnvio::telnyx_id.eq(id.as_str()))
+        .await?
+        .unwrap();
+    assert_eq!(envio.estado, EstadoEnvio::Enviado);
+    Ok(())
+}
+
+#[laravel::test(app = con_telnyx)]
+async fn un_aviso_automatico_fallido_se_reintenta_en_la_siguiente_hora(app: Application) -> laravel::Result<()> {
+    app.swap(panel_con_alerta());
+    let http = client::fake()
+        .with(
+            "api.telnyx.com/*",
+            client::sequence()
+                .push(
+                    client::response()
+                        .status(503)
+                        .json(json!({ "errors": [{ "detail": "Caido" }] })),
+                )
+                .push(
+                    client::response()
+                        .status(503)
+                        .json(json!({ "errors": [{ "detail": "Caido" }] })),
+                )
+                .when_empty(json!({ "data": { "id": "msg-ok" } })),
+        )
+        .prevent_stray_requests();
+
+    app.tick(TAREA).await?;
+    let primero = Aviso::query().first_or_fail().await?;
+    assert_eq!(primero.estado, EstadoAviso::Error);
+
+    app.travel(1.hours());
+    app.tick(TAREA).await?;
+
+    let avisos = Aviso::query().order_by(Aviso::id).get().await?;
+    assert_eq!(avisos.len(), 2);
+    assert_eq!(avisos[1].estado, EstadoAviso::Enviado);
+    http.assert_sent_count(4);
+    Ok(())
+}
+
+#[laravel::test(app = con_telnyx)]
+async fn un_aviso_en_modo_registro_no_frena_el_automatico(app: Application) -> laravel::Result<()> {
+    app.swap(panel_con_alerta());
+    let http = telnyx_falso();
+    create!(Aviso {
+        zona: "ZT-01".to_owned(),
+        nivel: NivelAviso::Alerta,
+        origen: OrigenAviso::Automatico,
+        motivo: None,
+        texto: "Previene ALERTA".to_owned(),
+        hogares: 59,
+        destinatarios: 0,
+        estado: EstadoAviso::Registro,
+        user_id: None,
+    })
+    .await?;
+
+    app.tick(TAREA).await?;
+
+    assert_eq!(Aviso::query().count().await?, 2);
+    http.assert_sent_count(2);
+    Ok(())
+}
+
+#[laravel::test(app = con_telnyx)]
+async fn el_error_de_una_zona_no_frena_las_demas(app: Application) -> laravel::Result<()> {
+    app.swap(panel_con_dos_alertas());
+    let http = telnyx_falso();
+    db::query!(
+        "CREATE TRIGGER falla_zt01 BEFORE INSERT ON avisos WHEN NEW.zona = 'ZT-01'
+         BEGIN SELECT RAISE(ABORT, 'falla de prueba'); END;"
+    )
+    .unprepared()
+    .await?;
+
+    app.tick(TAREA).await?;
+
+    let avisos = Aviso::query().get().await?;
+    assert_eq!(avisos.len(), 1);
+    assert_eq!(avisos[0].zona, "ZT-03");
+    http.assert_sent_count(2);
+    Ok(())
+}
+
+#[laravel::test]
+async fn planeacion_lista_avisos_aunque_no_haya_ninguno(app: Application) -> laravel::Result<()> {
+    let user = planeacion().await?;
+
+    let response = app.get("/api/avisos").acting_as(&user).await;
+
+    response.assert_ok();
+    assert_eq!(response.json()["avisos"], json!([]));
+    Ok(())
+}
+
+#[laravel::test(app = con_telnyx)]
+async fn el_boton_de_condicion_usa_la_variante_que_ve_planeacion(app: Application) -> laravel::Result<()> {
+    app.swap(panel_con_alerta());
+    let user = planeacion().await?;
+    let _http = telnyx_falso();
+
+    let response = app
+        .post("/api/avisos")
+        .acting_as(&user)
+        .json(json!({ "zona": "ZT-02", "nivel": "atencion", "condicion": "01" }))
+        .await;
+    response.assert_created();
+    assert_eq!(response.json()["nivel"], "atencion");
+    assert_eq!(response.json()["motivo"], "Suelo saturado según NASA POWER.");
+
+    app.post("/api/avisos")
+        .acting_as(&user)
+        .json(json!({ "zona": "ZT-02", "nivel": "atencion", "condicion": "11" }))
+        .await
+        .assert_invalid(&["nivel"]);
+    app.post("/api/avisos")
+        .acting_as(&user)
+        .json(json!({ "zona": "ZT-02", "condicion": "99" }))
+        .await
+        .assert_invalid(&["condicion"]);
+
+    assert_eq!(Aviso::query().count().await?, 1);
     Ok(())
 }

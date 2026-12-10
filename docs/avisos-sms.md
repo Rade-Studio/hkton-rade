@@ -14,7 +14,7 @@ Planeación envía un aviso desde **Condición de hoy** (tarjeta de la zona eleg
 3. **Destinos**: en el perfil, Outbound → **Allowed Destinations** → agrega **Colombia (+57)**.
 4. **Cuenta**: verificación **Level 2**. Las cuentas Level 1 no envían a destinos internacionales y tienen tope de 50 mensajes al día.
 5. **API key**: Account Settings → Keys & Credentials → API Keys → crea una (`TELNYX_API_KEY`).
-6. **Webhook (opcional)**: en el perfil, Inbound → Webhook URL `https://previene.radestudio.org/api/telnyx/webhook`. Copia la **Public Key** (Keys & Credentials → Public Key) a `TELNYX_PUBLIC_KEY` para que la app verifique la firma. Sin ella, la app solo acepta ids de mensajes que ella misma envió.
+6. **Webhook (opcional)**: en el perfil, Inbound → Webhook URL `https://previene.radestudio.org/api/telnyx/webhook`. Copia la **Public Key** (Keys & Credentials → Public Key) a `TELNYX_PUBLIC_KEY` para que la app verifique la firma (y rechace firmas de más de 5 minutos). **Con Telnyx configurado y sin `TELNYX_PUBLIC_KEY`, la app rechaza todos los webhooks (401)**; solo en modo registro los acepta sin firma, y únicamente para ids de mensajes que ella misma envió.
 
 ## Coolify
 
@@ -22,14 +22,15 @@ Agrega en la app (las secretas como secretas): `TELNYX_API_KEY`, `TELNYX_FROM` (
 
 ## Aviso automático
 
-- Corre cada hora como un *tick* dentro del mismo proceso que sirve la app (el `CMD` del Dockerfile); no hace falta cron ni `schedule:run`. La primera revisión es una hora después de arrancar.
+- Corre cada hora como un *tick* dentro del mismo proceso que sirve la app (el `CMD` del Dockerfile); no hace falta cron ni `schedule:run`. La primera revisión es unos 90 segundos después de arrancar (así un redespliegue no la aplaza una hora) y luego cada hora.
 - Toma Condición de hoy tal como la muestra la pestaña (Open-Meteo y NASA POWER encendidas) y manda un aviso por cada zona en **Alerta**.
-- No repite: ninguna zona recibe otro aviso automático del mismo nivel antes de 12 horas.
+- No repite: ninguna zona recibe otro aviso automático del mismo nivel antes de 12 horas. Solo cuenta un aviso que llegó a algún celular (estado `enviado`): uno con error o en modo registro no frena el intento de la hora siguiente.
+- Si una zona falla (por ejemplo, un error de base de datos), se anota en el log y la revisión sigue con las demás.
 - La app no consulta el clima en vivo: Condición de hoy sale de los archivos `condicion-*.json` que genera el CLI `clima` (en la imagen, `PANEL_CLIMA`). Mientras esos archivos no cambien, el nivel de cada zona tampoco cambia.
 
 ## Cómo probar
 
-1. Entra como Planeación → Condición de hoy → elige una zona → **Enviar aviso**. La confirmación dice «llegaría a N hogares que aceptaron · se envía a M celulares de prueba» (o «modo registro»).
+1. Entra como Planeación → Condición de hoy → elige una zona → **Enviar aviso**. El aviso lleva el nivel y el motivo que muestra la pestaña con las fuentes encendidas en ese momento, y la app lo valida contra esa misma variante. La confirmación dice «llegaría a N hogares que aceptaron · se envía a M celulares de prueba» (o «modo registro»; si no pudo consultar la configuración, lo dice y lo vuelve a intentar al abrir de nuevo).
 2. Confirma: el resultado muestra cuántos SMS salieron y el error de Telnyx si alguno falló.
 3. `GET /api/avisos` (con sesión de Planeación) lista los últimos 30 avisos con el estado de cada SMS.
 4. Pruebas automáticas (con Telnyx falso, nunca la API real): `DB_CONNECTION=sqlite cargo test --test avisos` dentro de `app/`.
