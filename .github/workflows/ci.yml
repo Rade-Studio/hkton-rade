@@ -5,10 +5,11 @@ on:
     branches: [main]
   pull_request:
 
-# Una corrida nueva de la misma rama (o del mismo PR) cancela la anterior.
+# En un pull request, una corrida nueva cancela la anterior. En main no se cancela
+# nada: cortar una corrida ahí cortaría también la espera de un despliegue en curso.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
