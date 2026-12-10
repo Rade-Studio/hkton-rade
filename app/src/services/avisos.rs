@@ -2,6 +2,7 @@
 //! notificaciones, pero el SMS real solo va a los celulares de prueba del equipo
 //! (`TELNYX_DESTINOS_PRUEBA`): nunca a los teléfonos de los hogares (Ley 1581).
 
+use laravel::http::client;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::sms::{self, Message};
@@ -62,8 +63,19 @@ pub async fn enviar(
     motivo: Option<String>,
     user_id: Option<u64>,
 ) -> laravel::Result<(Aviso, Vec<AvisoEnvio>)> {
+    let destinos = laravel::config().section::<Avisos>().destinos();
+    enviar_a(zona, nivel, origen, motivo, user_id, destinos).await
+}
+
+async fn enviar_a(
+    zona: &Zona,
+    nivel: NivelAviso,
+    origen: OrigenAviso,
+    motivo: Option<String>,
+    user_id: Option<u64>,
+    destinos: Vec<String>,
+) -> laravel::Result<(Aviso, Vec<AvisoEnvio>)> {
     let config = laravel::config().section::<Avisos>().clone();
-    let destinos = config.destinos();
     let texto = texto(zona, nivel);
 
     let mut aviso = create!(Aviso {
@@ -92,7 +104,11 @@ pub async fn enviar(
         let (estado, telnyx_id, error) = match enviado {
             Ok(sms) => (EstadoEnvio::Enviado, sms.id().map(str::to_owned), None),
             Err(e) => (
-                EstadoEnvio::Error,
+                if sin_respuesta(&e) {
+                    EstadoEnvio::Incierto
+                } else {
+                    EstadoEnvio::Error
+                },
                 None,
                 Some(e.to_string().chars().take(300).collect::<String>()),
             ),
@@ -119,7 +135,7 @@ pub async fn enviar(
 }
 
 /// Tarea de cada hora: un aviso por zona en Alerta en Condición de hoy, sin repetir la misma
-/// zona y nivel en 12 h. Devuelve cuántos avisos salieron.
+/// zona y nivel en 12 h. Devuelve cuántos avisos salieron; falla si fallaron todas las zonas.
 pub async fn automaticos() -> laravel::Result<usize> {
     if !laravel::config().section::<Avisos>().automaticos {
         return Ok(0);
@@ -135,46 +151,89 @@ pub async fn automaticos() -> laravel::Result<usize> {
     };
 
     let mut enviados = 0;
-    for id in en_alerta {
-        match avisar_si_toca(&panel, &id).await {
+    let mut fallidas = 0;
+    for id in &en_alerta {
+        match avisar_si_toca(&panel, id).await {
             Ok(true) => enviados += 1,
             Ok(false) => {}
-            Err(error) => tracing::error!("Aviso automático de la zona {id} falló: {error}"),
+            Err(error) => {
+                fallidas += 1;
+                tracing::error!("Aviso automático de la zona {id} falló: {error}");
+            }
         }
+    }
+    if fallidas > 0 && fallidas == en_alerta.len() {
+        return Err(laravel::Error::msg(format!(
+            "Fallaron los avisos automáticos de las {fallidas} zonas en Alerta."
+        )));
     }
     Ok(enviados)
 }
 
-/// Solo cuenta como repetido un aviso automático que llegó a algún celular: uno fallido o en
-/// modo registro no frena el intento de la siguiente hora...
+/// En 12 h, un aviso automático que llegó a algún celular frena la zona; en modo registro, uno
+/// anotado. Si el anterior falló, solo se reintentan los celulares con un error claro de Telnyx:
+/// los que pudieron recibirlo (sin respuesta) no se repiten...
 async fn avisar_si_toca(panel: &Panel, id: &str) -> laravel::Result<bool> {
+    let config = laravel::config().section::<Avisos>().clone();
     let desde = laravel::now().minus(SIN_REPETIR_HORAS.hours()).timestamp();
-    let reciente = Aviso::query()
+    let previos = Aviso::query()
         .filter(
             Aviso::zona.eq(id)
                 & Aviso::nivel.eq(NivelAviso::Alerta)
                 & Aviso::origen.eq(OrigenAviso::Automatico)
-                & Aviso::estado.eq(EstadoAviso::Enviado)
                 & Aviso::created_at.gt(desde),
         )
-        .exists()
+        .get()
         .await?;
+    let frena = if config.modo_registro() {
+        EstadoAviso::Registro
+    } else {
+        EstadoAviso::Enviado
+    };
+    if previos.iter().any(|a| a.estado == frena) {
+        return Ok(false);
+    }
     let Some(zona) = Zona::de(panel, id, CONDICION) else {
         return Ok(false);
     };
-    if reciente {
-        return Ok(false);
+
+    let mut destinos = config.destinos();
+    let fallidos: Vec<u64> = previos
+        .iter()
+        .filter(|a| a.estado == EstadoAviso::Error)
+        .map(|a| a.id)
+        .collect();
+    if !fallidos.is_empty() {
+        let recibidos: Vec<String> = AvisoEnvio::query()
+            .filter(AvisoEnvio::aviso_id.is_in(fallidos) & AvisoEnvio::estado.ne(EstadoEnvio::Error))
+            .get()
+            .await?
+            .into_iter()
+            .map(|e| e.destino)
+            .collect();
+        destinos.retain(|d| !recibidos.contains(&enmascarar(d)));
+        if destinos.is_empty() {
+            return Ok(false);
+        }
     }
 
-    enviar(
+    enviar_a(
         &zona,
         NivelAviso::Alerta,
         OrigenAviso::Automatico,
         zona.resumen_hoy.clone(),
         None,
+        destinos,
     )
     .await?;
     Ok(true)
+}
+
+/// Sin respuesta de Telnyx (timeout, conexión caída o respuesta ilegible) no se sabe si lo aceptó.
+fn sin_respuesta(error: &laravel::Error) -> bool {
+    error
+        .downcast_ref::<client::Error>()
+        .is_some_and(|e| matches!(e, client::Error::Connection(_) | client::Error::Decode(_)))
 }
 
 /// Texto corto (≤ 160, GSM-7) con zona, nivel y qué hacer. Sin datos personales.

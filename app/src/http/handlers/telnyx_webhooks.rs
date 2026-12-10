@@ -22,7 +22,10 @@ pub async fn store(request: Request) -> laravel::Result<Response> {
         Some(llave) if !firma_valida(&request, cuerpo, llave) => {
             return Ok(StatusCode::FORBIDDEN.into_response());
         }
-        None if !config.modo_registro() => return Ok(StatusCode::UNAUTHORIZED.into_response()),
+        None if !config.modo_registro() => {
+            tracing::warn!("Webhook de Telnyx rechazado (401): falta TELNYX_PUBLIC_KEY con el envío configurado.");
+            return Ok(StatusCode::UNAUTHORIZED.into_response());
+        }
         _ => {}
     }
 
