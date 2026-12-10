@@ -470,7 +470,7 @@ fn estaciones_json(estaciones: &[Estacion], mapa: &Proyeccion) -> Vec<Value> {
         .iter()
         .map(|e| {
             let (x, y) = mapa.xy((e.longitud, e.latitud));
-            json!({ "id": e.id_estacion, "nom": e.nombre.replace("Estación ", ""), "x": x, "y": y })
+            json!({ "id": e.id_estacion, "nom": e.nombre.replace("Estación ", ""), "x": x, "y": y, "lon": redondear(e.longitud, 6), "lat": redondear(e.latitud, 6) })
         })
         .collect()
 }

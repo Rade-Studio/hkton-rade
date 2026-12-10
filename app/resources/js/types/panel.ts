@@ -49,6 +49,19 @@ export interface Inmueble {
     dir: string;
     /** clave de la visita para la familia (solo planeación y campo) */
     cl?: string;
+    /** coordenadas reales (solo planeación y campo) */
+    lon?: number;
+    lat?: number;
+}
+
+/** Polígonos de amenaza alta y media y el cauce de una zona, en lon/lat. */
+export interface ZonaGeo {
+    type: 'FeatureCollection';
+    features: {
+        type: 'Feature';
+        properties: { elemento: 'zona'; nivel: 'alta' | 'media' } | { elemento: 'cauce' };
+        geometry: { type: 'Polygon'; coordinates: number[][][] } | { type: 'LineString'; coordinates: number[][] };
+    }[];
 }
 
 export interface Zona {
@@ -73,6 +86,7 @@ export interface Zona {
     inm: number;
     crit: number;
     per: number;
+    geo?: ZonaGeo;
 }
 
 export interface FilaPlan {
@@ -145,6 +159,9 @@ export interface Barrio {
     pca: number | null;
     z: string[];
     loc: string | null;
+    /** centroide; solo en los barrios publicados */
+    lon?: number;
+    lat?: number;
 }
 
 export interface Estacion {
@@ -152,6 +169,8 @@ export interface Estacion {
     nom: string;
     x: number;
     y: number;
+    lon?: number;
+    lat?: number;
 }
 
 export interface Fuente {
@@ -183,6 +202,15 @@ export interface CondicionZona {
     dias: { fecha: string; nivel: NivelClima; texto: string }[];
     aviso: string | null;
     fuentes_usadas: string[];
+}
+
+/** Condición de hoy de una zona para la consulta pública. */
+export interface ClimaZona {
+    nivel: NivelClima;
+    etiqueta: string;
+    motivo: string;
+    /** ISO 8601 */
+    hora: string;
 }
 
 export interface MesTemporada {
@@ -235,4 +263,6 @@ export interface PanelDatos {
     /** mapa base de OpenStreetMap (ODbL) ya proyectado, como marcado SVG */
     base: string;
     cond: Condicion;
+    /** consulta pública: condición de hoy por variante de fuentes ('11', '01', '10', '00') y zona */
+    clima?: Record<string, Record<string, ClimaZona>>;
 }

@@ -5,8 +5,8 @@ import { AMZ, NIVC, RANK, consultado, fDia } from '../../../lib/clima';
 import type { CondicionZona, Fuente, NivelClima } from '../../../types/panel';
 import { EnviarAviso } from '../avisos/EnviarAviso';
 import { LeyendaClima, PC } from '../clima/PC';
-import { useEstado } from '../estado';
-import { MapaSvg, ZoomCtl } from '../MapaSvg';
+import { useClave, useEstado } from '../estado';
+import { MapaBase, ZoomCtl } from '../MapaBase';
 import { Origen } from '../Pastillas';
 
 /** Pestaña Condición de hoy (layout `condicion` de L01): cabecera con fuentes, mapa por estado y zonas. */
@@ -35,12 +35,6 @@ function useZonas(): CondicionZona[] {
     return d.cond.var[useClave()]
         .slice()
         .sort((a, b) => RANK[b.nivel] - RANK[a.nivel] || a.id_zona.localeCompare(b.id_zona));
-}
-
-/** Variante de Condición de hoy según las fuentes encendidas: '11', '01', '10' o '00'. */
-function useClave(): string {
-    const { fon } = useEstado();
-    return (fon.open_meteo ? '1' : '0') + (fon.nasa_power ? '1' : '0');
 }
 
 function Cabecera() {
@@ -83,7 +77,7 @@ function MapaCond({ zonas }: { zonas: CondicionZona[] }) {
     zonas.forEach((z) => (niv[z.id_zona] = z.nivel));
     return (
         <>
-            <MapaSvg zonas="estado" niv={niv} etq label="Condición de hoy por zona" onZona={setZona} />
+            <MapaBase zonas="estado" niv={niv} etq label="Condición de hoy por zona" onZona={setZona} />
             <LeyendaClima />
             <ZoomCtl />
         </>

@@ -1,4 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
+import type { Map as Mapa } from 'maplibre-gl';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { alCambiarLosDatos } from '../components/panel/datos/carga';
@@ -208,16 +209,15 @@ function VerComo({ rol, usuario }: { rol: Rol; usuario: Usuario | null }) {
 function Proveedor({ d, children }: { d: PanelDatos; children: ReactNode }) {
     // Campo y Ciudadanía reciben un recorte de DATA sin plan, meta ni prioridad (S3).
     const plan = useMemo(() => d.plan ?? [], [d.plan]);
-    const vb0 = useMemo(() => d.vb.split(' ').map(Number), [d.vb]);
     const [sel, setSel] = useState<number | null>(d.op?.[0] ?? null);
     const [zona, setZona] = useState(plan[0]?.z ?? Object.keys(d.zonas)[0] ?? '');
     const [f, setF] = useState(SIN_FILTROS);
     const [capa, setCapa] = useState<'puntos' | 'calor'>('puntos');
     const [cort, setCort] = useState(50);
     const [pres, setPres] = useState(d.meta?.costo ?? 0);
-    const [vb, setVb] = useState(vb0);
     const [abierto, setAbierto] = useState<Abierto>(null);
-    const arrastro = useRef(false);
+    const vista = useRef<EstadoPanel['vista']['current']>(null);
+    const mapas = useRef(new Set<Mapa>());
     const [fon, setFon] = useState({ open_meteo: true, nasa_power: true });
     const financ = useMemo(() => financiar(plan, pres), [plan, pres]);
     const cerrar = useCallback(() => setAbierto(null), []);
@@ -239,10 +239,8 @@ function Proveedor({ d, children }: { d: PanelDatos; children: ReactNode }) {
         financ,
         fon,
         setFon,
-        vb,
-        vb0,
-        setVb,
-        arrastro,
+        vista,
+        mapas,
         abrirFicha: (k) => setAbierto({ tipo: 'ficha', k }),
         abrirOrigen: (x) => setAbierto({ tipo: 'origen', f: x }),
     };

@@ -1,3 +1,4 @@
+import type { Map as Mapa } from 'maplibre-gl';
 import { createContext, useContext, type RefObject } from 'react';
 
 import type { Filtros } from '../../lib/panel';
@@ -27,12 +28,10 @@ export interface EstadoPanel {
     /** fuentes encendidas (se cambian en Fuentes de datos) */
     fon: Record<'open_meteo' | 'nasa_power', boolean>;
     setFon: (f: Record<'open_meteo' | 'nasa_power', boolean>) => void;
-    /** vista común de todos los mapas: [x, y, ancho, alto] */
-    vb: number[];
-    vb0: number[];
-    setVb: (vb: number[]) => void;
-    /** se acaba de arrastrar un mapa: el clic que sigue no elige nada */
-    arrastro: RefObject<boolean>;
+    /** cámara común de los mapas: se conserva al cambiar de pestaña */
+    vista: RefObject<{ center: [number, number]; zoom: number } | null>;
+    /** mapas abiertos que comparten cámara (la cortina del plan mueve los dos a la vez) */
+    mapas: RefObject<Set<Mapa>>;
     abrirFicha: (k: number) => void;
     abrirOrigen: (f: Fuente['id']) => void;
 }
@@ -43,4 +42,10 @@ export function useEstado(): EstadoPanel {
     const e = useContext(Estado);
     if (!e) throw new Error('useEstado fuera del panel');
     return e;
+}
+
+/** Variante de la condición de hoy según las fuentes encendidas: '11', '01', '10' o '00'. */
+export function useClave(): string {
+    const { fon } = useEstado();
+    return (fon.open_meteo ? '1' : '0') + (fon.nasa_power ? '1' : '0');
 }
