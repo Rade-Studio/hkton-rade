@@ -13,7 +13,7 @@ import { CargarHoja } from '../panel/secciones/Cargar';
 import { useZonas } from '../panel/secciones/Condicion';
 import { FuentesHoja } from '../panel/secciones/Fuentes';
 import { PlanExtras } from '../panel/secciones/Plan';
-import Visitas from '../panel/secciones/Visitas';
+import Visitas from './VisitasHoja';
 import { ClimaEsc, ClimaHoy, ClimaSep } from './Clima';
 
 export type Pest = 'resumen' | 'filtros' | 'prioridad' | 'plan' | 'clima' | 'datos' | 'visitas' | 'zona' | 'inmueble';
@@ -501,8 +501,8 @@ function Inmueble({ rol }: PropsHoja) {
     );
 }
 
-function VisitasHoja() {
-    return <Visitas hoja />;
+function VisitasHoja({ elegirInm }: PropsHoja) {
+    return <Visitas elegirInm={elegirInm} />;
 }
 
 export const HOJAS: Record<Pest, ComponentType<PropsHoja>> = {
