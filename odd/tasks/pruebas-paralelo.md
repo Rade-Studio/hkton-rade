@@ -16,8 +16,8 @@ Pruebas: `DB_CONNECTION=sqlite cargo test` en `app/` con los hilos por defecto, 
 
 | ID | Specs | Ruta | Commit |
 |---|---|---|---|
-| T1 | S2–S5 | Base aislada por prueba en `testing.rs` y la configuración de SQLite; cinco corridas completas en paralelo sin fallos | pendiente |
-| T2 | S6 | CI sin `--test-threads=1` | pendiente |
+| T1 | S2–S5 | Base aislada por prueba en `testing.rs` y la configuración de SQLite; cinco corridas completas en paralelo sin fallos | cbe4ff1 |
+| T2 | S6 | CI sin `--test-threads=1` | cbe4ff1 |
 
 ## Log
 
