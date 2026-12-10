@@ -8,6 +8,7 @@ pub mod herramientas;
 use std::time::{Duration, Instant};
 
 use laravel::http::client;
+use laravel::http::client::reqwest::redirect::Policy;
 use laravel::prelude::*;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -27,6 +28,10 @@ const INTENTOS: u32 = 5;
 /// El modelo gasta tokens de salida en su razonamiento aparte (Log L5): con poco margen, el JSON sale cortado.
 pub const MAX_TOKENS: u32 = 3000;
 const OBJECIONES: usize = 3;
+/// Cotas a lo que un servidor roto puede hacer guardar a la app.
+const LLAMADAS_POR_RESPUESTA: usize = 24;
+const TITULO_MAX: usize = 160;
+const TEXTO_MAX: usize = 1200;
 const TEMPERATURA: f64 = 0.2;
 const VEREDICTOS: [&str; 3] = ["aprobar", "aprobar_con_reservas", "revisar"];
 const GRAVEDADES: [&str; 3] = ["alta", "media", "baja"];
@@ -38,6 +43,7 @@ Reglas:
 - Lee la descripción de cada hecho al pie de la letra antes de usarlo y nunca afirmes lo contrario de un hecho.
 - No escribas cifras. Las marcas son solo para números: escribe {H1} donde va la cifra y la app pone el número; la unidad la escribes tú después, por ejemplo {H1} % o {H2} miles de pesos.
 - Un hecho cuyo valor es texto (sí o no, una zona, una lista de zonas, un nivel, un estado) se dice con tus palabras, sin marca, y se cita en la lista "hechos".
+- No escribas identificadores de hechos en la frase: los ids van solo en marcas {H3} y en la lista "hechos".
 - Los códigos de zona como ZD-01 sí puedes escribirlos.
 - Se descarta toda objeción o mejora con cifras escritas por ti o que cite un hecho que no existe.
 - Hasta tres objeciones, ordenadas por gravedad (alta, media, baja), y a lo sumo una mejora concreta, cada una con título, explicación en español sencillo y los hechos que la sostienen.
@@ -100,6 +106,7 @@ pub async fn consultar(config: &Ia, ctx: &Contexto<'_>, criterio: Criterio, mont
         json!({ "role": "system", "content": SISTEMA }),
         json!({ "role": "user", "content": pedido }),
     ];
+    let zonas = ctx.zonas_del_plan();
     let mut hechos = Hechos::default();
     let mut consultas: Vec<String> = Vec::new();
     let mut rondas = 0;
@@ -110,6 +117,9 @@ pub async fn consultar(config: &Ia, ctx: &Contexto<'_>, criterio: Criterio, mont
         let respuesta = chat(config, &modelo, &mensajes, con_herramientas, inicio).await?;
         let mensaje = &respuesta["choices"][0]["message"];
 
+        if mensaje["tool_calls"].as_array().is_some_and(|l| l.len() > LLAMADAS_POR_RESPUESTA) {
+            return Err(Fallo::Ilegible);
+        }
         if let Some(llamadas) = mensaje["tool_calls"].as_array().filter(|l| !l.is_empty() && con_herramientas) {
             rondas += 1;
             // Sin `reasoning_content`: el razonamiento del modelo no vuelve al servidor...
@@ -132,7 +142,7 @@ pub async fn consultar(config: &Ia, ctx: &Contexto<'_>, criterio: Criterio, mont
         }
 
         let contenido = mensaje["content"].as_str().unwrap_or_default();
-        if let Some(opinion) = leer_json(contenido).and_then(|v| verificar(&v, hechos.lista())) {
+        if let Some(opinion) = leer_json(contenido).and_then(|v| verificar(&v, hechos.lista(), &zonas)) {
             return Ok(Consulta {
                 opinion,
                 consultas,
@@ -158,6 +168,7 @@ pub async fn modelo(config: &Ia) -> Option<String> {
     let respuesta = client::get(format!("{url}/models"))
         .token(clave)
         .accept_json()
+        .configure_transport(|t| t.redirect(Policy::none()))
         .timeout(10.seconds())
         .ensure_successful()
         .await
@@ -185,6 +196,7 @@ async fn chat(config: &Ia, modelo: &str, mensajes: &[Value], con_herramientas: b
     let respuesta = client::post(format!("{url}/chat/completions"))
         .token(clave)
         .accept_json()
+        .configure_transport(|t| t.redirect(Policy::none()))
         .json(cuerpo)
         .timeout((restante.min(POR_PETICION).as_millis() as i64).milliseconds())
         .retry(INTENTOS, 3.seconds())
@@ -229,14 +241,14 @@ pub struct Opinion {
 /// forma pedida (sin veredicto válido). Descarta y cuenta cada objeción o mejora que cite un
 /// hecho inexistente, que no cite ninguno, sin forma válida o con dígitos fuera de una marca `{Hn}`
 /// (los códigos de zona como `ZD-01` se permiten). Las válidas de más de tres se recortan sin contarse.
-pub fn verificar(respuesta: &Value, hechos: &[Hecho]) -> Option<Opinion> {
+pub fn verificar(respuesta: &Value, hechos: &[Hecho], zonas: &[String]) -> Option<Opinion> {
     let veredicto = respuesta["veredicto"].as_str().filter(|v| VEREDICTOS.contains(v))?;
     let mut descartadas = 0;
 
     let mut objeciones = Vec::new();
     for o in respuesta["objeciones"].as_array().into_iter().flatten() {
         let gravedad = o["gravedad"].as_str().filter(|g| GRAVEDADES.contains(g));
-        match gravedad.ok_or(FORMA).and_then(|g| Ok((g, punto(o, hechos)?))) {
+        match gravedad.ok_or(FORMA).and_then(|g| Ok((g, punto(o, hechos, zonas)?))) {
             Ok((g, mut p)) => {
                 p.gravedad = Some(g.to_owned());
                 objeciones.push(p);
@@ -249,7 +261,7 @@ pub fn verificar(respuesta: &Value, hechos: &[Hecho]) -> Option<Opinion> {
 
     let mejora = match &respuesta["mejora"] {
         Value::Null => None,
-        m => punto(m, hechos).map_err(|motivo| descartar(&mut descartadas, motivo)).ok(),
+        m => punto(m, hechos, zonas).map_err(|motivo| descartar(&mut descartadas, motivo)).ok(),
     };
 
     let mut citados: Vec<&str> = Vec::new();
@@ -293,10 +305,12 @@ fn descartar(descartadas: &mut usize, motivo: &'static str) {
     tracing::info!(motivo, "Segunda opinión: se descartó una objeción o mejora.");
 }
 
-fn punto(v: &Value, hechos: &[Hecho]) -> Result<Punto, &'static str> {
+fn punto(v: &Value, hechos: &[Hecho], zonas: &[String]) -> Result<Punto, &'static str> {
+    let titulo = v["titulo"].as_str().map(str::trim).filter(|t| t.chars().count() <= TITULO_MAX).ok_or(FORMA)?;
+    let texto = v["texto"].as_str().map(str::trim).filter(|t| t.chars().count() <= TEXTO_MAX).ok_or(FORMA)?;
     let mut citados = Vec::new();
-    let titulo = sustituir(v["titulo"].as_str().ok_or(FORMA)?.trim(), hechos, &mut citados)?;
-    let texto = sustituir(v["texto"].as_str().ok_or(FORMA)?.trim(), hechos, &mut citados)?;
+    let titulo = sustituir(titulo, hechos, zonas, &mut citados)?;
+    let texto = sustituir(texto, hechos, zonas, &mut citados)?;
     if titulo.is_empty() || texto.is_empty() {
         return Err(FORMA);
     }
@@ -320,20 +334,35 @@ fn punto(v: &Value, hechos: &[Hecho]) -> Result<Punto, &'static str> {
     })
 }
 
-/// Pone el valor de cada `{Hn}`; error si cita un hecho que no está o si queda un dígito suelto.
-fn sustituir(texto: &str, hechos: &[Hecho], citados: &mut Vec<String>) -> Result<String, &'static str> {
+/// Pone el valor de cada `{Hn}`; error si cita un hecho que no está, si una marca no está suelta
+/// o si queda un dígito fuera de una marca o de un código de zona del plan.
+fn sustituir(texto: &str, hechos: &[Hecho], zonas: &[String], citados: &mut Vec<String>) -> Result<String, &'static str> {
     let c: Vec<char> = texto.chars().collect();
     let mut salida = String::with_capacity(texto.len());
     let mut k = 0;
     while k < c.len() {
         if let Some((id, fin)) = marca(&c, k) {
             let hecho = hechos.iter().find(|h| h.id == id).ok_or(INEXISTENTE)?;
+            if !suelta(&c, k, fin) {
+                return Err(SUELTA);
+            }
             salida.push_str(&hecho.valor);
             if !citados.contains(&id) {
                 citados.push(id);
             }
             k = fin;
-        } else if let Some(fin) = codigo_de_zona(&c, k) {
+        } else if let Some((ids, fin)) = cita(&c, k) {
+            for id in ids {
+                if !hechos.iter().any(|h| h.id == id) {
+                    return Err(INEXISTENTE);
+                }
+                if !citados.contains(&id) {
+                    citados.push(id);
+                }
+            }
+            salida.truncate(salida.trim_end_matches(' ').len());
+            k = fin;
+        } else if let Some(fin) = codigo_de_zona(&c, k, zonas) {
             salida.extend(&c[k..fin]);
             k = fin;
         } else if c[k].is_numeric() {
@@ -346,6 +375,39 @@ fn sustituir(texto: &str, hechos: &[Hecho], citados: &mut Vec<String>) -> Result
     Ok(salida)
 }
 
+/// Una cita `(H19)`, `(H1, H2)` o `(H1 y H2)` en `k`: sus ids y dónde termina. Solo ids con `H`
+/// mayúscula, sin espacios junto a los paréntesis; lo demás no es cita y sus dígitos quedan sueltos.
+fn cita(c: &[char], k: usize) -> Option<(Vec<String>, usize)> {
+    if c.get(k) != Some(&'(') {
+        return None;
+    }
+    let mut ids = Vec::new();
+    let mut i = k + 1;
+    loop {
+        if c.get(i) != Some(&'H') {
+            return None;
+        }
+        let digitos: String = c[i + 1..].iter().take_while(|d| d.is_ascii_digit()).collect();
+        if digitos.is_empty() {
+            return None;
+        }
+        ids.push(format!("H{digitos}"));
+        i += 1 + digitos.len();
+        let resto: String = c[i..c.len().min(i + 3)].iter().collect();
+        if resto.starts_with(')') {
+            return Some((ids, i + 1));
+        } else if resto.starts_with(", ") {
+            i += 2;
+        } else if resto.starts_with(',') {
+            i += 1;
+        } else if resto == " y " {
+            i += 3;
+        } else {
+            return None;
+        }
+    }
+}
+
 /// `{H12}` en `k`: el id y dónde termina.
 fn marca(c: &[char], k: usize) -> Option<(String, usize)> {
     if c.get(k) != Some(&'{') || c.get(k + 1) != Some(&'H') {
@@ -356,8 +418,23 @@ fn marca(c: &[char], k: usize) -> Option<(String, usize)> {
     (!digitos.is_empty() && c.get(fin) == Some(&'}')).then(|| (format!("H{digitos}"), fin + 1))
 }
 
-/// Un código de zona suelto (`ZD-01`, `ZI-5`) en `k`: dónde termina.
-fn codigo_de_zona(c: &[char], k: usize) -> Option<usize> {
+/// Una marca en `c[k..fin]` está suelta si no toca letra, dígito ni otra marca, no lleva `-`
+/// delante y ningún `.` o `,` la une a un dígito o a otra marca: así no se arman cifras como
+/// `{H1}{H2}`, `{H2}.{H1}` o `-{H1}`...
+fn suelta(c: &[char], k: usize, fin: usize) -> bool {
+    let pega = |x: Option<&char>| x.is_some_and(|x| x.is_alphanumeric() || *x == '{' || *x == '}');
+    let antes = k.checked_sub(1).and_then(|i| c.get(i));
+    let antes2 = k.checked_sub(2).and_then(|i| c.get(i));
+    let separador = |x: Option<&char>| matches!(x, Some('.' | ','));
+    !(pega(antes)
+        || antes == Some(&'-')
+        || (separador(antes) && pega(antes2))
+        || pega(c.get(fin))
+        || (separador(c.get(fin)) && pega(c.get(fin + 1))))
+}
+
+/// Un código de zona del plan (`ZD-01`), como palabra suelta, en `k`: dónde termina.
+fn codigo_de_zona(c: &[char], k: usize, zonas: &[String]) -> Option<usize> {
     let suelto = |i: usize| c.get(i).is_none_or(|x| !x.is_alphanumeric());
     if c[k] != 'Z' || (k > 0 && !suelto(k - 1)) {
         return None;
@@ -369,5 +446,6 @@ fn codigo_de_zona(c: &[char], k: usize) -> Option<usize> {
     }
     let digitos = c[guion + 1..].iter().take_while(|x| x.is_ascii_digit()).count();
     let fin = guion + 1 + digitos;
-    ((1..=3).contains(&digitos) && suelto(fin)).then_some(fin)
+    let codigo: String = c[k..fin].iter().collect();
+    ((1..=3).contains(&digitos) && suelto(fin) && zonas.contains(&codigo)).then_some(fin)
 }

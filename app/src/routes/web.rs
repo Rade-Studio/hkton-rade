@@ -40,8 +40,12 @@ pub fn routes(route: &mut Router) {
     route
         .post("/api/decisiones", decisiones::store)
         .middleware(Throttle::per_minute(6).bucket("decisiones"));
-    route.get("/api/ia", ia::index);
-    route.post("/api/ia", ia::store);
+    route
+        .get("/api/ia", ia::index)
+        .middleware(Throttle::per_minute(60).bucket("ia-estado"));
+    route
+        .post("/api/ia", ia::store)
+        .middleware(Throttle::per_minute(20).bucket("ia-interruptor"));
     route
         .post("/api/segunda-opinion", segundas_opiniones::store)
         .middleware(Throttle::per_minute(6).bucket("segunda-opinion"));

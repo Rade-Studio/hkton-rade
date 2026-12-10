@@ -125,3 +125,20 @@ Risk: item 2 (credencial de un servicio externo, rutas nuevas con permisos y dat
   - Un descarte en tres consultas, anotado como «cifra suelta».
   - Token: 0 apariciones en respuestas, base y registros. Campo y sin sesión: 403. Aprobar con la IA encendida: 201.
   - Sin prueba automática de navegador en el repo: el recorrido de la interfaz se hizo con un navegador sin cabeza fuera del repo.
+- **L11** Cierre de hallazgos del verificador y la revisión (2026-12-10):
+  - Una marca `{Hn}` debe ir suelta: se descarta como «cifra suelta» si toca una letra, un dígito u otra marca (`{` o `}`), si lleva `-` justo delante, o si un `.` o una `,` la une directamente a un dígito o a otra marca. Valen `{H1}.`, `{H1}, {H2}`, `({H1})`, `{H1} %`, `{H1}%`, `«{H1}»` y `de {H1} a {H2}`.
+  - Un código de zona solo vale si es una zona del plan de la versión activa (`Contexto::zonas_del_plan`, que `verificar` recibe); `ZD-450`, `ZZ-999` o `ZDX-01` son cifras sueltas.
+  - Las dos peticiones salientes no siguen redirecciones (`configure_transport(|t| t.redirect(Policy::none()))`, API confirmada en `laravel-rust-client` 0.3).
+  - Cotas: más de 24 llamadas a herramientas en una respuesta es una respuesta ilegible (503); título de más de 160 caracteres o texto de más de 1.200 se descarta como «forma inválida».
+  - `zonas()` quita repetidas aunque no estén juntas, conservando el primer orden.
+  - `GET /api/ia` 60 por minuto (cubeta `ia-estado`) y `POST /api/ia` 20 por minuto (cubeta `ia-interruptor`).
+  - Interfaz: un 503 muestra el `message` del servidor y solo sin él cae en `IA_OCUPADA`; el botón de reintento sigue para todo error.
+  - Tras nueve consultas reales: `comparar_estrategias` agrega «Número de zonas que financia «X»» (unidad `zonas`) tras la lista, para que el modelo no cuente zonas a mano.
+  - Una cita entre paréntesis con solo ids (`(H19)`, `(H1, H2)`, `(H1 y H2)`, `H` mayúscula, sin espacios junto a los paréntesis) se quita del texto con el espacio de antes y sus ids cuentan como citados; un id inexistente descarta con «hecho inexistente». Un id suelto en la frase, `(h1)`, `( H1 )` o `(H1 14)` siguen siendo cifras sueltas.
+  - Prompt: regla nueva «No escribas identificadores de hechos en la frase»; 1.864 caracteres.
+  - Se entrega en un solo PR (#64) aunque pasa de 400 líneas: servidor, interfaz y pruebas no sirven por separado.
+- **L12** Verificación, revisión y pasadas finales con el servidor real (2026-12-10):
+  - Revisión nativa (riesgo y fiabilidad) sobre 5ed2bfa..f22a24c: aprobada, con seis observaciones no bloqueantes. Verificador independiente: pasa con hallazgos; el principal, que dos marcas pegadas formaban una cifra que no es del motor (`{H1}{H2}` → «145»). Se cerraron los de S9, las redirecciones, los tamaños, las zonas repetidas, el límite de `/api/ia` y el mensaje del 503 en la interfaz.
+  - Tercera pasada, con la regla estricta: 4 descartes en 3 consultas. Un diagnóstico con una copia de construcción que anotaba el trozo descartado (no está en el repo) mostró que la regla estricta no descartó nada: el modelo contaba él mismo las zonas («financia solo 3 zonas») y citaba el id a secas («(H19)»). Por eso existen el hecho «Número de zonas que financia» y la cita entre paréntesis.
+  - Cuarta pasada: 7 consultas reales de 10 a 18 s, 1 descarte (el modelo escribió «58» en un título). La objeción que compara con «Mejor costo-beneficio» vuelve a salir: 3 zonas y 58 críticos frente a 8 zonas, 50 críticos y 292 personas. Token: 0 apariciones en respuestas, base y registros.
+  - No se hizo: pruebas de los tiempos de espera de 60 y 120 s, del 429 y de la interfaz en un navegador dentro del repo. Sin `QVAC_MODELO`, cada lectura de `/api/ia` consulta `/models`; en producción se fija la variable.

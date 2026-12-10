@@ -112,9 +112,20 @@ describe('llamadas', () => {
         expect(init.body).toBe('{"encendida":true}');
     });
 
+    test('un 503 muestra el message del servidor y, sin él, IA_OCUPADA', async () => {
+        vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=abc' });
+        const ilegible = 'El servidor de IA respondió algo que no se pudo leer. Intenta de nuevo; puedes aprobar sin la segunda opinión.';
+        responder(503, { message: ilegible });
+        expect(await pedirSegundaOpinion(45000000, 'criticos')).toBe(ilegible);
+        responder(503, {});
+        expect(await pedirSegundaOpinion(45000000, 'criticos')).toBe(IA_OCUPADA);
+        vi.stubGlobal('fetch', vi.fn(async () => new Response('The server is busy', { status: 503 })));
+        expect(await pedirSegundaOpinion(45000000, 'criticos')).toBe(IA_OCUPADA);
+    });
+
     test('segunda opinión: 503, 422, message y éxito', async () => {
         vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=abc' });
-        responder(503, { message: 'The server is busy, try again later' });
+        responder(503, {});
         expect(await pedirSegundaOpinion(45000000, 'criticos')).toBe(IA_OCUPADA);
         responder(422, { errors: { ia: ['La IA está apagada.'] } });
         expect(await pedirSegundaOpinion(45000000, 'criticos')).toBe('La IA está apagada.');

@@ -65,6 +65,17 @@ impl<'a> Contexto<'a> {
     ) -> Self {
         Self { motor, vista, ultimas, monto, criterio }
     }
+
+    /// Códigos de zona del plan de la versión activa, sin repetir.
+    pub fn zonas_del_plan(&self) -> Vec<String> {
+        let mut zonas: Vec<String> = Vec::new();
+        for p in &self.motor.plan.zonas {
+            if !zonas.contains(&p.zona) {
+                zonas.push(p.zona.clone());
+            }
+        }
+        zonas
+    }
 }
 
 /// Definiciones para `tools` de `/chat/completions`.
@@ -141,6 +152,12 @@ fn comparar_estrategias(ctx: &Contexto, hechos: &mut Hechos) -> Vec<Value> {
             e.zonas.iter().map(|z| z.zona.as_str()).collect::<Vec<_>>().join(", ")
         };
         lista.push(hechos.agregar(H, format!("Zonas que financia «{nombre}»"), zonas, "zonas"));
+        lista.push(hechos.agregar(
+            H,
+            format!("Número de zonas que financia «{nombre}»"),
+            e.zonas.len().to_string(),
+            "zonas",
+        ));
         lista.push(hechos.agregar(
             H,
             format!("¿Se puede aprobar «{nombre}»?"),
@@ -297,9 +314,12 @@ fn zonas(ctx: &Contexto, args: &Value) -> Vec<String> {
         .flatten()
         .filter_map(Value::as_str)
         .filter(|z| del_plan(z))
-        .map(str::to_owned)
-        .collect();
-    pedidas.dedup();
+        .fold(Vec::new(), |mut vistas: Vec<String>, z| {
+            if !vistas.iter().any(|v| v == z) {
+                vistas.push(z.to_owned());
+            }
+            vistas
+        });
     if pedidas.is_empty() {
         pedidas = decisiones::calcular(ctx.motor, ctx.criterio, ctx.monto, &ctx.ultimas)
             .zonas

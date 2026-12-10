@@ -128,7 +128,7 @@ export async function cambiarIa(encendida: boolean): Promise<EstadoIa | string> 
     return fallo(r, 'Solo Planeación puede encender o apagar la IA.', 'No se pudo cambiar la IA.');
 }
 
-/** POST /api/segunda-opinion. La opinión o el mensaje para mostrar; 503 es `IA_OCUPADA`. */
+/** POST /api/segunda-opinion. La opinión o el mensaje para mostrar; un 503 trae el `message` del servidor o, sin él, `IA_OCUPADA`. */
 export async function pedirSegundaOpinion(monto: number, criterio: Criterio): Promise<SegundaOpinion | string> {
     const r = await fetch('/api/segunda-opinion', {
         method: 'POST',
@@ -140,7 +140,10 @@ export async function pedirSegundaOpinion(monto: number, criterio: Criterio): Pr
         const c = (await r.json().catch(() => null)) as SegundaOpinion | null;
         return c && Array.isArray(c.objeciones) && Array.isArray(c.hechos) ? c : 'La respuesta de la IA llegó incompleta.';
     }
-    if (r.status === 503) return IA_OCUPADA;
+    if (r.status === 503) {
+        const c = (await r.json().catch(() => null)) as { message?: unknown } | null;
+        return typeof c?.message === 'string' && c.message ? c.message : IA_OCUPADA;
+    }
     return fallo(r, 'Solo Planeación puede pedir una segunda opinión.', 'No se pudo obtener la segunda opinión.');
 }
 

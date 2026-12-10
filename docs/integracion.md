@@ -52,7 +52,7 @@ Contrato de la API (rutas reales de `app/src/routes/web.rs` y `app/src/routes/ap
 | `POST /api/visitas` | Campo y Planeación; 20 por minuto | Visita guardada |
 | `GET /api/estrategias?monto=` | Planeación; 60 por minuto | Las tres estrategias con el mismo monto (miles de pesos) |
 | `POST /api/decisiones` | Planeación; 6 por minuto | Decisión y una intervención `aprobada` por zona (ver `decision-del-plan.md`) |
-| `GET /api/ia`, `POST /api/ia` | Planeación | Estado del interruptor de la IA; encenderla o apagarla |
+| `GET /api/ia`, `POST /api/ia` | Planeación; 60 y 20 por minuto | Estado del interruptor de la IA; encenderla o apagarla |
 | `POST /api/segunda-opinion` | Planeación, con la IA encendida; 6 por minuto | Objeciones y una mejora con cifras del motor (ver `arquitectura-ia.md`) |
 | `GET /api/intervenciones` | Planeación: todo; Campo: zona, medida y estado de las activas | Decisiones, cronología y las tres cifras |
 | `POST /api/intervenciones/{id}/avanzar` | Planeación (en ejecución, cancelada); Campo (verificada, con nota); 20 por minuto | Nuevo estado |

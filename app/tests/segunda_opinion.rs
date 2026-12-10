@@ -444,6 +444,10 @@ fn hecho(id: &str, valor: &str) -> Hecho {
     }
 }
 
+fn zonas_plan() -> Vec<String> {
+    ["ZD-01", "ZI-05"].map(str::to_owned).to_vec()
+}
+
 fn objecion(texto: &str) -> Value {
     json!({ "veredicto": "revisar", "objeciones": [{ "titulo": "T", "gravedad": "alta", "texto": texto, "hechos": [] }], "mejora": null })
 }
@@ -451,7 +455,7 @@ fn objecion(texto: &str) -> Value {
 #[test]
 fn la_verificacion_resiste_entradas_adversariales() {
     let hechos = vec![hecho("H1", "14"), hecho("H2", "5"), hecho("H3", "39.299.500")];
-    let caso = |texto: &str| verificar(&objecion(texto), &hechos).unwrap();
+    let caso = |texto: &str| verificar(&objecion(texto), &hechos, &zonas_plan()).unwrap();
 
     let ok = caso("De los {H1} críticos de ZD-01, {H2} no son firmes.");
     assert_eq!(ok.descartadas, 0);
@@ -469,7 +473,7 @@ fn la_verificacion_resiste_entradas_adversariales() {
     // Dígitos que no son ASCII y cifras en el título.
     assert_eq!(caso("Unos ٣ críticos y {H1}.").descartadas, 1);
     let titulo = json!({ "veredicto": "revisar", "objeciones": [{ "titulo": "5 zonas", "gravedad": "alta", "texto": "{H1}", "hechos": [] }], "mejora": null });
-    assert_eq!(verificar(&titulo, &hechos).unwrap().descartadas, 1);
+    assert_eq!(verificar(&titulo, &hechos, &zonas_plan()).unwrap().descartadas, 1);
     // Códigos de zona permitidos.
     let zonas = caso("ZD-01 y ZI-05 suman {H1} críticos.");
     assert_eq!(zonas.descartadas, 0);
@@ -482,11 +486,11 @@ fn la_verificacion_resiste_entradas_adversariales() {
     assert_eq!(caso("Son {H1 } críticos.").descartadas, 1);
     // Un hecho declarado que no existe, aunque el texto no lo marque.
     let declarado = json!({ "veredicto": "revisar", "objeciones": [{ "titulo": "T", "gravedad": "alta", "texto": "Revisar {H1}.", "hechos": ["H7"] }], "mejora": null });
-    assert_eq!(verificar(&declarado, &hechos).unwrap().descartadas, 1);
+    assert_eq!(verificar(&declarado, &hechos, &zonas_plan()).unwrap().descartadas, 1);
     // Sin hechos citados no hay objeción que sostener.
     assert_eq!(caso("Esto no me convence.").descartadas, 1);
     // Sin hechos en la consulta, toda marca es desconocida.
-    let vacia = verificar(&objecion("Son {H1}."), &[]).unwrap();
+    let vacia = verificar(&objecion("Son {H1}."), &[], &zonas_plan()).unwrap();
     assert_eq!((vacia.descartadas, vacia.objeciones.len(), vacia.hechos.len()), (1, 0, 0));
     // Solo los citados vuelven.
     assert_eq!(caso("Son {H3}.").hechos.iter().map(|h| h.id.as_str()).collect::<Vec<_>>(), vec!["H3"]);
@@ -505,15 +509,15 @@ fn la_verificacion_ordena_limita_y_rechaza_respuestas_sin_forma() {
         ],
         "mejora": { "titulo": "m", "texto": "Financiar {H1}.", "hechos": ["H1"] },
     });
-    let v = verificar(&cuatro, &hechos).unwrap();
+    let v = verificar(&cuatro, &hechos, &zonas_plan()).unwrap();
     let titulos: Vec<&str> = v.objeciones.iter().map(|o| o.titulo.as_str()).collect();
     assert_eq!(titulos, vec!["b", "d", "c"]);
     assert_eq!(v.descartadas, 0, "las válidas de más se recortan sin contarse");
     assert_eq!(v.mejora.as_ref().unwrap().texto, "Financiar 14.");
 
-    assert!(verificar(&json!({ "veredicto": "quizas", "objeciones": [] }), &hechos).is_none());
-    assert!(verificar(&json!("texto"), &hechos).is_none());
-    let sin_objeciones = verificar(&json!({ "veredicto": "aprobar", "objeciones": [], "mejora": null }), &hechos).unwrap();
+    assert!(verificar(&json!({ "veredicto": "quizas", "objeciones": [] }), &hechos, &zonas_plan()).is_none());
+    assert!(verificar(&json!("texto"), &hechos, &zonas_plan()).is_none());
+    let sin_objeciones = verificar(&json!({ "veredicto": "aprobar", "objeciones": [], "mejora": null }), &hechos, &zonas_plan()).unwrap();
     assert!(sin_objeciones.objeciones.is_empty() && sin_objeciones.mejora.is_none());
 
     assert_eq!(leer_json("```json\n{\"a\": 1}\n```"), Some(json!({ "a": 1 })));
@@ -791,5 +795,137 @@ async fn los_hechos_dicen_sobrante_costo_y_debilidades_sin_anios(_app: Applicati
         .unwrap()
         .to_owned();
     assert!(calidad.contains("debilidad"), "{calidad}");
+    Ok(())
+}
+
+// ------------------------------------------------------------------ marcas sueltas y zonas del plan (S9)
+
+#[test]
+fn las_marcas_no_se_pegan_para_formar_cifras() {
+    let h = vec![hecho("H1", "14"), hecho("H2", "5")];
+    for t in [
+        "{H1}{H2} críticos.",
+        "{H2}.{H1} %",
+        "{H2},{H1}",
+        "-{H1}",
+        "ZD-{H2} y {H1}",
+        "ZD-450 y {H1}",
+        "ZZ-999 y {H1}",
+        "ZDX-01 y {H1}",
+        "Son {H1}a críticos.",
+        "Son a{H1} críticos.",
+        "Son 1{H1} críticos.",
+        "Son {H1}.5 críticos.",
+        "Son {H1},{H2} críticos.",
+    ] {
+        assert_eq!(verificar(&objecion(t), &h, &zonas_plan()).unwrap().descartadas, 1, "{t}");
+    }
+    for (t, esperado) in [
+        ("Son {H1}.", "Son 14."),
+        ("{H1}, {H2} y nada más", "14, 5 y nada más"),
+        ("Pasa ({H1}) en ZD-01", "Pasa (14) en ZD-01"),
+        ("Un {H1} % y un {H2}%", "Un 14 % y un 5%"),
+        ("Dice «{H1}» en ZI-05.", "Dice «14» en ZI-05."),
+        ("De {H2} a {H1} críticos", "De 5 a 14 críticos"),
+    ] {
+        let v = verificar(&objecion(t), &h, &zonas_plan()).unwrap();
+        assert_eq!(v.descartadas, 0, "{t}");
+        assert_eq!(v.objeciones[0].texto, esperado);
+    }
+}
+
+#[test]
+fn titulos_y_textos_demasiado_largos_se_descartan() {
+    let h = vec![hecho("H1", "14")];
+    let largo = |titulo: String, texto: String| {
+        json!({ "veredicto": "revisar", "objeciones": [{ "titulo": titulo, "gravedad": "alta", "texto": texto, "hechos": ["H1"] }], "mejora": null })
+    };
+    let ok = verificar(&largo("t".repeat(160), format!("{} {{H1}}", "a".repeat(1194))), &h, &zonas_plan()).unwrap();
+    assert_eq!(ok.descartadas, 0);
+    assert_eq!(verificar(&largo("t".repeat(161), "{H1}".into()), &h, &zonas_plan()).unwrap().descartadas, 1);
+    assert_eq!(verificar(&largo("t".into(), format!("{} {{H1}}", "a".repeat(1196))), &h, &zonas_plan()).unwrap().descartadas, 1);
+}
+
+#[laravel::test(app = con_ia)]
+async fn mas_de_24_llamadas_en_una_respuesta_es_ilegible(app: Application) -> laravel::Result<()> {
+    let planeacion = usuario(Rol::Planeacion).await?;
+    let muchas = (0..25).map(|k| llamada(&format!("x{k}"), "condicion_de_hoy", json!({}))).collect();
+    let http = client::fake()
+        .with(URL_CHAT, client::sequence().push(con_herramientas(muchas)))
+        .prevent_stray_requests();
+    encender(&app, &planeacion).await;
+
+    let response = pedir(&app, &planeacion).await;
+    response.assert_status(503);
+    assert_eq!(
+        response.json()["message"],
+        "El servidor de IA respondió algo que no se pudo leer. Intenta de nuevo; puedes aprobar sin la segunda opinión."
+    );
+    assert_eq!(chats(&http).len(), 1);
+    app.assert_database_count("segundas_opiniones", 0).await;
+    Ok(())
+}
+
+#[laravel::test]
+async fn las_zonas_repetidas_se_quitan_aunque_no_esten_juntas(_app: Application) -> laravel::Result<()> {
+    let panel = laravel::resolve::<Panel>().await?;
+    let actual = panel.actual();
+    let ctx = contexto_de(&actual);
+    let mut hechos = Hechos::default();
+    herramientas::ejecutar(&ctx, "robustez_de_zonas", &json!({ "zonas": ["ZD-01", "ZI-05", "ZD-01"] }), &mut hechos);
+    let zonas: Vec<&str> = hechos
+        .lista()
+        .iter()
+        .filter_map(|h| h.texto.strip_prefix("Críticos de "))
+        .collect();
+    assert_eq!(zonas, vec!["ZD-01", "ZI-05"]);
+    assert_eq!(ctx.zonas_del_plan().iter().filter(|z| *z == "ZD-01").count(), 1);
+    Ok(())
+}
+
+// ------------------------------------------------------------------ citas entre paréntesis y número de zonas (S9, S10, Log L11)
+
+#[test]
+fn una_cita_entre_parentesis_se_quita_y_cuenta_como_citada() {
+    let h = vec![hecho("H1", "14"), hecho("H2", "5")];
+    for (t, esperado, ids) in [
+        ("Su nivel es «atención» (H1), pero sigue.", "Su nivel es «atención», pero sigue.", vec!["H1"]),
+        ("Financia muchas zonas (H1, H2).", "Financia muchas zonas.", vec!["H1", "H2"]),
+        ("Financia muchas zonas (H1 y H2).", "Financia muchas zonas.", vec!["H1", "H2"]),
+        ("Son {H1} críticos (H2).", "Son 14 críticos.", vec!["H1", "H2"]),
+    ] {
+        let v = verificar(&objecion(t), &h, &zonas_plan()).unwrap();
+        assert_eq!(v.descartadas, 0, "{t}");
+        assert_eq!(v.objeciones[0].texto, esperado);
+        assert_eq!(v.objeciones[0].hechos, ids);
+    }
+    for t in ["Nivel alto (H99).", "Nivel alto (H1 14).", "Nivel alto (H1) 3.", "Nivel alto H1.", "H13 lista zonas", "Nivel alto (h1).", "Nivel alto ( H1 )."] {
+        assert_eq!(verificar(&objecion(t), &h, &zonas_plan()).unwrap().descartadas, 1, "{t}");
+    }
+}
+
+#[test]
+fn el_prompt_prohibe_ids_en_la_frase() {
+    use app::services::segunda_opinion::SISTEMA;
+    assert!(SISTEMA.contains("No escribas identificadores de hechos en la frase"), "{SISTEMA}");
+    assert!(SISTEMA.chars().count() < 2200);
+}
+
+#[laravel::test]
+async fn comparar_estrategias_da_el_numero_de_zonas_tras_la_lista(_app: Application) -> laravel::Result<()> {
+    let panel = laravel::resolve::<Panel>().await?;
+    let actual = panel.actual();
+    let ctx = contexto_de(&actual);
+    let mut hechos = Hechos::default();
+    herramientas::ejecutar(&ctx, "comparar_estrategias", &json!({}), &mut hechos);
+    let lista = hechos.lista();
+    for c in Criterio::TODOS {
+        let k = lista.iter().position(|h| h.texto == format!("Zonas que financia «{}»", c.nombre())).unwrap();
+        let n = &lista[k + 1];
+        assert_eq!(n.texto, format!("Número de zonas que financia «{}»", c.nombre()));
+        assert_eq!(n.unidad, "zonas");
+        let esperado = if lista[k].valor == "ninguna" { 0 } else { lista[k].valor.split(", ").count() };
+        assert_eq!(n.valor, esperado.to_string());
+    }
     Ok(())
 }
