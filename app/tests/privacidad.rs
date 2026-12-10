@@ -628,3 +628,49 @@ fn las_viviendas_sin_puntaje_no_cuentan_en_el_nivel_despues_del_plan() {
     );
     assert!(panel([sin.clone(), sin].concat())["zonas"]["ZI-01"]["plan"]["np"].is_null());
 }
+
+#[laravel::test]
+async fn el_boletin_publico_va_dentro_de_la_zona_y_solo_con_agregados(app: Application) -> laravel::Result<()> {
+    use std::time::Instant;
+
+    use app::models::{Boletin, Criterio, Decision, EstadoBoletin, EstadoIntervencion, Intervencion};
+    use app::services::boletines::{self, Zona};
+    use laravel::db::Json as JsonColumna;
+    use laravel::model::create;
+
+    let actual = laravel::resolve::<Panel>().await?.actual();
+    let zona_id = actual.motor().unwrap().plan.zonas[0].zona.clone();
+    let decision = create!(Decision {
+        version: actual.v, criterio: Criterio::Criticos, monto: 1, gasto: 1, criticos_antes: 0, criticos_despues: 0,
+        personas: 0, menores_5: 0, adultos_mayores: 0, discapacidad: 0, nota: Some("Nota interna".to_owned()), user_id: None::<u64>,
+    })
+    .await?;
+    let intervencion = create!(Intervencion {
+        decision_id: decision.id, zona: zona_id.clone(), medida: "obra".to_owned(), costo: 987_654, estado: EstadoIntervencion::Aprobada,
+    })
+    .await?;
+    let zona = Zona::de(actual.motor().unwrap(), &intervencion);
+    let redaccion = boletines::con_plantilla(&zona, boletines::SIN_SERVIDOR, Instant::now());
+    create!(Boletin {
+        version: actual.v, decision_id: decision.id, zona: zona_id.clone(), estado: EstadoBoletin::Publicado,
+        contenido: JsonColumna(boletines::contenido(&zona, &redaccion)), modelo: None::<String>, origen: None::<String>, ms: 0,
+        creado_por: None::<u64>, publicado_por: None::<u64>, publicado_en: Some(laravel::now()),
+    })
+    .await?;
+
+    let response = app.get("/api/panel").await;
+    response.assert_ok();
+    let datos = response.json();
+    assert_solo_agregados(&datos);
+    let boletin = &datos["zonas"][zona_id.as_str()]["boletin"];
+    assert_eq!(
+        claves(boletin),
+        ["acciones", "con_ia", "cuando_llamar", "publicado_en", "que_haremos", "resumen", "titulo"]
+    );
+    assert_eq!(boletin["con_ia"], false);
+    let texto = boletin.to_string();
+    for prohibido in ["987654", "987.654", "Nota interna", "sms", "\"id\"", "modelo", "publicado_por"] {
+        assert!(!texto.contains(prohibido), "el boletín público contiene {prohibido}");
+    }
+    Ok(())
+}

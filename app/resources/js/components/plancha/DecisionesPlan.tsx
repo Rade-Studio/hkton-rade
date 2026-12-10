@@ -27,9 +27,13 @@ import {
 } from '../../lib/decisiones';
 import { fmt } from '../../lib/panel';
 
+/** Intervenciones con boletín posible (S9). */
+const ACTIVAS: EstadoIntervencion[] = ['aprobada', 'en_ejecucion', 'verificada'];
+
 /** Una cifra, o una raya cuando el servidor no pudo calcularla. */
 const cifra = (n: number | null) => (n == null ? '—' : fmt(n));
 import { EnviarAviso } from '../panel/avisos/EnviarAviso';
+import { BoletinesDecision } from './Boletines';
 import { useEstado } from '../panel/estado';
 
 export function PastillaEstado({ estado }: { estado: EstadoIntervencion }) {
@@ -470,6 +474,9 @@ function Seguimiento({
                                         </li>
                                     ))}
                                 </ul>
+                                {d.intervenciones.some((i) => ACTIVAS.includes(i.estado)) && (
+                                    <BoletinesDecision decision={d.id} />
+                                )}
                             </li>
                         ))}
                 </ol>

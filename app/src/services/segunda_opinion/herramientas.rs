@@ -3,7 +3,6 @@
 
 use std::collections::BTreeMap;
 
-use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::models::{Criterio, EstadoIntervencion};
@@ -11,26 +10,7 @@ use crate::services::avisos::CONDICION;
 use crate::services::decisiones::{self, con_puntos, miles};
 use crate::services::panel::Motor;
 
-/// Un hecho del motor: el modelo lo cita como `{H3}` y la app pone `valor`.
-#[derive(Debug, Clone, Serialize, PartialEq)]
-pub struct Hecho {
-    pub id: String,
-    pub texto: String,
-    /// Ya formateado, sin la unidad.
-    pub valor: String,
-    pub unidad: String,
-    pub herramienta: String,
-    /// `"estrategia"`, `"zona"` o `"general"` (plan-amplio S5).
-    pub tipo: String,
-    /// El nombre de la estrategia o el código de zona; `None` en los generales.
-    pub sujeto: Option<String>,
-    /// La descripción sin el sujeto, por ejemplo «Críticos que quedan».
-    pub medida: String,
-    /// Si el valor es una cifra. Solo una cifra puede ir en una marca `{Hn}`; los de texto (sí o
-    /// no, una zona, una lista de zonas, un nivel, un estado) solo se citan. Nunca sale del servidor.
-    #[serde(skip)]
-    pub numerico: bool,
-}
+pub use crate::services::ia::marcas::Hecho;
 
 /// De qué habla un hecho: lo fija quien lo crea, nunca se saca de vuelta de la descripción.
 enum Sujeto<'s> {

@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use crate::models::{PanelPolicy, Rol, User};
-use crate::services::decisiones;
+use crate::services::{boletines, decisiones};
 use crate::services::panel::{Panel, agregar_estados};
 
 #[laravel::query]
@@ -44,5 +44,8 @@ pub async fn show(auth: Auth<User>, Query(consulta): Query<VerComo>) -> laravel:
     }
     let mut datos = actual.vista(vista).clone();
     agregar_estados(&mut datos, &ultimas);
+    if let Err(error) = boletines::agregar_publicados(&mut datos, actual.v, &ultimas).await {
+        laravel::report(error);
+    }
     Ok(Json(datos).into_response())
 }
