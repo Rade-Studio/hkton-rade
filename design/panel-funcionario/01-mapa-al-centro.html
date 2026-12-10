@@ -153,6 +153,11 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 .fam-in::placeholder{color:var(--texto-suave);opacity:0.8}
 .fam-in:focus{border-color:var(--color-foco)}
 .fam-clave{max-width:280px}
+.fam-campo>.fam-paso{font-size:16px;font-weight:700}
+.fam-campo>.fam-paso-2{font-size:14px}
+.fam-bloque{display:grid;gap:12px;padding-top:16px;border-top:1px solid var(--borde)}
+.fam-aviso{color:var(--texto)}
+.fam [hidden]{display:none}
 .fam-acc{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .fam-acc .btn{min-height:44px;padding:10px 20px}
 .cbx{position:relative}
@@ -426,15 +431,17 @@ const AM_ICO={inundacion:'M12 3s-5 5.6-5 9a5 5 0 0 0 10 0c0-3.4-5-9-5-9zM3 20c1.
 const icoAm=t=>`<span class="ico-am am-${t}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${AM_ICO[t]}"/></svg></span>`;
 const MEDF={reubicar:'Reubicar',obra:'Mitigar con obra',mejoramiento:'Mitigar: mejoramiento',vigilar:'Vigilar y controlar ocupación',comunicar:'Comunicar'};
 // Simula POST /api/vivienda con los datos del lienzo (en la app responde el servidor; sin clave no mira la dirección)
-function consultaFam(zona){const f=ST.fam,b=D.barrios.find(x=>mismoB(x.b,f.barrio)),dir=fmtDir(f.dir),clave=f.clave.trim();
+function consultaFam(zona){const f=ST.fam,b=D.barrios.find(x=>mismoB(x.b,f.barrio)),clave=f.clave.trim(),dir=clave?fmtDir(f.dir):'';
   if(f.barrio.trim()&&!b)return{estado:'error',message:'Elige tu barrio de la lista.'};
   if(clave&&!dir)return{estado:'error',message:'Escribe la dirección de tu vivienda.'};
   if(clave.length===8){const i=D.inm.find(i=>fmtDir(leerDir(i.dir))===dir);if(i)return{estado:'vivienda',z:i.z,i}}
-  const zs=b?b.z.filter(z=>D.zonas[z]):null,z=zona||(zs&&zs.length===1?zs[0]:null);
+  const zs=b&&b.z.some(z=>D.zonas[z])?b.z.filter(z=>D.zonas[z]):null,z=zona||(zs&&zs.length===1?zs[0]:null);
   if(z&&D.zonas[z])return{estado:'zona',z,message:clave?'La clave no coincide.':''};
-  return{estado:'elige_zona',zonas:Object.keys(D.zonas).filter(id=>!zs||zs.includes(id)),message:clave?'La clave no coincide. Elige tu zona.':zs?'Tu barrio está en varias zonas. Elige la tuya.':dir?'No pudimos ubicar tu dirección sin la clave. Elige tu zona.':'Elige la zona donde está tu vivienda.'}}
+  return{estado:'elige_zona',zonas:Object.keys(D.zonas).filter(id=>!zs||zs.includes(id)),message:clave?'La clave no coincide con esa dirección. Revisa la clave o elige tu zona.':zs?'Tu barrio está en varias zonas. Elige la tuya.':b?'Elige la zona donde está tu vivienda.':'Para ver tu zona, elige tu barrio o tu zona abajo. Para ver tu casa, usa la clave de la visita.'}}
 function famAyuda(){const b=D.barrios.find(x=>mismoB(x.b,ST.fam.barrio));
   return b?(b.z.length===1?`Tu zona: <b>${b.z[0]}</b> · ${esc(D.zonas[b.z[0]]?D.zonas[b.z[0]].nom:'')}`:`Este barrio está en ${b.z.length} zonas: te pediremos elegir la tuya.`):'Sin barrio te mostramos todas las zonas para que elijas la tuya.'}
+function famForm(){const f=ST.fam,con=f.clave.trim()!=='',sin=!con&&fmtDir(f.dir)!=='';
+  $('#dir-campos').hidden=!con;$('#dir-sin').hidden=con;$('#dir-aviso').hidden=!sin;$('#fam-btn').textContent=con?'Ver mi vivienda':'Ver mi zona'}
 function famLista(){const f=ST.fam,op=filtrarB(f.barrio),vis=f.abierto&&op.length>0,i=$('#barrio'),q=plegar(f.barrio).trim();
   i.setAttribute('aria-expanded',vis);if(vis&&f.activo>=0)i.setAttribute('aria-activedescendant','barrio-op-'+f.activo);else i.removeAttribute('aria-activedescendant');
   const res=t=>{const k=q?plegar(t).indexOf(q):-1;return k<0?esc(t):esc(t.slice(0,k))+'<mark>'+esc(t.slice(k,k+q.length))+'</mark>'+esc(t.slice(k+q.length))};
@@ -456,16 +463,17 @@ function fichaFam(r){const z=D.zonas[r.z],q=D.fichas[z.tipo],i=r.i;
 function zonasFam(r){return `<section class="zc-g" aria-labelledby="zc-titulo"><div><h2 id="zc-titulo">Elige tu zona</h2><p class="et" role="status">${r.message}</p></div>${['inundacion','deslizamiento','incendio_forestal'].map(t=>{const g=r.zonas.filter(id=>D.zonas[id].tipo===t);
   return g.length?`<section class="zc-grupo" aria-labelledby="zc-${t}"><h3 id="zc-${t}">${icoAm(t)}${TIPO[t]} <span class="et">· ${g.length}</span></h3><ul class="zc-lista">${g.map(id=>{const z=D.zonas[id];return `<li><button type="button" class="zc" data-zc="${id}"><span class="zc-id num">${id}</span><b>${esc(z.nom)}</b><span class="zc-pca"><span class="num">${z.pca} %</span> en riesgo alto o crítico</span><span class="barra"><span style="width:${z.pca}%"></span></span><span class="zc-ir">Ver mi zona →</span></button></li>`}).join('')}</ul></section>`:''}).join('')}</section>`}
 function fFamilia(el){const f=ST.fam,r=f.r;
-  el.innerHTML=`<div class="fam"><div><h1>Mi vivienda</h1><p class="et">Elige tu barrio para ver el riesgo de tu zona y qué hacer. Si el funcionario te dejó una clave en la visita, escribe también tu dirección para ver la ficha de tu vivienda.</p></div>
-  <form class="card fam-f" data-fam><div class="fam-campo"><label for="barrio">Barrio</label><div class="cbx"><input id="barrio" class="fam-in" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="barrio-lista" aria-describedby="barrio-ayuda" autocomplete="off" spellcheck="false" placeholder="Escribe las primeras letras, p. ej. porv" value="${esc(f.barrio)}"></div><p id="barrio-ayuda" class="fam-ayuda">${famAyuda()}</p></div>
-  <fieldset class="dir"><legend>Dirección de tu vivienda <span class="et">· con la clave</span></legend><div class="dir-g"><label class="dir-via">Vía<select class="fam-in" data-dir="via">${VIAS.map(v=>`<option${v===f.dir.via?' selected':''}>${v}</option>`).join('')}</select></label>
+  el.innerHTML=`<div class="fam"><div><h1>Mi vivienda</h1><p class="et">Elige tu barrio para ver el riesgo de tu zona y qué hacer. Si te dejaron una clave en la visita, escríbela con tu dirección para ver la ficha de tu casa.</p></div>
+  <form class="card fam-f" data-fam><div class="fam-campo"><label for="barrio" class="fam-paso">1. Tu barrio</label><p class="fam-ayuda">Con tu barrio te mostramos el riesgo de tu zona y qué hacer.</p><div class="cbx"><input id="barrio" class="fam-in" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="barrio-lista" aria-describedby="barrio-ayuda" autocomplete="off" spellcheck="false" placeholder="Escribe las primeras letras, p. ej. porv" value="${esc(f.barrio)}"></div><p id="barrio-ayuda" class="fam-ayuda">${famAyuda()}</p></div>
+  <div class="fam-bloque"><div class="fam-campo fam-clave"><label for="cod" class="fam-paso fam-paso-2">2. ¿Te dejaron una clave en la visita?</label><input id="cod" class="fam-in" value="${esc(f.clave)}" placeholder="8 letras y números" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+  <fieldset class="dir" id="dir-campos"><legend>Dirección de tu vivienda <span class="et">· con la clave</span></legend><div class="dir-g"><label class="dir-via">Vía<select class="fam-in" data-dir="via">${VIAS.map(v=>`<option${v===f.dir.via?' selected':''}>${v}</option>`).join('')}</select></label>
   ${famCampo('num','Número','inputmode="numeric" placeholder="60" aria-label="Número de la vía"')}${famCampo('letra','Letra','placeholder="A" aria-label="Letra, Bis o sentido de la vía" autocapitalize="characters"')}<span class="dir-s" aria-hidden="true">#</span>
   ${famCampo('cruce','Cruce','inputmode="numeric" placeholder="28" aria-label="Número del cruce"')}${famCampo('letraCruce','Letra','placeholder="B" aria-label="Letra del cruce" autocapitalize="characters"')}<span class="dir-s" aria-hidden="true">-</span>${famCampo('placa','Placa','inputmode="numeric" placeholder="12" aria-label="Placa"')}</div>
   <p class="dir-prev" id="dir-prev" aria-live="polite"></p><p class="fam-ayuda">Puedes pegarla completa en cualquier casilla: «Cra 28 No. 60-12» o «cl 60 28 12».</p></fieldset>
-  <div class="fam-campo fam-clave"><label for="cod">Clave de la visita (opcional)</label><input id="cod" class="fam-in" value="${esc(f.clave)}" placeholder="8 letras y números" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
-  <div class="fam-acc"><button class="btn prim">Ver mi ficha</button><span class="fam-ayuda">Con la dirección y la clave verás tu vivienda.</span></div></form>
+  <p class="fam-ayuda" id="dir-sin">Con la clave y tu dirección verás la ficha de tu casa.</p><p class="fam-ayuda fam-aviso" id="dir-aviso" role="status">Tu dirección solo se usa con la clave. Sin ella te mostramos tu zona.</p></div>
+  <div class="fam-acc"><button class="btn prim" id="fam-btn">Ver mi zona</button></div></form>
   ${!r?'':r.estado==='elige_zona'?zonasFam(r):r.estado==='error'?`<p class="vacio" role="status">${esc(r.message)}</p>`:fichaFam(r)}</div>`;
-  famDir(f.dir)}
+  famDir(f.dir);famForm()}
 const IDX={};D.inm.forEach((i,k)=>IDX[i.id]=k);
 const PEND=D.op.filter(k=>D.inm[k].v);
 const ST={tab:'mapa',sel:D.op[0],zona:D.plan[0].z,f:{t:'',l:'',b:'',z:''},cort:50,timer:null,vsel:null,vz:'',vq:'',vpaso:'lista',hechas:new Set(),fam:{barrio:'',dir:{...DIR0},clave:'',r:null,abierto:false,activo:-1}};
@@ -806,7 +814,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('.rol-menu').forE
 document.addEventListener('change',e=>{if(e.target.matches('[data-archivos]'))leerArchivos([...e.target.files]);const s=e.target.closest('select[data-f]');if(s){ST.f[s.dataset.f]=s.value;fill()}const v=e.target.closest('select[data-vz]');if(v){ST.vz=v.value;if(!pendientes().includes(ST.vsel))ST.vsel=null;fill()}});
 document.addEventListener('submit',e=>{if(e.target.matches('[data-fam]')){e.preventDefault();ST.fam.r=consultaFam();fill()}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='barrio'){ST.fam.barrio=t.value;ST.fam.abierto=true;ST.fam.activo=t.value.trim()?0:-1;famLista();$('#barrio-ayuda').innerHTML=famAyuda()}
-  else if(t.id==='cod'){const p=t.selectionStart;t.value=t.value.toUpperCase();t.setSelectionRange(p,p);ST.fam.clave=t.value}
+  else if(t.id==='cod'){const p=t.selectionStart;t.value=t.value.toUpperCase();t.setSelectionRange(p,p);ST.fam.clave=t.value;famForm()}
   else if(t.tagName==='INPUT'&&t.dataset.dir){const c=t.dataset.dir,v=t.value,d=ST.fam.dir;
     if(c==='num'||c==='cruce'){if(/[a-z]{2,}.*\d|#/i.test(v)&&famRepartir(v))return;const m=v.match(/^(\d*)\s*(.*)$/),l=c==='num'?'letra':'letraCruce';famDir({...d,[c]:m[1],...(m[2]?{[l]:m[2].toUpperCase()}:{})},m[2]?l:null)}
     else famDir({...d,[c]:v})}});
