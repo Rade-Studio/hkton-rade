@@ -154,7 +154,9 @@ export function puntosFeatures(d: PanelDatos, f: Filtros, o: OpcPuntos): { featu
         }
         const ok = pasa(f, i);
         if (o.calor && !ok) continue;
-        features.push(punto(i.lon, i.lat, { k, ok, c: NIVEL[lv(i)], mej: !!o.mejora?.(i), w: (i.p / 100) ** 1.5 }));
+        features.push(
+            punto(i.lon, i.lat, { k, ok, n: lv(i), c: NIVEL[lv(i)], mej: !!o.mejora?.(i), w: (i.p / 100) ** 1.5 }),
+        );
     }
     return { features, omitidas };
 }

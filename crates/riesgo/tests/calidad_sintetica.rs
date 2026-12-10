@@ -126,3 +126,56 @@ fn empate_en_la_moda_elige_la_categoria_mas_vulnerable() {
     assert!(empates.contains(&"SIN-5".to_string()) && empates.contains(&"SIN-6".to_string()));
     assert!(buscar("SIN-5").calidad.iter().any(|m| m == "dato_imputado"));
 }
+
+/// Dos inmuebles sintéticos con la dirección y el barrio dados; devuelve la regla y los marcados.
+fn direccion_repetida(a: (&str, &str), b: (&str, &str)) -> (Vec<String>, Vec<String>) {
+    let mut datos = sample();
+    let base = datos.inmuebles[0].clone();
+    for (id, (dir, barrio)) in [("SIN-D1", a), ("SIN-D2", b)] {
+        let mut i = base.clone();
+        i.id_inmueble = id.into();
+        i.fila_cruda = id.into();
+        i.direccion_aprox = dir.into();
+        i.barrio = barrio.into();
+        datos.inmuebles.push(i);
+    }
+    let (datos, calidad) = limpiar(datos);
+    let mut regla = ids(&calidad, "direccion_repetida");
+    regla.sort();
+    let mut marcados: Vec<String> = datos
+        .inmuebles
+        .iter()
+        .filter(|i| i.calidad.iter().any(|m| m == "direccion_repetida"))
+        .map(|i| i.id_inmueble.clone())
+        .collect();
+    marcados.sort();
+    (regla, marcados)
+}
+
+#[test]
+fn misma_direccion_con_espacios_en_otro_barrio_se_repite() {
+    let (regla, marcados) = direccion_repetida(
+        ("Calle sintética 1 # 2-3", "Barrio Sintético A"),
+        ("Calle sintética 1 # 2-3   ", "Barrio Sintético B"),
+    );
+    assert_eq!(regla, ["INM-00001", "INM-00469", "SIN-D1", "SIN-D2"]);
+    assert_eq!(marcados, regla);
+}
+
+#[test]
+fn misma_direccion_en_el_mismo_barrio_no_se_repite() {
+    let (regla, marcados) = direccion_repetida(
+        ("Calle sintética 1 # 2-3", "Barrio Sintético A"),
+        ("Calle sintética 1 # 2-3", "Barrio Sintético A"),
+    );
+    assert_eq!(regla, ["INM-00001", "INM-00469"]);
+    assert_eq!(marcados, regla);
+}
+
+#[test]
+fn direccion_vacia_nunca_cuenta_como_repetida() {
+    let (regla, marcados) =
+        direccion_repetida(("", "Barrio Sintético A"), ("   ", "Barrio Sintético B"));
+    assert_eq!(regla, ["INM-00001", "INM-00469"]);
+    assert_eq!(marcados, regla);
+}

@@ -26,6 +26,27 @@
       ]
     },
     {
+      "regla": "fuera_del_territorio",
+      "descripcion": "Coordenadas que, después de corregir las invertidas, siguen fuera del territorio del GeoJSON.",
+      "accion": "Se conserva el inmueble y se marca para verificar su ubicación.",
+      "conteo": 0,
+      "ids": []
+    },
+    {
+      "regla": "geometria_invalida",
+      "descripcion": "Zonas del GeoJSON sin polígono de amenaza alta o media, con un anillo de menos de 4 posiciones o que no cierra, o con coordenadas no finitas o fuera de rango.",
+      "accion": "Se reportan las zonas; no se corrige la geometría ni se revisa si un polígono se cruza consigo mismo.",
+      "conteo": 0,
+      "ids": []
+    },
+    {
+      "regla": "zona_inexistente",
+      "descripcion": "Inmuebles cuyo id_zona no existe en el GeoJSON de zonas.",
+      "accion": "Se conservan y se marcan; quedan sin verificación geométrica de su amenaza.",
+      "conteo": 0,
+      "ids": []
+    },
+    {
       "regla": "barrios_inconsistentes",
       "descripcion": "Nombres de barrio escritos con otra grafía (por ejemplo en MAYÚSCULAS).",
       "accion": "Se reemplazan por la grafía más frecuente del mismo barrio.",
@@ -236,6 +257,13 @@
         "INM-00761",
         "INM-00771"
       ]
+    },
+    {
+      "regla": "en_poligono_de_otra_zona",
+      "descripcion": "El inmueble cae dentro del polígono de otra zona con el mismo tipo de amenaza.",
+      "accion": "Se conserva su zona; se marca para verificar a qué zona pertenece.",
+      "conteo": 0,
+      "ids": []
     },
     {
       "regla": "fecha_invalida",

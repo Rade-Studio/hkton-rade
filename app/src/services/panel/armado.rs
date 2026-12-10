@@ -23,7 +23,7 @@ pub struct Rutas<'a> {
 const MARGEN: f64 = 30.0;
 const HORA_INICIAL: &str = "2026-09-20 13:00";
 const COMBINACIONES_CLIMA: [&str; 4] = ["11", "01", "10", "00"];
-const MARCAS_PUBLICAS: [&str; 11] = [
+const MARCAS_PUBLICAS: [&str; 14] = [
     "coordenadas_invertidas_corregidas",
     "barrio_normalizado",
     "dato_imputado",
@@ -35,6 +35,9 @@ const MARCAS_PUBLICAS: [&str; 11] = [
     "visita_anterior_a_construccion",
     "evento_anterior_a_construccion",
     "direccion_repetida",
+    "zona_inexistente",
+    "fuera_del_territorio",
+    "en_poligono_de_otra_zona",
 ];
 /// Reglas que encontramos en los datos y que el organizador no anunció.
 const REGLAS_NO_ANUNCIADAS: [&str; 7] = [
@@ -255,6 +258,12 @@ fn zonas_json(
             estacion_de.insert(z.trim().to_owned(), &e.id_estacion);
         }
     }
+    let mut puntajes: HashMap<&str, (f64, u32)> = HashMap::new();
+    for r in resultados {
+        let e = puntajes.entry(r.id_zona.as_str()).or_default();
+        e.0 += r.puntaje;
+        e.1 += 1;
+    }
     let indicador: HashMap<&str, _> = ind.por_zona.iter().map(|z| (z.id_zona.as_str(), z)).collect();
 
     let pct_ca: HashMap<&str, f64> = zonas
@@ -292,6 +301,7 @@ fn zonas_json(
                 "geo": geo_zona(&datos.geojson, &z.id),
                 "crit": i.por_nivel["critico"].inmuebles,
                 "per": i.total.personas,
+                "mp": puntajes.get(z.id.as_str()).map(|&(suma, n)| redondear(suma / f64::from(n), 1)),
             }),
         );
     }
@@ -424,8 +434,12 @@ fn titulo_regla(regla: &str) -> &str {
         "descuadre_inmueble_hogares" => "Conteos que no cuadran con hogares",
         "visita_anterior_a_construccion" => "Visita antes de la construcción",
         "evento_anterior_a_construccion" => "Evento antes de la construcción",
-        "jefe_mayor_sin_adultos_mayores" => "Jefe de 60+ sin adultos mayores",
+        "jefe_mayor_sin_adultos_mayores" => "Jefe de 60 años o más sin adultos mayores",
         "direccion_repetida" => "Dirección repetida en dos barrios",
+        "zona_inexistente" => "Zona que no está en el mapa",
+        "fuera_del_territorio" => "Fuera del territorio",
+        "en_poligono_de_otra_zona" => "Dentro del polígono de otra zona",
+        "geometria_invalida" => "Geometría de zona inválida",
         otra => otra,
     }
 }

@@ -123,17 +123,31 @@ async fn campo_recibe_lo_de_las_visitas_con_conteos_de_personas(app: Application
 
     assert_eq!(
         claves(&datos),
-        ["base", "fichas", "fil", "inm", "od", "op", "umbrales", "vb", "zonas"]
+        [
+            "base", "clima", "fichas", "fil", "inm", "od", "op", "umbrales", "vb", "zonas"
+        ]
     );
     let inmueble = &datos["inm"][0];
-    // Campo ve cuántas personas hay (solo conteos) para preparar la visita.
+    // Campo ve cuántas personas hay (solo conteos) para preparar la visita, y la ficha del diseño
+    // (aportes, componentes y nivel con plan), que son salidas del modelo.
     for campo in [
-        "id", "x", "y", "lon", "lat", "n", "p", "pr", "z", "v", "q", "dir", "pe", "m5", "ma", "di",
+        "id", "x", "y", "lon", "lat", "n", "p", "pr", "z", "v", "q", "dir", "pe", "m5", "ma", "di", "ap", "c", "np",
+        "pp",
     ] {
         assert!(inmueble.get(campo).is_some(), "falta {campo}");
     }
-    for campo in ["ap", "c"] {
-        assert!(inmueble.get(campo).is_none(), "sobra {campo}");
+    assert_eq!(inmueble["c"].as_array().map(Vec::len), Some(4));
+    let texto = datos.to_string();
+    for prohibido in ["HOG-", "telefono", "canal_contacto", "jefe_hogar", "\"sexo", "\"edad"] {
+        assert!(!texto.contains(prohibido), "campo recibe {prohibido}");
+    }
+    assert_eq!(datos["clima"].as_object().map(Map::len), Some(4));
+    for (id, c) in datos["clima"]["11"].as_object().unwrap() {
+        assert!(
+            datos["zonas"].get(id).is_some(),
+            "clima de una zona que no existe: {id}"
+        );
+        assert!(c["nivel"].is_string() && c["motivo"].is_string(), "{id}: {c}");
     }
 
     app.get("/api/panel?ver=planeacion")
@@ -161,7 +175,7 @@ async fn planeacion_puede_ver_como_campo_y_ciudadania(app: Application) -> larav
     campo.assert_ok();
     assert!(campo.json().get("plan").is_none());
     assert!(campo.json()["inm"][0].get("pe").is_some());
-    assert!(campo.json()["inm"][0].get("ap").is_none());
+    assert!(campo.json()["inm"][0].get("ap").is_some());
 
     let publico = app.get("/api/panel?ver=publico").acting_as(&user).await;
     publico.assert_ok();
@@ -315,6 +329,74 @@ async fn planeacion_recibe_lon_lat_de_cada_vivienda(app: Application) -> laravel
     Ok(())
 }
 
+#[laravel::test]
+async fn calidad_publica_el_total_del_jefe_mayor_sin_ids_ni_60_mas(app: Application) -> laravel::Result<()> {
+    let user = User::factory().con_rol(Rol::Planeacion).create().await?;
+
+    let response = app.get("/api/panel").acting_as(&user).await;
+    response.assert_ok();
+    let datos = response.json();
+
+    let regla = datos["cal"]["reglas"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["regla"] == "jefe_mayor_sin_adultos_mayores")
+        .expect("falta la regla jefe_mayor_sin_adultos_mayores");
+    assert_eq!(regla["conteo"], 148);
+    assert_eq!(regla["ids"].as_array().map(Vec::len), Some(0));
+    assert!(!datos.to_string().contains("60+"), "el panel publica «60+»");
+
+    Ok(())
+}
+
 fn en_la_ciudad(lon: f64, lat: f64) -> bool {
     (-75.0..=-74.6).contains(&lon) && (10.8..=11.2).contains(&lat)
+}
+
+#[laravel::test]
+async fn cada_rol_recibe_el_puntaje_medio_de_cada_zona(app: Application) -> laravel::Result<()> {
+    let planeacion = User::factory().con_rol(Rol::Planeacion).create().await?;
+    let completo = app.get("/api/panel").acting_as(&planeacion).await.json();
+
+    for ver in ["planeacion", "campo", "publico"] {
+        let datos = app
+            .get(format!("/api/panel?ver={ver}"))
+            .acting_as(&planeacion)
+            .await
+            .json();
+        let zonas = datos["zonas"].as_object().unwrap();
+        assert!(!zonas.is_empty());
+        for (id, zona) in zonas {
+            let mp = zona["mp"].as_f64().unwrap_or_else(|| panic!("{ver} {id} sin mp"));
+            assert!((0.0..=100.0).contains(&mp), "{ver} {id}: {mp}");
+            assert_eq!(mp, (mp * 10.0).round() / 10.0, "{ver} {id}: más de 1 decimal");
+            let puntajes: Vec<f64> = completo["inm"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|i| i["z"] == id.as_str())
+                .map(|i| i["p"].as_f64().unwrap())
+                .collect();
+            let media = puntajes.iter().sum::<f64>() / puntajes.len() as f64;
+            assert!((mp - media).abs() <= 0.05 + 1e-9, "{ver} {id}: {mp} vs {media}");
+        }
+    }
+
+    Ok(())
+}
+
+#[test]
+fn el_publico_no_recibe_el_puntaje_medio_de_una_zona_con_pocas_viviendas() {
+    let panel = Panel::desde(json!({
+        "zonas": {
+            "ZI-01": { "nom": "Uno", "inm": 50, "mp": 61.3 },
+            "ZI-02": { "nom": "Dos", "inm": 3, "mp": 88.0 },
+        },
+    }));
+
+    let publico = panel.vista(Rol::Publico);
+    assert_eq!(publico["zonas"]["ZI-01"]["mp"], 61.3);
+    assert!(publico["zonas"]["ZI-02"]["mp"].is_null());
+    assert_eq!(panel.vista(Rol::Planeacion)["zonas"]["ZI-02"]["mp"], 88.0);
 }
