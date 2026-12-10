@@ -33,7 +33,7 @@ Mapa a pantalla completa con hojas flotantes, pestañas verticales a la derecha,
 | T3 | S1, S5 | Datos del servidor:<br>- `mp` (puntaje medio) por zona;<br>- Campo con clima por zona y los campos de la ficha del diseño (`ap`, `c`, `np`, `pp`).<br>Pruebas de privacidad. | feat/rework-datos |
 | T4 | S1, S3 | Hojas de Planeación como el diseño:<br>- Resumen, Filtros, Prioridad;<br>- Plan, con presupuesto y además cortina y calendario;<br>- Clima: Hoy/Septiembre con «Avisar a N hogares» conectado al envío real, y Escenarios;<br>- Datos: Calidad, Fuentes y Cargar con versiones;<br>- hojas de Zona e Inmueble. | feat/rework-hojas |
 | T5 | S1, S3 | Campo como el diseño: Filtros, Prioridad, Visitas (pendientes/hechas) y Zona/Inmueble con la clave. «Realizar visita» abre el formulario completo con el estilo nuevo. | feat/rework-campo |
-| T6 | S6, S1, S2, S5 | Vista ciudadana como Ciudadano.dc.html y CiudadanoMovil.dc.html: inicio, pasos 1–5, fin, reporte y ciudad (capturas 18–31), con los datos públicos agregados y la clave de visita actuales. | feat/rework-ciudadania |
+| T6 | S6, S1, S2, S5 | Vista ciudadana como Ciudadano.dc.html y CiudadanoMovil.dc.html: inicio, pasos 1–5, fin, reporte y ciudad (capturas 18–31), con los datos públicos agregados y la clave de visita actuales. | feat/rework-ciudadania (hecho) |
 | T7 | S7 | Panel ancho a la derecha (≈45–50 %) para Zona, Inmueble, Plan, Clima y Datos, con el contenido reorganizado para aprovechar el ancho; el resto de hojas sigue en 304 px. | feat/rework-panel-ancho |
 
 ## Log
@@ -78,3 +78,11 @@ Mapa a pantalla completa con hojas flotantes, pestañas verticales a la derecha,
 - **L9** T7 verificado en Chromium a 1440×900 (panel de 691 px), 1024×768 (635 px) y 390×844 (hoja inferior sin cambios), sin desbordes ni errores de consola. 55 pruebas.
   - Corrige un fallo de `main`: Campo no cargaba porque no recibe `meta.costo`.
   - Pendiente menor: al cambiar de pestaña a una hoja ancha el mapa no se reencuadra solo; se reencuadra con «ajustar».
+- **L10** T6 verificado en Chromium contra las capturas 18–31: 1,5–4,8 % de píxeles distintos en computador; ciudad 9 %, por los datos reales; en celular 5–12 %. Sin errores de consola.
+  - Mi vivienda probada de punta a punta con la clave `cl`.
+  - Revisión nativa (ítem 2) aprobada: review-1560838c2844d88d. Aviso no bloqueante: el «<5» del paso 2 se puede deducir de `inm` y `pca`, que ya eran públicos.
+  - Huecos frente al diseño, porque el servidor no da esos datos ni endpoints:
+    - paso 2: sin conteos por nivel ni personas;
+    - paso 4 y ciudad: sin plan público, las zonas se ordenan por `pca`;
+    - paso 5: sin inscripción a SMS en línea;
+    - reporte: sin endpoint, «Enviar» deshabilitado con la Línea 123, y sin «Reporte listo».

@@ -1,0 +1,1069 @@
+/* Vista ciudadana: Ciudadano.dc.html y CiudadanoMovil.dc.html (design/plancha), con prefijo civ- para no chocar con app.css. */
+.civ {
+    min-height: 100vh;
+    margin: 0;
+    font-family: 'Barlow', system-ui, sans-serif;
+    font-size: 16px;
+    line-height: normal;
+    color: #15191e;
+    background: #fff;
+    font-variant-numeric: tabular-nums;
+}
+:where(.civ) a {
+    color: #15191e;
+    text-underline-offset: 3px;
+}
+:where(.civ) a:hover {
+    color: #3a414b;
+}
+.civ ::selection {
+    background: #15191e;
+    color: #fff;
+}
+.civ ::placeholder {
+    color: #59616c;
+    opacity: 1;
+}
+.civ button:focus-visible,
+.civ a:focus-visible,
+.civ select:focus-visible,
+.civ input:focus-visible,
+.civ textarea:focus-visible,
+.civ label.civ-archivo:focus-within {
+    outline: 2px solid #1f5fbf;
+    outline-offset: 2px;
+}
+
+.civ-barra {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: stretch;
+    height: 56px;
+    background: #fff;
+    border-bottom: 1px solid #15191e;
+}
+.civ-marca {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 20px;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: #15191e;
+    cursor: pointer;
+}
+.civ-marca span {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+}
+.civ-celda {
+    display: flex;
+    align-items: center;
+    padding: 0 18px;
+    border-left: 1px solid #d6d8db;
+    font-size: 14px;
+    font-weight: 600;
+    color: #59616c;
+}
+.civ-l123 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    padding: 0 20px;
+    border-left: 1px solid #d6d8db;
+    font-size: 14px;
+    font-weight: 600;
+    color: #a61b1b;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.civ-l123 b {
+    font-size: 17px;
+}
+.civ-l123:hover {
+    background: #f9eeee;
+    color: #8d1717;
+}
+
+.civ-hoja {
+    max-width: 700px;
+    margin: 0 auto;
+    box-sizing: border-box;
+    padding: 56px 24px 0;
+}
+.civ-pant {
+    animation: civ-entra 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+@keyframes civ-entra {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+.civ h1 {
+    margin: 0;
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+}
+.civ h1.civ-paso-t {
+    font-size: 34px;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+}
+.civ h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+}
+.civ-lead {
+    margin: 16px 0 0;
+    max-width: 34em;
+    font-size: 20px;
+    line-height: 1.5;
+    color: #3a414b;
+}
+.civ-cuerpo {
+    font-size: 17px;
+    line-height: 1.55;
+}
+.civ-cuerpo p {
+    margin: 14px 0 0;
+}
+.civ-suave {
+    color: #3a414b;
+}
+.civ-nota {
+    margin: 10px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #59616c;
+}
+.civ-error {
+    margin: 10px 0 0;
+    font-size: 15px;
+    color: #a61b1b;
+}
+
+.civ-lista5 {
+    margin: 32px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid #15191e;
+}
+.civ-lista5 li {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 50px;
+    border-bottom: 1px solid #ecece7;
+    font-size: 17px;
+}
+.civ-lista5 .civ-n {
+    width: 28px;
+    height: 28px;
+    box-sizing: border-box;
+    border: 1.5px solid #15191e;
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Barlow Semi Condensed', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+}
+.civ-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 32px;
+}
+.civ-otra {
+    margin: 22px 0 0;
+    font-size: 16px;
+    color: #3a414b;
+}
+
+.civ-prim {
+    min-height: 52px;
+    padding: 0 24px;
+    border: 1px solid #15191e;
+    border-radius: 2px;
+    background: #15191e;
+    color: #fff;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.civ-prim:hover {
+    background: #2c333c;
+}
+.civ-prim:disabled {
+    background: #c9ccd1;
+    border-color: #c9ccd1;
+    color: #3a414b;
+    cursor: not-allowed;
+}
+.civ-sec {
+    min-height: 52px;
+    padding: 0 22px;
+    border: 1px solid #15191e;
+    border-radius: 2px;
+    background: #fff;
+    color: #15191e;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.civ-sec:hover {
+    background: #f1f1ec;
+}
+.civ-sec.civ-chico {
+    min-height: 44px;
+    font-size: 15px;
+    padding: 0 16px;
+}
+.civ-enlace {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: inherit;
+    font-weight: 600;
+    color: #15191e;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.civ-enlace:hover {
+    color: #3a414b;
+}
+.civ-volver {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 20px;
+    padding: 6px 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: #15191e;
+    cursor: pointer;
+}
+.civ-volver:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.civ-avance {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+.civ-avance .civ-txt {
+    flex: none;
+    font-size: 15px;
+    font-weight: 600;
+    color: #3a414b;
+}
+.civ-barras {
+    flex: 1;
+    display: flex;
+    gap: 4px;
+}
+.civ-barras span {
+    flex: 1;
+    height: 6px;
+    border-radius: 1px;
+    background: #e4e4de;
+}
+.civ-barras span.civ-ok {
+    background: #15191e;
+}
+.civ-barras span.civ-aqui {
+    background: #15191e;
+    opacity: 0.45;
+}
+
+.civ-navpasos {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 40px -24px 0;
+    padding: 14px 24px;
+    background: #fff;
+    border-top: 1px solid #15191e;
+}
+.civ-navpasos .civ-falta {
+    font-size: 14px;
+    color: #59616c;
+    text-align: right;
+}
+.civ-navpasos .civ-der {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.civ-in {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 52px;
+    padding: 0 14px;
+    border: 1px solid #8a9099;
+    border-radius: 2px;
+    background: #fff;
+    font: inherit;
+    font-size: 18px;
+    color: #15191e;
+}
+textarea.civ-in {
+    min-height: 110px;
+    padding: 12px 14px;
+    line-height: 1.45;
+    resize: vertical;
+}
+.civ-et {
+    display: block;
+    margin: 20px 0 6px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #3a414b;
+}
+.civ-et i {
+    font-style: normal;
+    font-weight: 400;
+    color: #59616c;
+}
+.civ-buscar {
+    display: flex;
+    margin-top: 18px;
+}
+.civ-buscar .civ-in {
+    border-radius: 2px 0 0 2px;
+}
+.civ-buscar .civ-prim {
+    border-radius: 0 2px 2px 0;
+}
+
+.civ-franja {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 24px;
+    padding: 16px 20px;
+    border-radius: 2px 2px 0 0;
+}
+.civ-franja b {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+.civ-franja span {
+    font-size: 16px;
+    font-weight: 600;
+}
+.civ-ficha {
+    padding: 16px 20px 18px;
+    border: 1px solid #15191e;
+    border-top: 0;
+    border-radius: 0 0 2px 2px;
+}
+.civ-ficha .civ-nom {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+.civ-ficha .civ-dat {
+    margin: 4px 0 0;
+    font-size: 15px;
+    color: #3a414b;
+}
+.civ-hoy {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    margin: 14px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid #ecece7;
+    font-size: 15px;
+    line-height: 1.45;
+}
+.civ-pastilla {
+    flex: none;
+    padding: 3px 10px;
+    border-radius: 2px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.civ-casa {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid #15191e;
+    border-radius: 2px;
+}
+.civ-plegable {
+    margin-top: 28px;
+    padding-top: 18px;
+    border-top: 1px solid #ecece7;
+}
+
+.civ-ingred {
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid #15191e;
+}
+.civ-ingred li {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid #ecece7;
+    font-size: 16px;
+    line-height: 1.45;
+}
+.civ-ingred b {
+    font-weight: 600;
+}
+.civ-tabla {
+    margin-top: 18px;
+    font-size: 16px;
+}
+.civ-tabla .civ-fila {
+    display: grid;
+    grid-template-columns: 1fr 110px 110px;
+    gap: 12px;
+    align-items: center;
+    min-height: 42px;
+    border-bottom: 1px solid #ecece7;
+}
+.civ-tabla .civ-cab {
+    min-height: 34px;
+    border-bottom: 1px solid #15191e;
+    font-size: 14px;
+    font-weight: 600;
+    color: #59616c;
+}
+.civ-tabla .civ-r {
+    text-align: right;
+}
+.civ-punto {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 8px;
+    border-radius: 5px;
+}
+
+.civ-segs {
+    display: flex;
+    margin-top: 18px;
+    border: 1px solid #15191e;
+    border-radius: 2px;
+    max-width: 440px;
+}
+.civ-seg {
+    flex: 1;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    border-left: 1px solid #15191e;
+    background: #fff;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: #15191e;
+    cursor: pointer;
+}
+.civ-seg:first-child {
+    border-left: 0;
+}
+.civ-seg:hover {
+    background: #f1f1ec;
+}
+.civ-seg.civ-on {
+    background: #15191e;
+    color: #fff;
+}
+.civ-h3 {
+    margin: 22px 0 0;
+    font-size: 18px;
+    font-weight: 700;
+}
+.civ-lista {
+    margin: 8px 0 0;
+    padding-left: 22px;
+}
+.civ-lista li {
+    margin-top: 6px;
+    padding-left: 4px;
+    line-height: 1.5;
+}
+.civ-linea {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 64px;
+    margin-top: 22px;
+    padding: 0 20px;
+    border-radius: 2px;
+    background: #a61b1b;
+    color: #fff;
+    text-decoration: none;
+}
+.civ-linea:hover {
+    background: #8d1717;
+    color: #fff;
+}
+.civ-linea span {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+.civ-linea b {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+}
+
+.civ-orden {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-top: 16px;
+}
+.civ-orden b {
+    font-size: 56px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.03em;
+}
+.civ-orden span {
+    font-size: 17px;
+    color: #3a414b;
+}
+.civ-medida {
+    margin: 12px 0 0;
+    font-size: 19px;
+    font-weight: 700;
+}
+.civ-mez {
+    margin-top: 14px;
+    border-top: 1px solid #15191e;
+}
+.civ-mez div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 42px;
+    border-bottom: 1px solid #ecece7;
+    font-size: 16px;
+}
+
+.civ-check {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    margin: 20px 0 0;
+    font-size: 16px;
+    line-height: 1.45;
+    color: #3a414b;
+    cursor: pointer;
+}
+.civ-check input {
+    width: 22px;
+    height: 22px;
+    margin: 1px 0 0;
+    flex: none;
+    accent-color: #15191e;
+}
+.civ-listo {
+    margin-top: 20px;
+    padding: 16px 18px;
+    border: 1px solid #2f7d4a;
+    border-radius: 2px;
+}
+.civ-listo b {
+    display: block;
+    font-size: 20px;
+    color: #2f7d4a;
+}
+
+.civ-opciones {
+    margin: 8px 0 0;
+    padding: 0;
+    border: 0;
+}
+.civ-opciones legend {
+    padding: 0;
+    margin: 24px 0 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #3a414b;
+}
+.civ-op {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 54px;
+    padding: 0 14px;
+    border: 1px solid #c9ccd1;
+    border-top: 0;
+    font-size: 17px;
+    cursor: pointer;
+}
+.civ-op:first-of-type {
+    border-top: 1px solid #c9ccd1;
+    border-radius: 2px 2px 0 0;
+}
+.civ-op:last-of-type {
+    border-radius: 0 0 2px 2px;
+}
+.civ-op:hover {
+    background: #f6f6f3;
+}
+.civ-op.civ-on {
+    background: #15191e;
+    border-color: #15191e;
+    color: #fff;
+}
+.civ-op input {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    flex: none;
+    accent-color: #fff;
+}
+.civ-peligro {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 22px;
+    padding: 14px 18px;
+    border: 2px solid #a61b1b;
+    border-radius: 2px;
+    font-size: 16px;
+    line-height: 1.4;
+}
+.civ-peligro a {
+    flex: none;
+    font-size: 20px;
+    font-weight: 700;
+    color: #a61b1b;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.civ-peligro a:hover {
+    text-decoration: underline;
+}
+label.civ-archivo {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+label.civ-archivo input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+.civ-radicado {
+    margin-top: 22px;
+    padding: 20px;
+    border: 1px solid #15191e;
+    border-radius: 2px;
+}
+.civ-radicado span {
+    display: block;
+    font-size: 15px;
+    color: #3a414b;
+}
+.civ-radicado b {
+    display: block;
+    margin-top: 4px;
+    font-family: 'Barlow Semi Condensed', sans-serif;
+    font-size: 40px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+.civ-pasos-sig {
+    margin: 14px 0 0;
+    padding-left: 22px;
+    font-size: 17px;
+    line-height: 1.5;
+}
+.civ-pasos-sig li {
+    margin-top: 8px;
+    padding-left: 4px;
+}
+
+.civ-resumen {
+    margin-top: 28px;
+}
+.civ-ir {
+    margin-top: 32px;
+    border-top: 1px solid #15191e;
+}
+.civ-ir button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 68px;
+    padding: 0 4px;
+    border: 0;
+    border-bottom: 1px solid #ecece7;
+    background: none;
+    font: inherit;
+    font-size: 18px;
+    font-weight: 600;
+    color: #15191e;
+    text-align: left;
+    cursor: pointer;
+}
+.civ-ir button:hover {
+    background: #f6f6f3;
+}
+.civ-ir small {
+    display: block;
+    font-size: 15px;
+    font-weight: 400;
+    color: #59616c;
+}
+
+.civ-aviso {
+    display: flex;
+    align-items: stretch;
+    margin-top: 20px;
+    border: 2px solid;
+    border-radius: 2px;
+}
+.civ-aviso .civ-e {
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+}
+.civ-aviso p {
+    margin: 0;
+    padding: 12px 16px;
+    font-size: 16px;
+    line-height: 1.45;
+}
+.civ-ciudad {
+    margin-top: 20px;
+    border-top: 1px solid #15191e;
+}
+.civ-fz {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 100px 120px;
+    gap: 12px;
+    align-items: center;
+    min-height: 56px;
+    padding: 6px 8px;
+    border-bottom: 1px solid #ecece7;
+}
+.civ-fz.civ-cab {
+    min-height: 36px;
+    border-bottom: 1px solid #15191e;
+    font-size: 14px;
+    font-weight: 600;
+    color: #59616c;
+}
+.civ-fz.civ-tuya {
+    background: #ebebe4;
+}
+.civ-fz .civ-zn {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+.civ-fz .civ-zl {
+    display: block;
+    font-size: 14px;
+    font-weight: 400;
+    color: #59616c;
+}
+.civ-fz .civ-tu {
+    margin-left: 8px;
+    font-size: 13px;
+    font-weight: 700;
+}
+.civ-borde {
+    padding: 2px 8px;
+    border: 1px solid;
+    border-radius: 2px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    justify-self: start;
+}
+
+.civ-plano {
+    position: relative;
+    height: 540px;
+    margin: 20px -100px 0;
+    overflow: hidden;
+    background: #f3f3f0;
+    border: 1px solid #15191e;
+    border-radius: 2px;
+}
+.civ-zoom {
+    position: absolute;
+    left: 16px;
+    bottom: 16px;
+    display: flex;
+    background: #fff;
+    border: 1px solid #15191e;
+    border-radius: 2px;
+}
+.civ-zoom button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-left: 1px solid #d6d8db;
+    background: #fff;
+    color: #15191e;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.civ-zoom button:first-child {
+    border-left: 0;
+}
+.civ-zoom button:hover {
+    background: #f1f1ec;
+}
+.civ-leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    align-items: center;
+    padding: 16px 0 0;
+    font-size: 14px;
+    color: #3a414b;
+}
+.civ-leyenda span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.civ-pie {
+    margin: 64px 0 0;
+    padding: 22px 0 40px;
+    border-top: 1px solid #d6d8db;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #59616c;
+}
+.civ-pie p {
+    margin: 0;
+}
+
+@media (max-width: 700px) {
+    .civ-barra {
+        height: 52px;
+    }
+    .civ-marca {
+        gap: 8px;
+        padding: 0 14px;
+    }
+    .civ-marca span {
+        font-size: 16px;
+    }
+    .civ-celda {
+        display: none;
+    }
+    .civ-l123 {
+        padding: 0 14px;
+        font-size: 13px;
+    }
+    .civ-l123 b {
+        font-size: 16px;
+    }
+    .civ-hoja {
+        padding: 28px 20px 0;
+    }
+    .civ h1 {
+        font-size: 34px;
+    }
+    .civ h1.civ-paso-t {
+        font-size: 28px;
+    }
+    .civ-lead {
+        font-size: 18px;
+    }
+    .civ-cuerpo {
+        font-size: 16px;
+    }
+    .civ-acciones {
+        flex-direction: column;
+    }
+    .civ-acciones button {
+        width: 100%;
+    }
+    .civ-buscar {
+        flex-direction: column;
+        gap: 8px;
+    }
+    .civ-buscar .civ-in,
+    .civ-buscar .civ-prim {
+        border-radius: 2px;
+    }
+    .civ-navpasos {
+        margin: 32px -20px 0;
+        padding: 12px 20px;
+    }
+    .civ-navpasos .civ-falta {
+        display: none;
+    }
+    .civ-franja b {
+        font-size: 22px;
+    }
+    .civ-ingred li {
+        grid-template-columns: 1fr;
+        gap: 2px;
+    }
+    .civ-tabla .civ-fila {
+        grid-template-columns: 1fr 72px 72px;
+        gap: 8px;
+    }
+    .civ-orden b {
+        font-size: 44px;
+    }
+    .civ-linea {
+        padding: 0 16px;
+    }
+    .civ-linea span {
+        font-size: 14px;
+    }
+    .civ-linea b {
+        font-size: 24px;
+    }
+    .civ-peligro {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+    .civ-fz {
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: 6px;
+        padding: 10px 4px;
+    }
+    .civ-fz.civ-cab {
+        display: none;
+    }
+    .civ-fz .civ-cl {
+        grid-column: 2;
+    }
+    .civ-plano {
+        height: 400px;
+        margin: 16px -20px 0;
+        border-left: 0;
+        border-right: 0;
+        border-radius: 0;
+    }
+    .civ-pie {
+        margin-top: 40px;
+        padding: 20px 0 32px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .civ-pant {
+        animation: none;
+    }
+}
+
+/* Añadidos al diseño: tabla del paso 2 sin columna de personas (no es pública), zoom sobre MapLibre y ficha imprimible. */
+.civ-tabla2 .civ-fila {
+    grid-template-columns: 1fr 110px;
+}
+.civ-zoom {
+    z-index: 2;
+}
+.civ-sec:disabled {
+    border-color: #c9ccd1;
+    color: #59616c;
+    cursor: not-allowed;
+}
+.civ-imp {
+    display: none;
+}
+@media print {
+    .civ-barra,
+    .civ-hoja > *:not(.civ-pant),
+    .civ-pant > *:not(.civ-cuerpo),
+    .civ-cuerpo > *:not(.civ-plegable),
+    .civ-plegable > *:not(.civ-casa),
+    .civ-casa > *:not(.civ-imp) {
+        display: none !important;
+    }
+    .civ-casa {
+        border: 0;
+        padding: 0;
+        margin: 0;
+    }
+    .civ-plegable {
+        border: 0;
+        margin: 0;
+        padding: 0;
+    }
+    .civ-hoja {
+        padding: 0;
+    }
+    .civ-imp {
+        display: block;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+    .civ-imp h2 {
+        margin: 4px 0 10px;
+    }
+    .civ-imp h3 {
+        margin: 14px 0 4px;
+        font-size: 16px;
+    }
+    .civ-imp p {
+        margin: 6px 0 0;
+    }
+    .civ-imp-et {
+        color: #59616c;
+    }
+}
