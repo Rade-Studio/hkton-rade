@@ -58,6 +58,8 @@ Contrato de la API (rutas reales de `app/src/routes/web.rs` y `app/src/routes/ap
 | `POST /api/decisiones/{id}/boletines` | Planeación, con la IA encendida; 3 por minuto | Un borrador por zona activa (ver `arquitectura-ia.md`) |
 | `GET /api/boletines?decision=` | Planeación; 60 por minuto | Boletines de la decisión |
 | `PATCH /api/boletines/{id}`, `POST …/publicar`, `POST …/retirar` | Planeación, aun con la IA apagada; 20 por minuto | Borrador editado, publicado o retirado |
+| `POST /api/decisiones/{id}/acta` | Planeación; 3 por minuto | Redacta y guarda un acta nueva (201); con la IA apagada, sin configurar o caída sale con plantilla (`texto_de: "plantilla"`) |
+| `GET /api/decisiones/{id}/acta` | Planeación; 60 por minuto | La última acta, con `markdown` listo para descargar; 404 con `message` si no hay |
 | `GET /api/intervenciones` | Planeación: todo; Campo: zona, medida y estado de las activas | Decisiones, cronología y las tres cifras |
 | `POST /api/intervenciones/{id}/avanzar` | Planeación (en ejecución, cancelada); Campo (verificada, con nota); 20 por minuto | Nuevo estado |
 | `POST /api/vivienda` | Todos, sin sesión; límites por IP | «Mi vivienda»: agregados del barrio o zona, y con clave de visita, la vivienda |
