@@ -1,0 +1,54 @@
+{
+  "title": "Elegí el mundo visual",
+  "question": "La tirada asignó «Carta náutica del Magdalena». Quedate con ella, tomá una alternativa o volvé a tirar. En todos los casos se mantienen tus decisiones: mapa real de Barranquilla al centro, calor de verde a rojo, pestañas con nombre pegadas al borde y vista definida en el login.",
+  "options": [
+    {
+      "id": "assigned",
+      "label": "Carta náutica del Magdalena",
+      "kicker": "THE ROLL",
+      "lineage": "Cartas náuticas de Bocas de Ceniza y el puerto de Barranquilla",
+      "thesis": "El riesgo se lee como en una carta náutica: cada zona es un bajo peligroso con curvas de riesgo como curvas de profundidad, y las cifras se anotan en cursiva fina como sondas.",
+      "palette": ["#14212b", "#e9efe4", "#cfe4ef", "#9cc7de", "#b0246f"],
+      "materials": ["papel de carta blanco", "tintas planas de agua", "trazo fino de grabado", "magenta de peligro"],
+      "viewport": "Mapa real a pantalla completa: río Magdalena, ciénagas y calles en tintas de carta. Las zonas llevan curvas de riesgo anidadas con su puntaje sobre la línea, y los inmuebles críticos son cruces magenta. El nombre flota arriba a la izquierda y la leyenda es un recuadro de carta abajo. Las pestañas van en la orilla derecha.",
+      "risk": "Si el trazo se engrosa o el papel se vuelve crema, se lee como decoración marinera y no como una herramienta.",
+      "raised": [
+        {"from": "challenger-datamatics", "raise": "Toda cifra va en columnas tabulares estrictas, a densidad de dato."},
+        {"from": "challenger-ticket", "raise": "Los estados del plan se estampan y nunca desaparecen: pendiente, en curso, ejecutado."},
+        {"from": "challenger-specimen", "raise": "Una sola familia en una escala estricta de cinco tamaños."},
+        {"from": "challenger-transit", "raise": "Grosor de trazo fijo por rol: cauce, curva de riesgo, límite de zona, calle."},
+        {"from": "challenger-timetable", "raise": "El rango lo marcan el peso y la caja, nunca un tamaño nuevo."},
+        {"from": "challenger-catalog", "raise": "El mapa ocupa el campo y la interfaz deja aire sin imprimir."}
+      ]
+    },
+    {
+      "id": "model-pick",
+      "label": "Plancha del POT",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "Planos normativos del Plan de Ordenamiento Territorial",
+      "thesis": "Cada vista es una plancha oficial de planeación: blanco limpio, línea negra fina, amenazas en tramas rayadas y un rótulo con la convención.",
+      "palette": ["#111418", "#ffffff", "#e7ebe4", "#c2410c", "#1f6f8b"],
+      "materials": ["tramas rayadas", "rótulo de plancha", "línea técnica fina"],
+      "viewport": "Mapa real en grises claros. Las zonas van con trama roja o naranja según la amenaza y el calor de verde a rojo va debajo. La convención es un rótulo abajo a la derecha y las pestañas van en el borde.",
+      "risk": "Es la dirección más familiar: se parece a todo visor SIG municipal, y por eso mismo inspira confianza."
+    },
+    {"id": "challenger-datamatics", "label": "Campo de datos en blanco y negro", "verdict": "declined", "lineage": "Ryoji Ikeda, datamatics", "palette": ["#000000", "#ffffff"], "materials": ["barras de código", "monoespaciada"], "case": "Sin color, no puede distinguir los niveles de riesgo.", "kept": "Densidad de dato en columnas tabulares."},
+    {"id": "challenger-ticket", "label": "Billetera de pasaje aéreo", "verdict": "declined", "lineage": "Cupones de aerolínea de la era jet", "palette": ["#1b2a52", "#c8102e", "#ffffff"], "materials": ["papel carbón", "sellos"], "case": "Planeación no se identifica con un viaje en cupones.", "kept": "Estados que se estampan y no desaparecen."},
+    {"id": "challenger-specimen", "label": "Muestrario tipográfico bitmap", "verdict": "declined", "lineage": "Emigre", "palette": ["#111111", "#f4f4f0", "#ff3b00"], "materials": ["píxel", "medio tono"], "case": "El píxel resta precisión a un mapa de decisiones.", "kept": "Una sola familia con una escala estricta."},
+    {"id": "challenger-transit", "label": "Diagrama de metro nocturno", "verdict": "declined", "lineage": "Mapas de transporte en esmalte", "palette": ["#0b1d3a", "#e03c31", "#f2a900", "#ffffff"], "materials": ["esmalte", "líneas a 45°"], "case": "Un diagrama deforma la geografía, y aquí la ubicación exacta importa.", "kept": "Trazos con grosor fijo por rol."},
+    {"id": "challenger-timetable", "label": "Horario sobre mesa de luz", "verdict": "declined", "lineage": "Horarios de bolsillo de 1971", "palette": ["#d9a21b", "#1d2a30", "#f3ecd9"], "materials": ["acetato", "contenedores inclinados"], "case": "La inclinación y el tamaño único chocan con la lectura del mapa.", "kept": "Jerarquía por peso y caja."},
+    {"id": "challenger-catalog", "label": "Sobre de catálogo industrial", "verdict": "declined", "lineage": "Factory Records, Peter Saville", "palette": ["#0a0a0a", "#ffffff"], "materials": ["negro mate", "códigos de color"], "case": "Los nombres en código ocultan lo que planeación necesita leer.", "kept": "Un solo campo dueño de la pantalla."}
+  ],
+  "reroll": {"registers": ["safer", "bolder"]},
+  "buildPath": {"value": "code", "toggle": false},
+  "canon": true,
+  "canonCard": {
+    "label": "El estándar de la categoría",
+    "thesis": "Un tablero SIG como los de cualquier entidad: mapa base claro, coropletas y un panel lateral, hecho con cuidado.",
+    "palette": ["#ffffff", "#0f172a", "#2563eb", "#dc2626"],
+    "materials": ["mapa base gris claro", "panel lateral blanco"],
+    "viewport": "Mapa real con zonas coloreadas por nivel y un panel lateral con indicadores y lista priorizada.",
+    "risk": "Igual a la competencia, a propósito."
+  },
+  "steer": true
+}

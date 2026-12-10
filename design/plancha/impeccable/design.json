@@ -1,0 +1,618 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T02:15:40+00:00",
+  "title": "Design System: Territorio Previene",
+  "extensions": {
+    "colorMeta": {
+      "tinta": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#15191e",
+        "tonalRamp": [
+          "#1d232a",
+          "#323c48",
+          "#475566",
+          "#5c6e84",
+          "#7b8da3",
+          "#a5b1c0",
+          "#cfd5dd",
+          "#f0f2f4"
+        ]
+      },
+      "tinta-secundaria": {
+        "role": "neutral",
+        "displayName": "Tinta secundaria",
+        "canonical": "#3a414b",
+        "tonalRamp": [
+          "#1f2328",
+          "#353c45",
+          "#4c5562",
+          "#626e7f",
+          "#808c9d",
+          "#a9b1bc",
+          "#d1d5db",
+          "#f1f2f4"
+        ]
+      },
+      "tinta-suave": {
+        "role": "neutral",
+        "displayName": "Tinta suave",
+        "canonical": "#59616c",
+        "tonalRamp": [
+          "#202327",
+          "#373c43",
+          "#4e555f",
+          "#656e7b",
+          "#848d9a",
+          "#abb1ba",
+          "#d2d6da",
+          "#f1f2f3"
+        ]
+      },
+      "filete": {
+        "role": "neutral",
+        "displayName": "Filete",
+        "canonical": "#d6d8db",
+        "tonalRamp": [
+          "#212326",
+          "#393c41",
+          "#51565c",
+          "#696f77",
+          "#888d96",
+          "#aeb2b7",
+          "#d4d6d9",
+          "#f1f2f3"
+        ]
+      },
+      "papel": {
+        "role": "neutral",
+        "displayName": "Papel",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#242424",
+          "#3d3d3d",
+          "#575757",
+          "#707070",
+          "#8f8f8f",
+          "#b2b2b2",
+          "#d6d6d6",
+          "#f2f2f2"
+        ]
+      },
+      "plano": {
+        "role": "neutral",
+        "displayName": "Tierra del plano",
+        "canonical": "#f3f3f0",
+        "tonalRamp": [
+          "#282820",
+          "#444436",
+          "#60604d",
+          "#7d7d64",
+          "#9b9b82",
+          "#bbbbaa",
+          "#dbdbd2",
+          "#f4f4f1"
+        ]
+      },
+      "agua": {
+        "role": "neutral",
+        "displayName": "Agua",
+        "canonical": "#cbdde6",
+        "tonalRamp": [
+          "#172830",
+          "#284453",
+          "#386175",
+          "#497d98",
+          "#679cb6",
+          "#98bbcd",
+          "#c8dbe5",
+          "#eef4f7"
+        ]
+      },
+      "cauce": {
+        "role": "tertiary",
+        "displayName": "Cauce",
+        "canonical": "#2b6f8e",
+        "tonalRamp": [
+          "#112b37",
+          "#1c495e",
+          "#286885",
+          "#3487ac",
+          "#53a5cb",
+          "#8ac2db",
+          "#c0deec",
+          "#ebf5f9"
+        ]
+      },
+      "parque": {
+        "role": "neutral",
+        "displayName": "Parque",
+        "canonical": "#e1eadb",
+        "tonalRamp": [
+          "#222d1a",
+          "#3a4d2d",
+          "#526e40",
+          "#6a8e53",
+          "#89ac71",
+          "#aec79e",
+          "#d4e1cb",
+          "#f2f6ef"
+        ]
+      },
+      "amenaza-alta": {
+        "role": "primary",
+        "displayName": "Trama de amenaza alta",
+        "canonical": "#a61b1b",
+        "tonalRamp": [
+          "#3d0a0a",
+          "#691111",
+          "#951818",
+          "#c11f1f",
+          "#e03e3e",
+          "#ea7b7b",
+          "#f4b9b9",
+          "#fbe9e9"
+        ]
+      },
+      "amenaza-media": {
+        "role": "primary",
+        "displayName": "Trama de amenaza media",
+        "canonical": "#dd5a12",
+        "tonalRamp": [
+          "#421b05",
+          "#712e09",
+          "#a0410d",
+          "#cf5511",
+          "#ee7330",
+          "#f3a072",
+          "#f9ccb4",
+          "#fdefe7"
+        ]
+      },
+      "riesgo-critico": {
+        "role": "primary",
+        "displayName": "Crítico",
+        "canonical": "#a61b1b",
+        "tonalRamp": [
+          "#3d0a0a",
+          "#691111",
+          "#951818",
+          "#c11f1f",
+          "#e03e3e",
+          "#ea7b7b",
+          "#f4b9b9",
+          "#fbe9e9"
+        ]
+      },
+      "riesgo-alto": {
+        "role": "primary",
+        "displayName": "Alto",
+        "canonical": "#dd5a12",
+        "tonalRamp": [
+          "#421b05",
+          "#712e09",
+          "#a0410d",
+          "#cf5511",
+          "#ee7330",
+          "#f3a072",
+          "#f9ccb4",
+          "#fdefe7"
+        ]
+      },
+      "riesgo-medio": {
+        "role": "primary",
+        "displayName": "Medio",
+        "canonical": "#e3a008",
+        "tonalRamp": [
+          "#453102",
+          "#765304",
+          "#a77606",
+          "#d99908",
+          "#f7b726",
+          "#face6b",
+          "#fce5b0",
+          "#fef7e6"
+        ]
+      },
+      "riesgo-bajo": {
+        "role": "primary",
+        "displayName": "Bajo",
+        "canonical": "#2a8c80",
+        "tonalRamp": [
+          "#103732",
+          "#1c5e56",
+          "#28857a",
+          "#34ad9e",
+          "#52cbbc",
+          "#89dcd2",
+          "#c0ece7",
+          "#ebf9f7"
+        ]
+      },
+      "calor-reposo": {
+        "role": "primary",
+        "displayName": "Calor en reposo",
+        "canonical": "#5ea86a",
+        "tonalRamp": [
+          "#192e1d",
+          "#2b4f31",
+          "#3d7145",
+          "#4f925a",
+          "#6db078",
+          "#9cc9a3",
+          "#cae2ce",
+          "#eef6f0"
+        ]
+      },
+      "calor-medio": {
+        "role": "primary",
+        "displayName": "Calor medio",
+        "canonical": "#e2c45c",
+        "tonalRamp": [
+          "#3d310b",
+          "#685512",
+          "#93781a",
+          "#bf9b22",
+          "#ddba40",
+          "#e8d07d",
+          "#f3e6ba",
+          "#fbf7e9"
+        ]
+      },
+      "calor-alto": {
+        "role": "primary",
+        "displayName": "Calor alto",
+        "canonical": "#ec8a3c",
+        "tonalRamp": [
+          "#412006",
+          "#70370b",
+          "#9e4f0f",
+          "#cc6614",
+          "#eb8433",
+          "#f1ab74",
+          "#f8d2b5",
+          "#fdf1e8"
+        ]
+      },
+      "calor-maximo": {
+        "role": "primary",
+        "displayName": "Calor máximo",
+        "canonical": "#cf342e",
+        "tonalRamp": [
+          "#3a0f0d",
+          "#641916",
+          "#8e2420",
+          "#b82e29",
+          "#d64d47",
+          "#e38582",
+          "#f0bebc",
+          "#faebea"
+        ]
+      },
+      "clima-normal": {
+        "role": "secondary",
+        "displayName": "Clima normal",
+        "canonical": "#3d7f4f",
+        "tonalRamp": [
+          "#17301e",
+          "#285333",
+          "#387549",
+          "#49985e",
+          "#67b67d",
+          "#98cda6",
+          "#c8e5d0",
+          "#eef7f0"
+        ]
+      },
+      "clima-atencion": {
+        "role": "secondary",
+        "displayName": "Clima en atención",
+        "canonical": "#9a6f0b",
+        "tonalRamp": [
+          "#433005",
+          "#725208",
+          "#a2750c",
+          "#d1970f",
+          "#f0b62e",
+          "#f5cd70",
+          "#fae4b3",
+          "#fdf7e7"
+        ]
+      },
+      "clima-alerta": {
+        "role": "secondary",
+        "displayName": "Clima en alerta",
+        "canonical": "#c62f2f",
+        "tonalRamp": [
+          "#3a0e0e",
+          "#631717",
+          "#8c2121",
+          "#b52b2b",
+          "#d44a4a",
+          "#e28383",
+          "#efbdbd",
+          "#faeaea"
+        ]
+      },
+      "medida-reubicar": {
+        "role": "secondary",
+        "displayName": "Reubicar",
+        "canonical": "#6b3fa0",
+        "tonalRamp": [
+          "#221433",
+          "#3b2358",
+          "#53317c",
+          "#6c3fa1",
+          "#8a5ec0",
+          "#af91d4",
+          "#d5c4e8",
+          "#f2edf8"
+        ]
+      },
+      "medida-mitigar": {
+        "role": "secondary",
+        "displayName": "Mitigar",
+        "canonical": "#1f5fbf",
+        "tonalRamp": [
+          "#0a1f3d",
+          "#113469",
+          "#184a95",
+          "#1f60c1",
+          "#3e7fe0",
+          "#7ba7ea",
+          "#b9d0f4",
+          "#e9f0fb"
+        ]
+      },
+      "medida-vigilar": {
+        "role": "secondary",
+        "displayName": "Vigilar y controlar",
+        "canonical": "#59616c",
+        "tonalRamp": [
+          "#202327",
+          "#373c43",
+          "#4e555f",
+          "#656e7b",
+          "#848d9a",
+          "#abb1ba",
+          "#d2d6da",
+          "#f1f2f3"
+        ]
+      },
+      "medida-comunicar": {
+        "role": "secondary",
+        "displayName": "Comunicar",
+        "canonical": "#2f7d4a",
+        "tonalRamp": [
+          "#14341f",
+          "#215935",
+          "#2f7e4b",
+          "#3da361",
+          "#5cc27f",
+          "#90d5a8",
+          "#c4e9d1",
+          "#ecf8f0"
+        ]
+      },
+      "aviso-fondo": {
+        "role": "tertiary",
+        "displayName": "Fondo de aviso",
+        "canonical": "#fdf1d6",
+        "tonalRamp": [
+          "#443003",
+          "#755306",
+          "#a57508",
+          "#d6970a",
+          "#f5b629",
+          "#f8cd6d",
+          "#fbe4b1",
+          "#fef7e7"
+        ]
+      },
+      "aviso-texto": {
+        "role": "tertiary",
+        "displayName": "Texto de aviso",
+        "canonical": "#7a4a00",
+        "tonalRamp": [
+          "#472b00",
+          "#7a4a00",
+          "#ad6900",
+          "#e08800",
+          "#ffa71f",
+          "#ffc366",
+          "#ffdfad",
+          "#fff5e5"
+        ]
+      },
+      "foco": {
+        "role": "tertiary",
+        "displayName": "Foco",
+        "canonical": "#1f5fbf",
+        "tonalRamp": [
+          "#0a1f3d",
+          "#113469",
+          "#184a95",
+          "#1f60c1",
+          "#3e7fe0",
+          "#7ba7ea",
+          "#b9d0f4",
+          "#e9f0fb"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "cifra": {
+        "displayName": "Cifra",
+        "purpose": "Cifra principal de una hoja."
+      },
+      "titulo": {
+        "displayName": "Título",
+        "purpose": "Id de zona o inmueble, nombre de la app."
+      },
+      "cuerpo": {
+        "displayName": "Cuerpo",
+        "purpose": "Texto de las hojas administrativas."
+      },
+      "cuerpo-ciudadano": {
+        "displayName": "Cuerpo ciudadano",
+        "purpose": "Texto de la vista ciudadana."
+      },
+      "etiqueta": {
+        "displayName": "Etiqueta",
+        "purpose": "Etiquetas de cifras, campos y columnas; nunca menos de 12px."
+      },
+      "rotulo-plano": {
+        "displayName": "Rótulo del plano",
+        "purpose": "Ids de zona y nombres de pestaña en Semi Condensed."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "curva",
+        "value": "cubic-bezier(0.2, 0, 0, 1)",
+        "purpose": "Entrada y salida de hojas y giro de la flecha."
+      },
+      {
+        "name": "duracion-hoja",
+        "value": "280ms",
+        "purpose": "Entrada de la hoja desde su pestaña."
+      },
+      {
+        "name": "duracion-flecha",
+        "value": "320ms",
+        "purpose": "Giro de la flecha de la pestaña."
+      },
+      {
+        "name": "vuelo-mapa",
+        "value": "transform 600ms cubic-bezier(0.2, 0, 0, 1)",
+        "purpose": "Acercamiento a la zona o inmueble elegido."
+      }
+    ],
+    "materials": [
+      {
+        "name": "papel",
+        "value": "background: #fff; border: 1px solid #15191e; border-radius: 2px",
+        "purpose": "Toda hoja, rótulo y pestaña sobre el plano."
+      },
+      {
+        "name": "calor",
+        "value": "feGaussianBlur stdDeviation 30; mix-blend-mode: multiply; opacity .9",
+        "purpose": "Campo de calor bajo las tramas de amenaza."
+      },
+      {
+        "name": "trama-alta",
+        "value": "líneas #a61b1b de 1.5 a 45°, paso 7",
+        "purpose": "Amenaza alta."
+      },
+      {
+        "name": "trama-media",
+        "value": "líneas #dd5a12 de 1.2 a −45°, paso 9, borde punteado",
+        "purpose": "Amenaza media."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Pestaña",
+      "kind": "custom",
+      "refersTo": "pestana",
+      "description": "Ficha con nombre pegada al borde derecho; abierta se invierte a tinta y la flecha gira.",
+      "html": "<div style=\"display:flex;gap:16px\"><button class=\"ds-pestana\" aria-expanded=\"false\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" aria-hidden=\"true\"><path d=\"M15 6l-6 6 6 6\"/></svg><span class=\"ds-nom\">Prioridad</span></button><button class=\"ds-pestana ds-abierta\" aria-expanded=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" aria-hidden=\"true\"><path d=\"M15 6l-6 6 6 6\"/></svg><span class=\"ds-nom\">Plan</span></button></div>",
+      "css": ".ds-pestana{font-family:'Barlow Semi Condensed',sans-serif;width:40px;height:88px;padding:0;border:1px solid #15191e;border-right:0;border-radius:2px 0 0 2px;background:#fff;color:#15191e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer}.ds-pestana svg{transition:transform 320ms cubic-bezier(.2,0,0,1)}.ds-abierta{background:#15191e;color:#fff}.ds-abierta svg{transform:rotate(180deg)}.ds-nom{writing-mode:vertical-rl;transform:rotate(180deg);font-size:13px;font-weight:600;letter-spacing:.02em}"
+    },
+    {
+      "name": "Hoja",
+      "kind": "card",
+      "refersTo": "hoja",
+      "description": "Recuadro blanco con filete de tinta, sin sombra; tablas con filetes.",
+      "html": "<div class=\"ds-hoja\"><div class=\"ds-et\">Inmuebles críticos</div><div class=\"ds-cifra\">128</div><table class=\"ds-tabla\"><thead><tr><th>Zona</th><th>Puntaje</th></tr></thead><tbody><tr><td>ZI-04</td><td>62,4</td></tr><tr><td>ZI-01</td><td>59,8</td></tr></tbody></table></div>",
+      "css": ".ds-hoja{font-family:'Barlow',system-ui,sans-serif;width:304px;padding:16px;background:#fff;border:1px solid #15191e;border-radius:2px;color:#15191e;font-size:14px;font-variant-numeric:tabular-nums}.ds-et{font-size:12px;font-weight:600;color:#59616c}.ds-cifra{font-size:40px;font-weight:600;line-height:1;letter-spacing:-.02em;margin:4px 0 12px}.ds-tabla{width:100%;border-collapse:collapse}.ds-tabla th{text-align:left;font-size:12px;font-weight:600;color:#59616c;border-bottom:1px solid #15191e;padding:4px 0}.ds-tabla td{border-bottom:1px solid #ecece7;padding:6px 0}"
+    },
+    {
+      "name": "Rótulo de plancha",
+      "kind": "custom",
+      "refersTo": "rotulo",
+      "description": "Código de plancha, escala gráfica, norte y fuente, en celdas separadas por filetes.",
+      "html": "<div class=\"ds-rot\"><div class=\"ds-c\"><b>R-01</b> Riesgo por zona</div><div class=\"ds-c\"><span class=\"ds-esc\"><i></i><i></i><i></i><i></i></span> 1 km</div><div class=\"ds-c\">N ↑</div><div class=\"ds-c ds-f\">Base: OpenStreetMap · Datos sintéticos del reto</div></div>",
+      "css": ".ds-rot{font-family:'Barlow',system-ui,sans-serif;display:inline-flex;height:56px;background:#fff;border:1px solid #15191e;border-radius:2px;color:#15191e;font-size:13px}.ds-c{display:flex;align-items:center;gap:8px;padding:0 12px;border-left:1px solid #d6d8db}.ds-c:first-child{border-left:0}.ds-esc{display:inline-flex;border:1px solid #15191e}.ds-esc i{width:16px;height:5px;background:#fff}.ds-esc i:nth-child(odd){background:#15191e}.ds-f{font-size:12px;color:#59616c}"
+    },
+    {
+      "name": "Botón primario",
+      "kind": "button",
+      "refersTo": "boton-primario",
+      "description": "Fondo tinta, texto blanco, esquinas de 2 px.",
+      "html": "<div style=\"display:flex;gap:12px\"><button class=\"ds-bp\">Avisar a 42 hogares</button><button class=\"ds-bp\" disabled>Sin hogares</button><button class=\"ds-bs\">Ver toda la ciudad</button></div>",
+      "css": ".ds-bp,.ds-bs{font-family:'Barlow',system-ui,sans-serif;height:44px;padding:0 16px;border-radius:2px;font-size:14px;font-weight:600;cursor:pointer}.ds-bp{background:#15191e;color:#fff;border:1px solid #15191e}.ds-bp:hover{background:#2c333c}.ds-bp:disabled{background:#c9ccd1;border-color:#c9ccd1;color:#59616c;cursor:not-allowed}.ds-bs{background:#fff;color:#15191e;border:1px solid #15191e}.ds-bp:focus-visible,.ds-bs:focus-visible{outline:2px solid #1f5fbf;outline-offset:2px}"
+    },
+    {
+      "name": "Segmentado",
+      "kind": "custom",
+      "refersTo": "segmentado",
+      "description": "Fila de botones dentro de un filete de tinta; el activo se invierte.",
+      "html": "<div class=\"ds-segs\"><button class=\"ds-on\">Riesgo</button><button>Clima</button></div>",
+      "css": ".ds-segs{font-family:'Barlow',system-ui,sans-serif;display:inline-flex;border:1px solid #15191e;border-radius:2px;overflow:hidden}.ds-segs button{height:34px;padding:0 14px;border:0;background:#fff;color:#15191e;font:600 13px 'Barlow',sans-serif;cursor:pointer}.ds-segs .ds-on{background:#15191e;color:#fff}"
+    },
+    {
+      "name": "Campo",
+      "kind": "input",
+      "refersTo": "campo",
+      "description": "Campo blanco con filete gris y etiqueta arriba.",
+      "html": "<label class=\"ds-lab\">Correo<input class=\"ds-in\" value=\"planeacion@demo.co\"></label>",
+      "css": ".ds-lab{font-family:'Barlow',system-ui,sans-serif;display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#3a414b;width:280px}.ds-in{height:44px;padding:0 12px;border:1px solid #8a9099;border-radius:2px;font:400 15px 'Barlow',sans-serif;color:#15191e}.ds-in:focus-visible{outline:2px solid #1f5fbf;outline-offset:2px}"
+    },
+    {
+      "name": "Pastillas de nivel",
+      "kind": "badge",
+      "refersTo": "pastilla-nivel-critico",
+      "description": "Color de nivel con su palabra; Medio lleva texto oscuro.",
+      "html": "<div style=\"display:flex;gap:8px\"><span class=\"ds-p\" style=\"background:#a61b1b\">Crítico</span><span class=\"ds-p\" style=\"background:#dd5a12\">Alto</span><span class=\"ds-p\" style=\"background:#e3a008;color:#2b1d00\">Medio</span><span class=\"ds-p\" style=\"background:#2a8c80\">Bajo</span><span class=\"ds-m\">Dato corregido</span></div>",
+      "css": ".ds-p{font-family:'Barlow',system-ui,sans-serif;padding:3px 8px;border-radius:2px;color:#fff;font-size:12px;font-weight:600}.ds-m{font-family:'Barlow',system-ui,sans-serif;padding:2px 6px;border-radius:2px;background:#fdf1d6;color:#7a4a00;font-size:12px;font-weight:600}"
+    }
+  ],
+  "narrative": {
+    "northStar": "La Plancha del POT",
+    "overview": "Cada vista es una plancha oficial de planeación: el plano real de Barranquilla, tomado de OpenStreetMap, ocupa toda la pantalla en grises finos, con el río, las ciénagas y el mar en azul acero. La amenaza se dibuja en tramas rayadas y, debajo, un campo de calor tiñe la ciudad de verde y se calienta hacia el rojo donde está el riesgo. Las herramientas son hojas blancas con filete de tinta de 1 px y esquinas de 2 px, sin cristal ni sombras. Las pestañas con nombre son fichas fijas en el borde derecho; un rótulo de plancha con escala gráfica y norte cierra la composición.",
+    "keyCharacteristics": [
+      "Plano real a pantalla completa con acercamiento a la zona elegida.",
+      "Amenaza en tramas; calor de verde a rojo debajo.",
+      "Hojas blancas con filete de tinta, sin sombras.",
+      "Pestañas fijas con nombre vertical; la abierta se invierte a tinta.",
+      "Rótulo de plancha con escala que cambia con el acercamiento.",
+      "Cifras tabulares en Barlow; tablas con filetes."
+    ],
+    "rules": [
+      {
+        "name": "La Regla del Dato sobre el Plano",
+        "body": "La base cartográfica nunca compite: grises y acero pálido. Todo color saturado del plano es un dato."
+      },
+      {
+        "name": "La Regla de la Palabra",
+        "body": "Ningún color de nivel, clima o medida va sin su palabra."
+      },
+      {
+        "name": "La Regla del Rótulo Constante",
+        "body": "Rótulos, puntos y trazos mantienen su tamaño en pantalla con cualquier acercamiento."
+      },
+      {
+        "name": "La Regla del Filete",
+        "body": "Una hoja se separa del mapa con un filete de 1 px en tinta, nunca con sombra ni transparencia."
+      }
+    ],
+    "dos": [
+      "Usar el plano real como fondo de toda vista.",
+      "Dibujar la amenaza con tramas y el riesgo de zona con el calor.",
+      "Separar las hojas con filete de tinta de 1 px.",
+      "Mantener rótulos y puntos a tamaño constante al acercar.",
+      "Acompañar todo color con su palabra.",
+      "Citar OpenStreetMap y marcar los datos como sintéticos."
+    ],
+    "donts": [
+      "Usar cristal, desenfoque de fondo o sombras difusas en la interfaz.",
+      "Mover o reordenar las pestañas al abrir una.",
+      "Usar texto por debajo de 12 px o gris más claro que tinta-suave.",
+      "Mostrar inmuebles u hogares en la vista ciudadana.",
+      "Colorear la base cartográfica con tonos que compitan con el riesgo."
+    ]
+  }
+}
