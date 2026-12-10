@@ -20,5 +20,7 @@ cargo run --release --manifest-path crates/clima/Cargo.toml -- escenario api
 cargo test --manifest-path crates/clima/Cargo.toml
 ```
 
+- **Crudos:** si una fuente está apagada o su consulta falla, `salidas/crudo/<fuente>.json` queda como `{"estado": "apagada" | "error: …"}`, sin la respuesta anterior. De NASA POWER se usa lo que llegó (serie diaria o climatología). `escenario api` termina con error si la última consulta no trajo datos de Open-Meteo.
+
 - **Cómo conectarlo en la app:** `docs/integracion-clima.md`.
 - **Reglas, umbrales y límites de cada fuente:** la misma guía y `src/condicion.rs` (`Parametros`).

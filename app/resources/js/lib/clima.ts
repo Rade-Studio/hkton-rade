@@ -26,8 +26,18 @@ export const fh = (h: string) => {
     const d = new Date(h.replace(' ', 'T'));
     return d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) + ' · ' + h.slice(11);
 };
-export const fecha = (iso: string) =>
-    new Date(iso).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+/** Fecha y hora cortas; vacío si la fecha falta o no es válida (nunca «Invalid Date»). */
+export const fecha = (iso: string | null | undefined) => {
+    const d = new Date(iso ?? '');
+    return isNaN(d.getTime())
+        ? ''
+        : d.toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+};
+/** «consultado 9 dic, 13:00» o «sin consulta» si la fuente no tiene hora de consulta. */
+export const consultado = (iso: string | null | undefined) => {
+    const f = fecha(iso);
+    return f ? 'consultado ' + f : 'sin consulta';
+};
 export const fDia = (f: string) =>
     new Date(f + 'T12:00').toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric' });
 

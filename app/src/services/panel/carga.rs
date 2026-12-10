@@ -51,18 +51,18 @@ pub struct EnUso {
 /// Guarda la carga `n` (los opcionales que faltan, de la versión en uso; con `muestra`, todo
 /// de los datos del reto) y la revisa con el motor sin ponerla en uso. Solo queda en disco
 /// la última carga sin publicar, y solo si se puede publicar: hogares.csv es dato personal.
+/// El candado cubre también la revisión: otra carga a la vez no borra una carpeta a medio escribir.
 pub async fn guardar(panel: &Panel, archivos: &[UploadedFile], muestra: bool) -> laravel::Result<Revision> {
-    let (n, dir) = {
-        let _cambio = panel.cambio.lock().await;
-        let base = panel.config().ruta_cargas();
-        let (n, dir) = nueva_carpeta(&base).await?;
-        borrar_no_publicadas(&base, &dir).await?;
-        (n, dir)
-    };
+    let _cambio = panel.cambio.lock().await;
+    let base = panel.config().ruta_cargas();
+    let (n, dir) = nueva_carpeta(&base).await?;
+    borrar_no_publicadas(&base, &dir).await?;
 
     let revision = revisar(panel, archivos, muestra, n, &dir).await;
-    if !revision.as_ref().is_ok_and(|r| r.errores.is_empty()) {
-        tokio::fs::remove_dir_all(&dir).await?;
+    if !revision.as_ref().is_ok_and(|r| r.errores.is_empty())
+        && let Err(e) = borrar_carpeta(&dir).await
+    {
+        tracing::error!("carga {n}: no se pudo borrar {}: {e}", dir.display());
     }
     revision
 }
@@ -220,20 +220,40 @@ async fn borrar_no_publicadas(base: &Path, nueva: &Path) -> laravel::Result<()> 
     let Ok(mut entradas) = tokio::fs::read_dir(base).await else {
         return Ok(());
     };
-    let publicadas: Vec<String> = VersionDatos::query()
+    // Rutas canónicas: la versión sigue protegida si PANEL_CARGAS cambió de relativa a absoluta...
+    // Ante cualquier duda se conserva: si una ruta no se puede canonicalizar, se compara también tal cual
+    // y la carpeta que no se puede resolver no se borra.
+    let carpetas: Vec<PathBuf> = VersionDatos::query()
         .get()
         .await?
         .into_iter()
-        .map(|f| f.carpeta)
+        .map(|f| PathBuf::from(f.carpeta))
+        .collect();
+    let publicadas: Vec<PathBuf> = carpetas
+        .iter()
+        .map(|c| std::fs::canonicalize(c).unwrap_or_else(|_| c.clone()))
         .collect();
     while let Some(e) = entradas.next_entry().await? {
         let es_carga = e.file_name().to_str().is_some_and(|s| s.parse::<u64>().is_ok());
         let ruta = base.join(e.file_name());
-        if es_carga && ruta != nueva && !publicadas.contains(&ruta.to_string_lossy().into_owned()) {
-            tokio::fs::remove_dir_all(&ruta).await?;
+        let publicada = carpetas.contains(&ruta)
+            || match std::fs::canonicalize(&ruta) {
+                Ok(r) => publicadas.contains(&r),
+                Err(_) => true,
+            };
+        if es_carga && ruta != nueva && !publicada {
+            borrar_carpeta(&ruta).await?;
         }
     }
     Ok(())
+}
+
+/// Borra la carpeta; si ya no existe, no es error.
+async fn borrar_carpeta(dir: &Path) -> std::io::Result<()> {
+    match tokio::fs::remove_dir_all(dir).await {
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
+        r => r,
+    }
 }
 
 /// Siguiente número libre en `base`; `create_dir` falla si otra carga lo tomó primero.

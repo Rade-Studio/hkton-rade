@@ -2574,6 +2574,9 @@ button {
     .vp-acc-in .et {
         display: none;
     }
+    .vp-acc-in .btn {
+        flex: 1;
+    }
 }
 .a-cond {
     display: grid;
